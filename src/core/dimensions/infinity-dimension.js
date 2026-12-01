@@ -113,8 +113,9 @@ class InfinityDimensionState extends DimensionState {
   }
 
   get canUnlock() {
-    return ((Perk.bypassIDAntimatter.canBeApplied && !player.disablePostReality) || this.antimatterRequirementReached) &&
-      this.ipRequirementReached;
+    const inVoid = LHC.voidRunning || LHC.nullifiedVoidRunning;
+    const bypassPerk = Perk.bypassIDAntimatter.canBeApplied && (!player.disablePostReality || inVoid);
+    return (bypassPerk || this.antimatterRequirementReached || inVoid) && this.ipRequirementReached;
   }
 
   get isAvailableForPurchase() {
@@ -272,9 +273,17 @@ class InfinityDimensionState extends DimensionState {
 
     if (player.universes.current === 1) mult = dilateMultiplier(mult, Decimal.pow(0.1, Decimal.pow(0.9, Currency.relativisticParticles.value.max(10).log10().log10().pow(2))));
 
-    if (mult.gte(InfinityDimensions.OVERFLOW)) mult = Decimal.pow(10, Decimal.pow(mult.log10().div(Decimal.log10(InfinityDimensions.OVERFLOW)), 1 / InfinityDimensions.compressionMagnitude).times(Decimal.log10(InfinityDimensions.OVERFLOW)));
+    const idOverflow = InfinityDimensions.OVERFLOW;
+    if (mult.gte(idOverflow)) {
+      const logOverflow = Decimal.log10(idOverflow);
+      mult = Decimal.pow(10, Decimal.pow(mult.log10().div(logOverflow), 1 / InfinityDimensions.compressionMagnitude).times(logOverflow));
+    }
 
-    if (mult.gte(InfinityDimensions.OVERFLOW_SQUARED)) mult = Decimal.pow(10, Decimal.pow(mult.log10().div(Decimal.log10(InfinityDimensions.OVERFLOW_SQUARED)), 1 / InfinityDimensions.compressionMag2).times(Decimal.log10(InfinityDimensions.OVERFLOW_SQUARED)));
+    const idOverflow2 = InfinityDimensions.OVERFLOW_SQUARED;
+    if (mult.gte(idOverflow2)) {
+      const logOverflow2 = Decimal.log10(idOverflow2);
+      mult = Decimal.pow(10, Decimal.pow(mult.log10().div(logOverflow2), 1 / InfinityDimensions.compressionMag2).times(logOverflow2));
+    }
 
     return mult;
   }
@@ -515,8 +524,24 @@ export const InfinityDimensions = {
       dimension.fullReset();
     }
   },
+  // capIncrease 要重算 Tesseracts.capIncrease()，IDs购买上限与软上限缓存
+  _inCapCache: false,
+  _capIncreaseCache: new Lazy(() => {
+    InfinityDimensions._inCapCache = true;
+    try {
+      return InfinityDimensions.capIncrease;
+    } finally {
+      InfinityDimensions._inCapCache = false;
+    }
+  }).invalidateOn(
+    GAME_EVENT.REALITY_RESET_AFTER,
+    GAME_EVENT.ENDGAME_RESET_AFTER,
+    GAME_EVENT.SINGULARITY_RESET_AFTER,
+    GAME_EVENT.GAME_LOAD
+  ),
 
   get capIncrease() {
+    if (!this._inCapCache) return this._capIncreaseCache.value;
     return Decimal.floor(Tesseracts.capIncrease());
   },
 
@@ -535,6 +560,11 @@ export const InfinityDimensions = {
   },
 
   tick(diff) {
+    if (LHC.voidRunning || LHC.nullifiedVoidRunning) {
+      for (const dim of this.all) {
+        if (!dim.isUnlocked) dim.isUnlocked = true;
+      }
+    }
     for (let tier = 8; tier > 1; tier--) {
       InfinityDimension(tier).produceDimensions(InfinityDimension(tier - 1), new Decimal(diff).div(10));
     }
@@ -547,7 +577,9 @@ export const InfinityDimensions = {
       InfinityDimension(1).produceCurrency(Currency.infinityPower, diff);
     }
 
-    if (!InfinityDimensions.all.every(d => d.tier > 8 || d.amount.eq(0)) || !InfinityDimensions.all.every(d => d.tier > 8 || d.continuumAmount.eq(0))) {
+    if (player.requirementChecks.endgame.onlyLowDims &&
+      (!InfinityDimensions.all.every(d => d.tier > 8 || d.amount.eq(0)) ||
+        !InfinityDimensions.all.every(d => d.tier > 8 || d.continuumAmount.eq(0)))) {
       player.requirementChecks.endgame.onlyLowDims = false;
     }
 
@@ -588,3 +620,5 @@ export const InfinityDimensions = {
     return Math.pow((7 + getAdjustedGlyphEffect("infinityrate") + PelleUpgrade.infConversion.effectOrDefault(0)) * multiplier * multiplier2, exponent) / divisor;
   }
 };
+
+

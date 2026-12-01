@@ -19,8 +19,8 @@ window.format = function format(value, places = 0, placesUnder1000 = 0) {
   // 格式化的结果
   let fmtResult = "";
 
-  // 如果 isEND() 为真，就把结果设置成字符串 "END"
-  if (isEND()) fmtResult = "END";
+  // 如果 isEND() 为真，直接返回字符串 "END"
+  if (isEND()) return "END";
 
   if (typeof valueBeforeFmt === "number") {
     // 数字类型的话就做成 Decimal 类的实例
@@ -61,7 +61,7 @@ window.format = function format(value, places = 0, placesUnder1000 = 0) {
       return valueBeforeFmt.sign === 1 ? "无限" : "负无限";
     }
 
-    if (valueBeforeFmt.lt("e9e15")) {
+    if (valueBeforeFmt.lt(DC.E9E15)) {
       fmtResult = Notations.current.format(valueBeforeFmt, places, placesUnder1000, 3);
     } else {
       fmtResult = LNotations.current.formatLDecimal(valueBeforeFmt, 3);

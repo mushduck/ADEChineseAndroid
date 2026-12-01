@@ -106,7 +106,9 @@ export const Achievements = {
    * @type {AchievementState[]}
    */
   get preReality() {
-    return Achievements.all.filter(ach => ach.isPreReality);
+    // preReality 和 allRows 运行时不变，为什么每次读都 .filter() 和 .map().max() */
+    if (!Achievements._preReality) Achievements._preReality = Achievements.all.filter(ach => ach.isPreReality);
+    return Achievements._preReality;
   },
 
   /**
@@ -125,8 +127,11 @@ export const Achievements = {
   },
 
   get allRows() {
-    const count = Achievements.all.map(a => a.row).max();
-    return Achievements.rows(1, count);
+    if (!Achievements._allRows) {
+      const count = Achievements.all.map(a => a.row).max();
+      Achievements._allRows = Achievements.rows(1, count);
+    }
+    return Achievements._allRows;
   },
 
   get preRealityRows() {

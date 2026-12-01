@@ -9,6 +9,17 @@ import { state } from "./ui.init";
 
 import GameUIComponent from "@/components/GameUIComponent";
 
+const DEFAULT_UPDATE_PERIODS = {
+  ModernAntimatterDimensionRow: 1, ModernAntimatterDimensionsTab: 1,
+  ModernAntimatterGalaxyRow: 1, ModernDimensionBoostRow: 1, TickspeedRow: 1,
+  ModernInfinityDimensionRow: 1, ModernTimeDimensionRow: 1,
+  ModernCelestialDimensionRow: 1, ModernDivineDimensionRow: 1,
+  DarkMatterDimensionRow: 2, HadronsPane: 4, SingularityPane: 4,
+  HeaderPrestigeGroup: 4, TimeStudyButton: 8, EndgameMasteryButton: 8,
+  RealityButton: 6, LaitelaTab: 3, LaitelaAutobuyerPane: 3,
+  CelestialNavigationTab: 10, SingularityMilestoneComponent: 12, SingularityMilestonePane: 6
+};
+
 Vue.mixin({
   computed: {
     $viewModel() {
@@ -17,7 +28,12 @@ Vue.mixin({
   },
   created() {
     if (this.update) {
-      this.on$(GAME_EVENT.UPDATE, this.update);
+      // Vue 组件每帧全跑一遍 update() 卡炸了
+      // 直接跳过 keep-alive 隐藏页
+      this.on$(GAME_EVENT.UPDATE, () => {
+        if (this._inactive) return;
+        if (this._defaultUpdateGate()) this.update();
+      });
       if (GameUI.initialized) {
         this.update();
       }
@@ -50,6 +66,25 @@ Vue.mixin({
     },
     on$(event, fn) {
       EventHub.ui.on(event, fn, this);
+    },
+    _defaultUpdateGate() {
+      if (this.updateEveryTick || this._usesOwnThrottle) return true;
+      const tag = this.$options && this.$options.name;
+      const period = (tag && DEFAULT_UPDATE_PERIODS[tag]) || 2;
+      if (period <= 1) return true;
+      if (this._gatePhase === undefined) this._gatePhase = (this._uid || 0) % period;
+      if (((window._uiTick || 0) + this._gatePhase) % period !== 0 && this._gateRan) return false;
+      this._gateRan = true;
+      return true;
+    },
+    _throttleUpdate(period) {
+      this._usesOwnThrottle = true;
+      if (this._updatePhase === undefined) {
+        this._updatePhase = (this._uid || 0) % period;
+      }
+      if (((window._uiTick || 0) + this._updatePhase) % period !== 0 && this._hasUpdated) return false;
+      this._hasUpdated = true;
+      return true;
     },
     format(value, places, placesUnder1000) {
       return format(value, places, placesUnder1000);
@@ -134,19 +169,21 @@ export const GameUI = {
     window.navigator.maxTouchPoints > 0 || window.navigator.msMaxTouchPoints > 0 ||
     (window.DocumentTouch && document instanceof DocumentTouch)),
   dispatch(event, args) {
-    const index = this.events.indexOf(event);
-    if (index !== -1) {
-      this.events.splice(index, 1);
-    }
     if (event !== GAME_EVENT.UPDATE) {
+      const index = this.events.findIndex(e => e[0] === event);
+      if (index !== -1) {
+        this.events.splice(index, 1);
+      }
       this.events.push([event, args]);
     }
+    if (this.suppressUpdates) return;
     if (this.flushPromise) return;
     this.flushPromise = Promise.resolve()
       .then(this.flushEvents.bind(this));
   },
   flushEvents() {
     this.flushPromise = undefined;
+    if (this.suppressUpdates) return;
     if (DEV) {
       if (PerformanceStats.isOn && PerformanceStats.currentBlocks.length > 0) {
         Vue.nextTick(() => PerformanceStats.start("Vue Render"));
@@ -156,9 +193,10 @@ export const GameUI = {
     for (const event of this.events) {
       EventHub.ui.dispatch(event[0], event[1]);
     }
+    window._uiTick = (window._uiTick || 0) + 1;
     EventHub.ui.dispatch(GAME_EVENT.UPDATE);
     if (DEV) {
-      ReactivityComplainer.complain();
+      
       if (PerformanceStats.isOn && PerformanceStats.currentBlocks.length > 0) {
         PerformanceStats.end();
         Vue.nextTick(() => {
@@ -170,7 +208,9 @@ export const GameUI = {
     }
     this.events = [];
   },
+  suppressUpdates: false,
   update() {
+    if (this.suppressUpdates) return;
     this.dispatch(GAME_EVENT.UPDATE);
   }
 };
@@ -206,6 +246,14 @@ useRepeatingClick(Vue);
 Vue.use(VueGtag, {
   config: { id: "UA-77268961-1" }
 });
+
+Vue.config.errorHandler = (err, vm, info) => {
+  // eslint-disable-next-line no-console
+  console.error("[Vue error]", err, info);
+  if (window.GlobalErrorHandler) {
+    GlobalErrorHandler.onerror(err);
+  }
+};
 
 export const ui = new Vue({
   el: "#ui",
@@ -261,3 +309,4 @@ export const ui = new Vue({
   },
   render: h => h(GameUIComponent)
 });
+

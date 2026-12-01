@@ -50,6 +50,10 @@ export class BulkSingularityAutobuyerState extends AutobuyerState {
   }
 
   tick() {
+    // 自动批量凝聚奇点不需要这么快，10 ticks 即可
+    let cT = window._tickCounter||0;
+    if (!GameUI.suppressUpdates && Math.abs(cT - (this._lastTick||0)) < 10) return;
+    this._lastTick = cT;
     if (player.celestials.laitela.singularities.lte(10)) {
       player.celestials.laitela.singularityCapIncreases = DC.E1;
     }

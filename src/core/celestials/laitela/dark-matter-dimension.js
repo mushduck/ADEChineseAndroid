@@ -61,6 +61,7 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   get commonDarkMult() {
+    if (!DarkMatterDimensions._inCommonDarkMultCache) return DarkMatterDimensions._commonDarkMultCache.value;
     return DC.D1.timesEffectsOf(
       SingularityMilestone.darkFromTesseracts,
       SingularityMilestone.darkFromGlyphLevel,
@@ -287,6 +288,22 @@ export class DarkMatterDimensionState extends DimensionState {
 export const DarkMatterDimension = DarkMatterDimensionState.createAccessor();
 
 export const DarkMatterDimensions = {
+  // DMDs共用相同奇点里程碑倍率，不用每个维度重算一次 timesEffectsOf
+  _inCommonDarkMultCache: false,
+  _commonDarkMultCache: new Lazy(() => {
+    DarkMatterDimensions._inCommonDarkMultCache = true;
+    try {
+      return DarkMatterDimension(1).commonDarkMult;
+    } finally {
+      DarkMatterDimensions._inCommonDarkMultCache = false;
+    }
+  }).invalidateOn(
+    GAME_EVENT.SINGULARITY_RESET_AFTER,
+    GAME_EVENT.REALITY_RESET_AFTER,
+    GAME_EVENT.ENDGAME_RESET_AFTER,
+    GAME_EVENT.GAME_LOAD
+  ),
+
   /**
    * @type {DarkMatterDimension[]}
    */

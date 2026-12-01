@@ -73,7 +73,20 @@ class SingularityMilestoneState extends GameMechanicState {
   }
 
   get completions() {
-    return Decimal.min(Decimal.floor(this.nerfCompletions(this.rawCompletions)), this.limit);
+    // Currency.singularities.value 平时全帧不变只有凝聚奇点时才变，写个记忆化避免所有里程碑每次 effectValue 重算
+    const s = Currency.singularities.value;
+    const unl = this.isUnlocked;
+    if (this._compCache && this._compUnl === unl &&
+      this._compSign === s.sign && this._compLayer === s.layer && this._compMag === s.mag) {
+      return this._compCache;
+    }
+    const res = Decimal.min(Decimal.floor(this.nerfCompletions(this.rawCompletions)), this.limit);
+    this._compUnl = unl;
+    this._compSign = s.sign;
+    this._compLayer = s.layer;
+    this._compMag = s.mag;
+    this._compCache = res;
+    return res;
   }
 
   get remainingSingularities() {
@@ -269,8 +282,8 @@ export const Singularity = {
 
   increaseCap() {
     if (player.celestials.laitela.singularityCapIncreases.gt(5e11)) {
-      player.celestial.laitela.singularityCapIncreases
-        .add(Decimal.pow10(new Decimal(player.celestial.laitela.singularityCapIncreases.log(10)).sub(10).floor()));
+      player.celestials.laitela.singularityCapIncreases = player.celestials.laitela.singularityCapIncreases
+        .add(Decimal.pow10(new Decimal(player.celestials.laitela.singularityCapIncreases.log(10)).sub(10).floor()));
     }
     player.celestials.laitela.singularityCapIncreases = player.celestials.laitela.singularityCapIncreases.add(1);
   },
@@ -278,8 +291,8 @@ export const Singularity = {
   decreaseCap() {
     if (player.celestials.laitela.singularityCapIncreases.eq(0)) return;
     if (player.celestials.laitela.singularityCapIncreases.gt(5e11)) {
-      player.celestial.laitela.singularityCapIncreases
-        .sub(Decimal.pow10(new Decimal(player.celestial.laitela.singularityCapIncreases.log(10)).sub(10).floor()));
+      player.celestials.laitela.singularityCapIncreases = player.celestials.laitela.singularityCapIncreases
+        .sub(Decimal.pow10(new Decimal(player.celestials.laitela.singularityCapIncreases.log(10)).sub(10).floor()));
     }
     player.celestials.laitela.singularityCapIncreases = player.celestials.laitela.singularityCapIncreases.sub(1);
   },

@@ -58,7 +58,8 @@ export class GalaxyAutobuyerState extends UpgradeableAutobuyerState {
   }
 
   get canTick() {
-    return Galaxy.canBeBought && Galaxy.requirement.isSatisfied && super.canTick;
+    // 提前一下 super.canTick
+    return super.canTick && Galaxy.canBeBought && Galaxy.requirement.isSatisfied;
   }
 
   get resetTickOn() {

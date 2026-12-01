@@ -41,7 +41,7 @@ class BlackHoleUpgradeState {
   }
 
   purchase() {
-    if (!this.isAffordable || this.value === 0) return;
+    if (!this.isAffordable || Decimal.eq(this.value, 0)) return;
 
     // Keep the cycle phase consistent before and after purchase so that upgrading doesn't cause weird behavior
     // such as immediately activating it when inactive (or worse, skipping past the active segment entirely).
@@ -70,7 +70,7 @@ class BlackHoleUpgradeState {
   }
 
   bulkPurchase() {
-    if (!this.isAffordable || this.value === 0) return;
+    if (!this.isAffordable || Decimal.eq(this.value, 0)) return;
 
     // Keep the cycle phase consistent before and after purchase so that upgrading doesn't cause weird behavior
     // such as immediately activating it when inactive (or worse, skipping past the active segment entirely).
@@ -234,20 +234,20 @@ class BlackHoleState {
 
   // The logic to determine what state the black hole is in for displaying is nontrivial and used in multiple places
   get displayState() {
-    if (Pelle.isDisabled("blackhole") && !PelleDestructionUpgrade.blackHole.canBeApplied) return `<i class="fas fa-ban"></i> 已禁用`;
+    if (Pelle.isDisabled("blackhole") && !PelleDestructionUpgrade.blackHole.canBeApplied) return `⊘ 已禁用`;
     if (Pelle.isDoomed && PelleDestructionUpgrade.blackHole.canBeApplied) return `♅ 已被佩勒毁灭`;
     if (Enslaved.isAutoReleasing) {
-      if (Enslaved.autoReleaseTick < 3) return `<i class="fas fa-compress-arrows-alt u-fa-padding"></i> 正在脉冲`;
-      return `<i class="fas fa-expand-arrows-alt u-fa-padding"></i> 正在脉冲`;
+      if (Enslaved.autoReleaseTick < 3) return `⇄ 正在脉冲`;
+      return `⇄ 正在脉冲`;
     }
-    if (Enslaved.isStoringGameTime) return `<i class="fas fa-compress-arrows-alt"></i> 充能`;
-    if (BlackHoles.areNegative) return `<i class="fas fa-caret-left"></i> 反转`;
-    if (BlackHoles.arePaused) return `<i class="fas fa-pause"></i> 暂停`;
-    if (this.isPermanent) return `<i class="fas fa-infinity"></i> 永久启动`;
+    if (Enslaved.isStoringGameTime) return `⚡ 充能`;
+    if (BlackHoles.areNegative) return `◀ 反转`;
+    if (BlackHoles.arePaused) return `‖ 暂停`;
+    if (this.isPermanent) return `∞ 永久启动`;
 
     const timeString = TimeSpan.fromSeconds(new Decimal(this.timeToNextStateChange)).toStringShort(true);
-    if (this.isActive) return `<i class="fas fa-play"></i> 启动 (${timeString})`;
-    return `<i class="fas fa-redo"></i> 冷却中 (${timeString})`;
+    if (this.isActive) return `▶ 启动 (${timeString})`;
+    return `↻ 冷却中 (${timeString})`;
   }
 
   get isActive() {
@@ -479,6 +479,19 @@ export const BlackHoles = {
     // I doubt that's possible but it seems worth handling just in case.
     if (numberOfTicks === 1) {
       return [totalRealTime, totalGameTime.div(totalRealTime)];
+    }
+    // 二分，不需要了
+    if (this.arePermanent && player.blackHoleAutoPauseMode === BLACK_HOLE_PAUSE_MODE.NO_PAUSE) {
+      return [totalRealTime / numberOfTicks, totalGameTime.div(totalRealTime)];
+    }
+    if (totalGameTime.layer >= 2 || totalGameTime.mag > 1e12) {
+      let realTickTime = totalRealTime / numberOfTicks;
+      const [willPause, timeToPause] = this.autoPauseData(totalRealTime);
+      if (willPause && timeToPause > 1e-6 && timeToPause < realTickTime) {
+        realTickTime = timeToPause;
+      }
+      const tickGameTime = this.calculateGameTimeFromRealTime(realTickTime, speedups);
+      return [realTickTime, tickGameTime.div(realTickTime)];
     }
     // We want calculateGameTimeFromRealTime(realTickTime, speedups) * numberOfTicks / totalGameTime to be roughly 1
     // (that is, the tick taking realTickTime real time has roughly average length in terms of game time).
