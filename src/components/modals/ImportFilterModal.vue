@@ -29,19 +29,29 @@ export default {
     parsedSettings() {
       if (!this.inputIsValid) return null;
 
-      const decoded = GameSaveSerializer.decodeText(this.input, "glyph filter");
+      let decoded;
+      try {
+        decoded = GameSaveSerializer.decodeText(this.input, "glyph filter");
+      } catch {
+        return null;
+      }
       const parts = decoded.split("|");
+      if (parts.length < 3) return null;
       const typeInfo = {};
       let partIndex = 3;
       for (const type of ALCHEMY_BASIC_GLYPH_TYPES) {
         if (!type) continue;
-        const subparts = parts[partIndex].split(",");
+        const raw = parts[partIndex];
+        if (typeof raw !== "string") return null;
+        const subparts = raw.split(",");
+        if (subparts.length < 5) return null;
+        const scores = subparts[4].split("/").map(Number);
         typeInfo[type] = {
           rarity: Number(subparts[0]),
           score: Number(subparts[1]),
           effectCount: Number(subparts[2]),
           specifiedMask: Number(subparts[3]),
-          effectScores: subparts[4].split("/").map(s => Number(s)),
+          effectScores: scores,
         };
         partIndex++;
       }
@@ -104,10 +114,12 @@ export default {
     注意：除当前选择的模式外，导入的符文筛选设置将覆盖所有模式的设置。
     <input
       ref="input"
-      v-model="input"
+      :value="input"
       type="text"
       class="c-modal-input c-modal-import__input"
-      @keyup.enter="importSave"
+      @input="input = $event.target.value"
+      @compositionend="input = $event.target.value"
+      @keyup.enter="importFilter"
       @keyup.esc="emitClose"
     >
     <div class="c-modal-import__save-info">

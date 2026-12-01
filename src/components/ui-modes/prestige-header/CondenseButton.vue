@@ -119,12 +119,9 @@ export default {
         <span v-else> 神性{{ pluralize("之星", gainedVS) }}</span>
       </b>
       <template v-if="showVSRate">
-        <br>
-        当前：{{ format(currentVSRate, 2) }} 神性之星/分
-        <br>
-        峰值：{{ format(peakVSRate, 2) }} 神性之星/分
-        <br>
-        峰值时获得 {{ format(peakVSRateVal, 2) }} 神性之星
+        <div class="c-prestige-rate-line">当前：{{ format(currentVSRate, 2) }} 神性之星/分</div>
+        <div class="c-prestige-rate-line">峰值：{{ format(peakVSRate, 2) }} 神性之星/分</div>
+        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakVSRateVal, 2) }} 神性之星</div>
       </template>
       <div v-else />
     </template>

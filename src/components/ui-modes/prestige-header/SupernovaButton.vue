@@ -119,12 +119,9 @@ export default {
         <span v-else> {{ pluralize("终结之星", gainedNeb) }}</span>
       </b>
       <template v-if="showNebRate">
-        <br>
-        当前：{{ format(currentNebRate, 2) }} 终结之星/分
-        <br>
-        峰值：{{ format(peakNebRate, 2) }} 终结之星/分
-        <br>
-        峰值时获得 {{ format(peakNebRateVal, 2) }} 终结之星
+        <div class="c-prestige-rate-line">当前：{{ format(currentNebRate, 2) }} 终结之星/分</div>
+        <div class="c-prestige-rate-line">峰值：{{ format(peakNebRate, 2) }} 终结之星/分</div>
+        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakNebRateVal, 2) }} 终结之星</div>
       </template>
       <div v-else />
     </template>

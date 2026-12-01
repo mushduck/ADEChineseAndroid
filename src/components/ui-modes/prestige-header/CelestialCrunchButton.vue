@@ -119,12 +119,9 @@ export default {
         <span v-else> 天界无限{{ pluralize("点数", gainedCIP) }}</span>
       </b>
       <template v-if="showCIPRate">
-        <br>
-        当前：{{ format(currentCIPRate, 2) }} 天界无限点数/分
-        <br>
-        峰值：{{ format(peakCIPRate, 2) }} 天界无限点数/分
-        <br>
-        峰值时获得 {{ format(peakCIPRateVal, 2) }} 天界无限点数
+        <div class="c-prestige-rate-line">当前：{{ format(currentCIPRate, 2) }} 天界无限点数/分</div>
+        <div class="c-prestige-rate-line">峰值：{{ format(peakCIPRate, 2) }} 天界无限点数/分</div>
+        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakCIPRateVal, 2) }} 天界无限点数</div>
       </template>
       <div v-else />
     </template>

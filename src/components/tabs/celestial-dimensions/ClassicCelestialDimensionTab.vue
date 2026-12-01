@@ -27,6 +27,12 @@ export default {
       showLockedDimCostNote: true,
       isEffectActive: false,
       isExpanded: false,
+      canCrunch: false,
+      isBroken: false,
+      hasInfinities: false,
+      infinityPoints: new Decimal(0),
+      hasEternities: false,
+      eternityPoints: new Decimal(0),
       isAnyAutobuyerUnlocked: false,
     };
   },
@@ -42,6 +48,12 @@ export default {
       this.creditsClosed = GameEnd.creditsEverClosed;
       this.isEffectActive = player.endgame.celestialMatterMultiplier.isActive;
       this.isExpanded = Achievement(221).isUnlocked;
+      this.canCrunch = Currency.celestialMatter.value.gte(DC.NUMMAX) && this.isExpanded;
+      this.isBroken = player.endgame.celDimExpansion.isBroken;
+      this.hasInfinities = PlayerProgress.celestialInfinityUnlocked();
+      this.infinityPoints.copyFrom(player.endgame.celDimExpansion.celestialInfinityPoints);
+      this.hasEternities = PlayerProgress.celestialEternityUnlocked();
+      this.eternityPoints.copyFrom(player.endgame.celDimExpansion.celestialEternityPoints);
       this.isAnyAutobuyerUnlocked = Autobuyer.celestialDimension(1).isUnlocked;
     },
     maxAll() {
@@ -52,6 +64,10 @@ export default {
     },
     toggleAllAutobuyers() {
       toggleAllCelDims();
+    },
+    celestialCrunch() {
+      if (PlayerProgress.celestialInfinityUnlocked()) celestialCrunchResetRequest();
+      else Modal.celestialCrunch.show();
     }
   }
 };
@@ -80,27 +96,52 @@ export default {
         切换所有自动购买器
       </PrimaryButton>
     </div>
-    <div>
-      <p>
-        你拥有
-        <span class="c-celestial-dim-description__accent">{{ format(celestialMatter, 2, 1) }}</span>
-        天界物质<span v-if="!isEffectActive">(已停止激发)</span>。
-        <br>
-        <span>
-          增加
-          <span class="c-celestial-dim-description__accent">{{ formatPow(conversionExponent, 2, 3) }}</span>
-        </span>
-        为
-        <span>游戏速度</span>
-        提供
-        <span class="c-celestial-dim-description__accent">{{ formatX(dimMultiplier, 2, 1) }}</span>
-        的加成。
-      </p>
+    <div v-if="!canCrunch || isBroken">
+      <div>
+        <p>
+          <span v-if="hasEternities">
+            你拥有 <span class="c-celestial-eternity-text">{{ format(eternityPoints, 2) }}</span>
+            {{ pluralize("天界永恒点数", eternityPoints) }}.
+            <br>
+          </span>
+          <span v-if="hasInfinities">
+            你拥有 <span class="c-celestial-infinity-text">{{ format(infinityPoints, 2) }}</span>
+            {{ pluralize("天界无限点数", infinityPoints) }}.
+            <br>
+          </span>
+          你拥有
+          <span class="c-celestial-dim-description__accent">{{ format(celestialMatter, 2, 1) }}</span>
+          天界物质<span v-if="!isEffectActive">(已停止激发)</span>。
+          <br>
+          <span>
+            增加
+            <span class="c-celestial-dim-description__accent">{{ formatPow(conversionExponent, 2, 3) }}</span>
+          </span>
+          为
+          <span>游戏速度</span>
+          提供
+          <span class="c-celestial-dim-description__accent">{{ formatX(dimMultiplier, 2, 1) }}</span>
+          的加成。
+        </p>
+      </div>
+      <div>
+        所有天界维度可在天界点数达到 {{ format(totalDimCap, 2, 2) }} 前购买。
+      </div>
+      <div>你每秒获得 {{ format(matterPerSecond, 2, 0) }} {{ incomeType }}。</div>
     </div>
-    <div>
-      所有天界维度可在天界点数达到 {{ format(totalDimCap, 2, 2) }} 前购买。
+    <div v-if="canCrunch && !isBroken">
+      <br>
+      <button
+        :class="{
+          'btn-celestial-crunch': true
+        }"
+        @click="celestialCrunch"
+      >
+        天界大坍缩
+      </button>
+      <br>
+      <br>
     </div>
-    <div>你每秒获得 {{ format(matterPerSecond, 2, 0) }} {{ incomeType }}。</div>
     <CelestialTickspeedRow v-if="isExpanded"/>
     <div class="l-dimensions-container">
       <CelestialDimensionRow
@@ -116,3 +157,23 @@ export default {
     </div>
   </div>
 </template>
+
+<style scoped>
+.c-celestial-infinity-text {
+  font-size: 3.5rem;
+  font-weight: bold;
+  background: linear-gradient(var(--color-infinity), var(--color-celestials));
+  background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+}
+
+.c-celestial-eternity-text {
+  font-size: 3.5rem;
+  font-weight: bold;
+  background: linear-gradient(var(--color-eternity), var(--color-celestials));
+  background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+}
+</style>

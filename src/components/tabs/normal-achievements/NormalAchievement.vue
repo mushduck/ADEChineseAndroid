@@ -147,10 +147,11 @@ export default {
         this.garbleKey = this.id;
       }
       if (player.speedrun.isActive) this.achievementTime = player.speedrun.achievementTimes[this.id];
-      this.achievementProgress.copyFrom(this.config.progress());
+      if (this.isMouseOver) this.achievementProgress.copyFrom(this.config.progress());
     },
     onMouseEnter() {
       clearTimeout(this.mouseOverInterval);
+      this.achievementProgress.copyFrom(this.config.progress());
       this.isMouseOver = true;
     },
     onMouseLeave() {

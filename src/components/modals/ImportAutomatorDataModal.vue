@@ -87,6 +87,10 @@ export default {
     this.$refs.input.select();
   },
   methods: {
+    onInput(event) {
+      this.input = event.target.value;
+      this.update();
+    },
     update() {
       // We need to sequentially parse full data and then single script data in order to handle both in the same modal.
       // Parsing order doesn't matter due to the fact that export formatting means it's only ever one or the other.
@@ -140,9 +144,11 @@ export default {
     <span v-if="isImportingExtraData">这将导入与该自动机脚本相关的额外数据。</span>
     <input
       ref="input"
-      v-model="input"
+      :value="input"
       type="text"
       class="c-modal-input c-modal-import__input"
+      @input="onInput"
+      @compositionend="onInput"
       @keyup.enter="importSave"
       @keyup.esc="emitClose"
     >

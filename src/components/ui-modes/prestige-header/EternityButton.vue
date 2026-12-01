@@ -218,11 +218,9 @@ const EP_BUTTON_DISPLAY_TYPE = {
       <span v-else> 永恒{{ pluralize("点数", gainedEP) }}</span>
       <br>
       <template v-if="showEPRate">
-        当前：{{ format(currentEPRate, 2, 2) }} 永恒点数/分
-        <br>
-        峰值：{{ format(peakEPRate, 2, 2) }} 永恒点数/分
-        <br>
-        峰值时获得 {{ format(peakEPRateVal, 2, 2) }} 永恒点数
+        <div class="c-prestige-rate-line">当前：{{ format(currentEPRate, 2, 2) }} 永恒点数/分</div>
+        <div class="c-prestige-rate-line">峰值：{{ format(peakEPRate, 2, 2) }} 永恒点数/分</div>
+        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakEPRateVal, 2, 2) }} 永恒点数</div>
       </template>
     </template>
 

@@ -1142,7 +1142,9 @@ button:focus {
 #loading {
   width: 100%;
   height: 100%;
-  position: absolute;
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: 999;
   background: url("../images/loading-Chinese.png") no-repeat;
   background-color: black;
@@ -14163,4 +14165,19 @@ input.o-automator-block-input {
 .l-fill-container {
   width: 100%;
   height: 100%;
+}
+
+/* Mobile & WebView fixes: FA6 solid weight + gradient text clipping */
+.fas,
+.fa-solid {
+  font-weight: 900 !important;
+  font-style: normal !important;
+}
+
+.c-game-header__cip-amount,
+.c-game-header__vs-amount,
+.c-game-header__cep-amount,
+.c-game-header__neb-amount {
+  display: inline-block;
+  -webkit-background-clip: text;
 }

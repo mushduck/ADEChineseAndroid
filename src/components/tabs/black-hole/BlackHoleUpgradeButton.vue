@@ -3,6 +3,7 @@ import CostDisplay from "@/components/CostDisplay";
 import DescriptionDisplay from "@/components/DescriptionDisplay";
 import EffectDisplay from "@/components/EffectDisplay";
 import PrimaryToggleButton from "@/components/PrimaryToggleButton";
+import { upgradeLongPressMixin } from "@/components/tabs/upgrade-long-press-mixin";
 
 export default {
   name: "BlackHoleUpgradeButton",
@@ -12,6 +13,7 @@ export default {
     EffectDisplay,
     CostDisplay
   },
+  mixins: [upgradeLongPressMixin],
   props: {
     config: {
       type: Object,
@@ -46,7 +48,8 @@ export default {
       return {
         "c-reality-upgrade-btn--unavailable": !this.isAffordable
       };
-    }
+    },
+    isHoldRepeatable: () => true
   },
   watch: {
     isAutobuyerOn(newValue) {
@@ -56,12 +59,15 @@ export default {
   methods: {
     update() {
       this.isDoomed = Pelle.isDoomed;
-      this.isCapped = this.config.upgrade.value === 0;
+      this.isCapped = Decimal.eq(this.config.upgrade.value, 0);
       this.isAffordable = this.config.upgrade.isAffordable && !this.isCapped;
       const hasAutobuyer = this.config.upgrade.hasAutobuyer;
       const autobuyer = Autobuyer.blackHolePower(this.config.upgrade.id);
       this.isAutoUnlocked = hasAutobuyer && autobuyer.isUnlocked;
       this.isAutobuyerOn = hasAutobuyer && autobuyer.isActive;
+    },
+    attemptPurchase() {
+      this.config.upgrade.purchase();
     }
   }
 };
@@ -72,7 +78,12 @@ export default {
     <button
       :class="classObject"
       class="l-reality-upgrade-btn c-reality-upgrade-btn"
-      @click="config.upgrade.purchase()"
+      @click="handleUpgradeClick"
+      @contextmenu.prevent="onUpgradeContextMenu"
+      @touchstart.passive="onBtnTouchStart"
+      @touchmove.passive="onBtnTouchMove"
+      @touchend="clearLongPress"
+      @touchcancel="clearLongPress"
     >
       <DescriptionDisplay :config="config" />
       <EffectDisplay

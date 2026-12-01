@@ -15,17 +15,19 @@ export default {
   },
   computed: {
     notEmpty() {
-      return this.input !== "";
+      return this.input.trim().length > 0;
     },
   },
   methods: {
     saveUsername() {
-      if (this.notEmpty) this.username = this.input;
-      if (this.notEmpty) player.username = this.username;
-      if (this.notEmpty) this.hasSeenModal = true;
+      if (!this.notEmpty) return;
+      const trimmed = this.input.trim();
+      this.username = trimmed;
+      player.username = trimmed;
+      this.hasSeenModal = true;
       this.input = "";
-      player.options.hasSeenUsernameModal = this.hasSeenModal;
-      if (player.options.hasSeenUsernameModal) player.introFrozen = false;
+      player.options.hasSeenUsernameModal = true;
+      player.introFrozen = false;
     },
   },
 };
@@ -51,9 +53,11 @@ export default {
     </div>
     <input
       ref="input"
-      v-model="input"
+      :value="input"
       type="text"
       class="c-modal-input c-modal-username__input"
+      @input="input = $event.target.value"
+      @compositionend="input = $event.target.value"
       @keyup.esc="emitClose"
     >
     <div class="c-modal-username-info">

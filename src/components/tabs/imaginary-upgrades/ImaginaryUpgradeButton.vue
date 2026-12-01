@@ -4,6 +4,7 @@ import DescriptionDisplay from "@/components/DescriptionDisplay";
 import EffectDisplay from "@/components/EffectDisplay";
 import HintText from "@/components/HintText";
 import PrimaryToggleButton from "@/components/PrimaryToggleButton";
+import { upgradeLongPressMixin } from "@/components/tabs/upgrade-long-press-mixin";
 
 export default {
   name: "ImaginaryUpgradeButton",
@@ -14,6 +15,7 @@ export default {
     CostDisplay,
     HintText
   },
+  mixins: [upgradeLongPressMixin],
   props: {
     upgrade: {
       type: Object,
@@ -89,7 +91,7 @@ export default {
     attemptPurchase() {
       if (this.upgrade.id === 15 && EndgameUpgrade(9).isLockingMechanics) EndgameUpgrade(9).tryShowWarningModal();
       else this.upgrade.purchase();
-    }
+    },
   }
 };
 </script>
@@ -103,7 +105,12 @@ export default {
       :class="classObject"
       class="l-reality-upgrade-btn c-reality-upgrade-btn"
       @click.shift.exact="toggleLock(upgrade)"
-      @click.exact="attemptPurchase"
+      @contextmenu.prevent="onUpgradeContextMenu"
+      @click.exact="handleUpgradeClick"
+      @touchstart.passive="onBtnTouchStart"
+      @touchmove.passive="onBtnTouchMove"
+      @touchend="clearLongPress"
+      @touchcancel="clearLongPress"
     >
       <HintText
         type="realityUpgrades"
@@ -138,6 +145,7 @@ export default {
     <div
       v-if="canBeLocked"
       class="o-requirement-lock"
+      @click.stop="toggleLock(upgrade)"
     >
       <i
         v-if="hasRequirementLock"

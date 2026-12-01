@@ -144,11 +144,9 @@ const CEP_BUTTON_DISPLAY_TYPE = {
       <span v-else> 天界永恒{{ pluralize("点数", gainedCEP) }}</span>
       <br>
       <template v-if="showCEPRate">
-        当前：{{ format(currentCEPRate, 2, 2) }} 天界永恒点数/分
-        <br>
-        峰值：{{ format(peakCEPRate, 2, 2) }} 天界永恒点数/分
-        <br>
-        峰值时获得 {{ format(peakCEPRateVal, 2, 2) }} 天界永恒点数
+        <div class="c-prestige-rate-line">当前：{{ format(currentCEPRate, 2, 2) }} 天界永恒点数/分</div>
+        <div class="c-prestige-rate-line">峰值：{{ format(peakCEPRate, 2, 2) }} 天界永恒点数/分</div>
+        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakCEPRateVal, 2, 2) }} 天界永恒点数</div>
       </template>
     </template>
 

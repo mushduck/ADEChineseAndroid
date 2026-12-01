@@ -47,6 +47,11 @@ export default {
       return AutomatorData.MAX_ALLOWED_TOTAL_CHARACTERS;
     },
   },
+  activated() {
+    this.$nextTick(() => {
+      if (AutomatorTextUI.editor) AutomatorTextUI.editor.refresh();
+    });
+  },
   methods: {
     update() {
       this.automatorUnlocked = Player.automatorUnlocked;

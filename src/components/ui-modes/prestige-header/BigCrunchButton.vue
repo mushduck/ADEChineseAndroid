@@ -135,12 +135,9 @@ export default {
         <span v-else> 无限{{ pluralize("点数", gainedIP) }}</span>
       </b>
       <template v-if="showIPRate">
-        <br>
-        当前：{{ format(currentIPRate, 2) }} 无限点数/分
-        <br>
-        峰值：{{ format(peakIPRate, 2) }} 无限点数/分
-        <br>
-        峰值时获得 {{ format(peakIPRateVal, 2) }} 无限点数
+        <div class="c-prestige-rate-line">当前：{{ format(currentIPRate, 2) }} 无限点数/分</div>
+        <div class="c-prestige-rate-line">峰值：{{ format(peakIPRate, 2) }} 无限点数/分</div>
+        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakIPRateVal, 2) }} 无限点数</div>
       </template>
       <div v-else />
     </template>

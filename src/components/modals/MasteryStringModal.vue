@@ -213,12 +213,14 @@ export default {
     </template>
     <input
       ref="input"
-      v-model="input"
+      :value="input"
       type="text"
       maxlength="1500"
       class="c-modal-input c-modal-import-tree__input"
       :class="{ 'l-delete-input' : deleting }"
       :disabled="deleting"
+      @input="input = $event.target.value"
+      @compositionend="input = $event.target.value"
       @keyup.enter="confirm"
       @keyup.esc="emitClose"
     >

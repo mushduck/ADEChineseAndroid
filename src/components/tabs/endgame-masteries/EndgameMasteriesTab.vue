@@ -8,7 +8,7 @@ import EndgameMasteryConnection from "./EndgameMasteryConnection";
 import EndgameMasterySaveLoadButton from "./es-shop/EndgameMasterySaveLoadButton";
 
 export default {
-  name: "EndgameMasteryTab",
+  name: "EndgameMasteriesTab",
   components: {
     PrimaryButton,
     NormalEndgameMastery,
@@ -20,8 +20,6 @@ export default {
     return {
       respec: player.endgame.respec,
       layoutType: MASTERY_TREE_LAYOUT_TYPE.NORMAL,
-      renderedMasteryCount: 0,
-      renderedConnectionCount: 0,
       skillAmount: new Decimal(0),
       skillGeneration: new Decimal(0),
       totalEndgameSkills: new Decimal(0),
@@ -39,13 +37,19 @@ export default {
       isLockedES: false,
       treeScale: window.__mobileEndgameMasteryScale || 0.54,
       isPinching: false,
+      pinchZoomUnlocked: false,
       pinchStartDist: 0,
       pinchStartScale: 0.54,
       pinchTreeX: 0,
       pinchTreeY: 0,
+      pinchStartScrollLeft: 0,
+      pinchStartScrollTop: 0,
       panStartX: 0,
       panStartY: 0,
-      panStartScrollLeft: 0
+      pinchRafId: null,
+      pendingPinch: null,
+      pinchLastState: null,
+      dragResetTimer: null
     };
   },
   computed: {
@@ -56,13 +60,13 @@ export default {
       return this.layout.masteries;
     },
     masteries() {
-      return this.allMasteries.slice(0, this.renderedMasteryCount);
+      return this.allMasteries;
     },
     allConnections() {
       return this.layout.connections;
     },
     connections() {
-      return this.allConnections.slice(0, this.renderedConnectionCount);
+      return this.allConnections;
     },
     svgStyleObject() {
       return {
@@ -116,31 +120,35 @@ export default {
     }
   },
   created() {
-    const incrementRenderedCount = () => {
-      let shouldRequestNextFrame = false;
-      if (this.renderedMasteryCount < this.allMasteries.length) {
-        this.renderedMasteryCount += 4;
-        shouldRequestNextFrame = true;
-      }
-      if (this.renderedConnectionCount < this.allConnections.length) {
-        this.renderedConnectionCount += 4;
-        shouldRequestNextFrame = true;
-      }
-      if (shouldRequestNextFrame) {
-        this.renderAnimationId = requestAnimationFrame(incrementRenderedCount);
-      }
-    };
-    incrementRenderedCount();
-
     document.body.scrollTop = 0;
   },
   mounted() {
+    document.body.classList.add("l-ts-tab-active");
     this.$nextTick(() => {
       this.centerTreeHorizontally();
     });
   },
+  activated() {
+    document.body.classList.add("l-ts-tab-active");
+  },
+  deactivated() {
+    document.body.classList.remove("l-ts-tab-active");
+  },
   beforeDestroy() {
-    cancelAnimationFrame(this.renderAnimationId);
+    document.body.classList.remove("l-ts-tab-active");
+    if (this.pinchRafId !== null) {
+      cancelAnimationFrame(this.pinchRafId);
+      this.pinchRafId = null;
+    }
+    if (this.dragResetTimer !== null) {
+      clearTimeout(this.dragResetTimer);
+      this.dragResetTimer = null;
+    }
+    if (this.$refs.treeScaler) {
+      this.$refs.treeScaler.style.transform = "";
+      this.$refs.treeScaler.style.transformOrigin = "";
+      this.$refs.treeScaler.style.willChange = "";
+    }
   },
   methods: {
     update() {
@@ -220,23 +228,32 @@ export default {
     onTreeTouchStart(e) {
       const vp = this.$refs.treeViewport;
       if (!vp) return;
+      if (this.dragResetTimer !== null) {
+        clearTimeout(this.dragResetTimer);
+        this.dragResetTimer = null;
+      }
       if (e.touches.length === 2) {
         this.isPinching = true;
+        this.pinchZoomUnlocked = false;
+        this.pinchLastState = null;
         window.__tsDragging = true;
         const t0 = e.touches[0];
         const t1 = e.touches[1];
         this.pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
         this.pinchStartScale = this.treeScale;
+        this.pinchStartScrollLeft = vp.scrollLeft;
+        this.pinchStartScrollTop = vp.scrollTop;
         const rect = vp.getBoundingClientRect();
         const midX = (t0.clientX + t1.clientX) / 2;
         const midY = (t0.clientY + t1.clientY) / 2;
         this.pinchTreeX = (vp.scrollLeft + midX - rect.left) / this.treeScale;
-        this.pinchTreeY = (window.scrollY + midY - rect.top) / this.treeScale;
+        this.pinchTreeY = (vp.scrollTop + midY - rect.top) / this.treeScale;
       } else if (e.touches.length === 1) {
         this.isPinching = false;
+        this.pinchZoomUnlocked = false;
+        window.__tsDragging = false;
         this.panStartX = e.touches[0].clientX;
         this.panStartY = e.touches[0].clientY;
-        this.panStartScrollLeft = vp.scrollLeft;
       }
     },
     onTreeTouchMove(e) {
@@ -247,42 +264,91 @@ export default {
         const t0 = e.touches[0];
         const t1 = e.touches[1];
         const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
-        if (this.pinchStartDist > 10) {
-          const rawScale = this.pinchStartScale * (dist / this.pinchStartDist);
-          const newScale = Math.min(1.15, Math.max(0.32, Math.round(rawScale * 100) / 100));
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
+        if (!this.pinchZoomUnlocked && Math.abs(dist - this.pinchStartDist) > 8) {
+          this.pinchZoomUnlocked = true;
+          this.pinchStartDist = dist;
+          this.pinchStartScale = this.treeScale;
+          this.pinchStartScrollLeft = vp.scrollLeft;
+          this.pinchStartScrollTop = vp.scrollTop;
           const rect = vp.getBoundingClientRect();
-          const midX = (t0.clientX + t1.clientX) / 2;
-          const midY = (t0.clientY + t1.clientY) / 2;
-          this.treeScale = newScale;
-          this.$nextTick(() => {
-            vp.scrollLeft = Math.max(0, this.pinchTreeX * newScale - (midX - rect.left));
-            const targetScrollY = this.pinchTreeY * newScale + rect.top - midY;
-            window.scrollTo(0, Math.max(0, targetScrollY));
+          this.pinchTreeX = (vp.scrollLeft + midX - rect.left) / this.treeScale;
+          this.pinchTreeY = (vp.scrollTop + midY - rect.top) / this.treeScale;
+        }
+        const targetScale = this.pinchZoomUnlocked && this.pinchStartDist > 10
+          ? Math.min(1.15, Math.max(0.32, this.pinchStartScale * (dist / this.pinchStartDist)))
+          : this.pinchStartScale;
+        this.pendingPinch = { targetScale, midX, midY };
+        this.pinchLastState = { targetScale, midX, midY };
+        if (this.pinchRafId === null) {
+          this.pinchRafId = requestAnimationFrame(() => {
+            this.pinchRafId = null;
+            const pinch = this.pendingPinch;
+            this.pendingPinch = null;
+            const scaler = this.$refs.treeScaler;
+            const viewport = this.$refs.treeViewport;
+            if (!pinch || !scaler || !viewport) return;
+            const rect = viewport.getBoundingClientRect();
+            const k = pinch.targetScale / this.pinchStartScale;
+            const tx = (pinch.midX - rect.left) + this.pinchStartScrollLeft - this.pinchTreeX * pinch.targetScale;
+            const ty = (pinch.midY - rect.top) + this.pinchStartScrollTop - this.pinchTreeY * pinch.targetScale;
+            scaler.style.transformOrigin = "top left";
+            scaler.style.willChange = "transform";
+            scaler.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${k})`;
           });
         }
       } else if (e.touches.length === 1 && !this.isPinching) {
         const dx = e.touches[0].clientX - this.panStartX;
         const dy = e.touches[0].clientY - this.panStartY;
-        if (Math.hypot(dx, dy) > 8) {
+        if (!window.__tsDragging && Math.hypot(dx, dy) > 8) {
           window.__tsDragging = true;
-        }
-        if (Math.abs(dx) > 4) {
-          vp.scrollLeft = this.panStartScrollLeft - dx;
         }
       }
     },
     onTreeTouchEnd(e) {
-      if (e.touches.length < 2) {
+      if (e.touches.length < 2 && this.isPinching) {
+        const finalState = this.pinchLastState;
         this.isPinching = false;
+        this.pinchZoomUnlocked = false;
+        this.pendingPinch = null;
+        this.pinchLastState = null;
+        if (this.pinchRafId !== null) {
+          cancelAnimationFrame(this.pinchRafId);
+          this.pinchRafId = null;
+        }
+        const vp = this.$refs.treeViewport;
+        const scaler = this.$refs.treeScaler;
+        const clearTransformAndScroll = () => {
+          if (scaler) {
+            scaler.style.transform = "";
+            scaler.style.transformOrigin = "";
+            scaler.style.willChange = "";
+          }
+          if (vp && finalState) {
+            const rect = vp.getBoundingClientRect();
+            const maxLeft = Math.max(0, vp.scrollWidth - vp.clientWidth);
+            const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+            const left = this.pinchTreeX * finalState.targetScale - (finalState.midX - rect.left);
+            const top = this.pinchTreeY * finalState.targetScale - (finalState.midY - rect.top);
+            vp.scrollLeft = Math.min(maxLeft, Math.max(0, left));
+            vp.scrollTop = Math.min(maxTop, Math.max(0, top));
+          }
+        };
+        if (finalState && finalState.targetScale !== this.treeScale) {
+          this.treeScale = finalState.targetScale;
+          this.$nextTick(clearTransformAndScroll);
+        } else {
+          clearTransformAndScroll();
+        }
       }
       if (e.touches.length === 1) {
-        const vp = this.$refs.treeViewport;
         this.panStartX = e.touches[0].clientX;
         this.panStartY = e.touches[0].clientY;
-        if (vp) this.panStartScrollLeft = vp.scrollLeft;
       }
       if (e.touches.length === 0) {
-        setTimeout(() => {
+        this.dragResetTimer = setTimeout(() => {
+          this.dragResetTimer = null;
           window.__tsDragging = false;
         }, 80);
       }
@@ -383,6 +449,7 @@ export default {
       <div class="c-mobile-ts-hint-text">
         <div>点击可加载该槽位的预设终局专精树，长按可编辑。</div>
         <div>你可以按住一个终局专精，以购买它之前的所有终局专精。</div>
+        <div>单指可拖动终局专精树，双指可缩放终局专精树。</div>
       </div>
 
       <div class="c-mobile-ts-zoom-row">
@@ -402,12 +469,13 @@ export default {
     <div
       ref="treeViewport"
       class="c-mobile-study-tree-viewport"
-      @touchstart="onTreeTouchStart"
+      @touchstart.passive="onTreeTouchStart"
       @touchmove="onTreeTouchMove"
-      @touchend="onTreeTouchEnd"
-      @touchcancel="onTreeTouchEnd"
+      @touchend.passive="onTreeTouchEnd"
+      @touchcancel.passive="onTreeTouchEnd"
     >
       <div
+        ref="treeScaler"
         class="c-mobile-study-tree-scaler"
         :style="treeScalerStyle"
       >
