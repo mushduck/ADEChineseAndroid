@@ -1,4 +1,5 @@
 import { GameMechanicState, RebuyableMechanicState, SetPurchasableMechanicState } from "./game-mechanics";
+import { syncPostRealityLock } from "./reality";
 
 class AcceleratorMilestoneState extends GameMechanicState {
 
@@ -341,6 +342,8 @@ export function enterTheVoid() {
   AutomatorBackend.stop();
   clearCelestialRuns();
   player.endgame.largeHadronCollider.void.isRunning = true;
+  for (let tier = 1; tier <= 8; tier++) InfinityDimension(tier).isUnlocked = true;
+  syncPostRealityLock();
   recalculateAllGlyphs();
   Tab.dimensions.antimatter.show(false);
   if (NullUpgrade.ncComp.isBought) NormalChallenges.completeAll();
@@ -372,10 +375,10 @@ export function enterTheVoid() {
 export function exitTheVoid() {
   if (Slabdrill.isCursed) return;
   if (GameEnd.creditsEverClosed) return;
-  player.disablePostReality = false;
   Endgame.resetNoReward();
   player.endgame.overcharge.allowComplex = true;
   player.endgame.largeHadronCollider.void.isRunning = false;
+  syncPostRealityLock();
 };
 
 export function enterNullifiedVoid() {
@@ -383,6 +386,8 @@ export function enterNullifiedVoid() {
   if (GameEnd.creditsEverClosed) return;
   Endgame.resetNoReward();
   player.endgame.largeHadronCollider.void.isRunning = true;
+  for (let tier = 1; tier <= 8; tier++) InfinityDimension(tier).isUnlocked = true;
+  syncPostRealityLock();
 };
 
 export function exitNullifiedVoid() {
@@ -390,6 +395,7 @@ export function exitNullifiedVoid() {
   if (GameEnd.creditsEverClosed) return;
   Endgame.resetNoReward();
   player.endgame.largeHadronCollider.void.isRunning = false;
+  syncPostRealityLock();
 };
 
 export class NullUpgradeState extends SetPurchasableMechanicState {

@@ -20,7 +20,7 @@ CodeMirror.registerHelper("lint", "automato", (contents, _, editor) => {
     message: e.info,
     severity: "error",
     from: doc.posFromIndex(e.startOffset),
-    to: doc.posFromIndex(e.endOffset + 1),
+    to: doc.posFromIndex(Math.min(e.endOffset + 1, contents.length)),
   }));
 });
 
@@ -83,13 +83,14 @@ CodeMirror.registerHelper("hint", "anyword", editor => {
   }
 
   const lineLex = lexer.tokenize(lineStart);
-  if (lineLex.errors.length === 0) {
-    const rawSuggestions = parser.computeContentAssist("command", lineLex.tokens);
-    for (const s of rawSuggestions) {
-      if (s.ruleStack[1] === "badCommand") continue;
-      walkSuggestion(s.nextTokenType, currentPrefix, suggestions);
-    }
+  if (lineLex.errors.length > 0) return undefined;
+  const rawSuggestions = parser.computeContentAssist("command", lineLex.tokens);
+  for (const s of rawSuggestions) {
+    if (s.ruleStack[1] === "badCommand") continue;
+    walkSuggestion(s.nextTokenType, currentPrefix, suggestions);
   }
+
+  if (suggestions.size === 0) return undefined;
 
   return {
     list: Array.from(suggestions),
@@ -180,7 +181,7 @@ CodeMirror.defineSimpleMode("automato", {
   celestialArgs: [
     commentRule,
     { sol: true, next: "start" },
-    { regex: /(teresa|effarig|enslaved|v|ra|laitela|pelle)(\s+|$)/ui, token: "variable-2", next: "celestialAction" },
+    { regex: /(teresa|effarig|enslaved|v|ra|laitela|pelle|alpha)(\s+|$)/ui, token: "variable-2", next: "celestialAction" },
     { regex: /\S+/ui, token: "error" },
   ],
   celestialAction: [

@@ -865,6 +865,19 @@ export function isInCelestialReality() {
   return Object.values(player.celestials).some(x => x.run);
 }
 
+export function isInPostRealityLockedRun() {
+  return Boolean(
+    player.celestials.alpha.run ||
+    player.celestials.slabdrill.isCursed ||
+    player.celestials.slabdrill.core.isActive ||
+    player.endgame.largeHadronCollider.void.isRunning
+  );
+}
+
+export function syncPostRealityLock() {
+  player.disablePostReality = isInPostRealityLockedRun();
+}
+
 function lockAchievementsOnReality() {
   if (Perk.achievementGroup5.isBought) return;
   for (const achievement of Achievements.preReality) {

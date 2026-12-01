@@ -6,6 +6,7 @@ import { migrations } from "./migrations";
 import { decimalMigration } from "./decimal-migrations";
 
 import { deepmergeAll } from "@/utility/deepmerge";
+import { exportTextFile } from "./file-export";
 
 export const BACKUP_SLOT_TYPE = {
   ONLINE: 0,
@@ -365,10 +366,15 @@ export const GameStorage = {
     this.save(true);
     const saveFileName = player.options.saveFileName ? ` - ${player.options.saveFileName},` : "";
     const save = this.exportModifiedSave();
-    download(
+    exportTextFile(
       `AD Save, Slot ${GameStorage.currentSlot + 1}${saveFileName} #${player.options.exportedFileCount} \
-(${this.exportDateString}).txt`, save);
-    GameUI.notify.info("成功将文件下载到你的设备上");
+(${this.exportDateString}).txt`,
+      save,
+      {
+        title: "导出存档文件",
+        successWebMessage: "成功将文件下载到你的设备上"
+      }
+    );
   },
 
   exportBackupsAsFile() {
@@ -379,14 +385,20 @@ export const GameStorage = {
       if (backup) backupData[id] = backup;
     }
     backupData.time = GameSaveSerializer.deserialize(localStorage.getItem(this.backupTimeKey(this.currentSlot)));
-    download(
+    exportTextFile(
       `AD Save Backups, Slot ${GameStorage.currentSlot + 1} #${player.options.exportedFileCount} \
-(${this.exportDateString}).txt`, GameSaveSerializer.serialize(backupData));
-    GameUI.notify.info("存档备份文件已成功下载至你的电脑");
+(${this.exportDateString}).txt`,
+      GameSaveSerializer.serialize(backupData),
+      {
+        title: "导出自动备份存档",
+        successWebMessage: "存档备份文件已成功下载至你的电脑"
+      }
+    );
   },
 
   importBackupsFromFile(importText) {
     const backupData = GameSaveSerializer.deserialize(importText);
+    if (!this.backupTimeData) this.backupTimeData = {};
     localStorage.setItem(this.backupTimeKey(this.currentSlot), GameSaveSerializer.serialize(backupData.time));
     for (const backupKey of Object.keys(backupData)) {
       if (backupKey === "time") continue;
@@ -423,6 +435,9 @@ export const GameStorage = {
 
   loadPlayerObject(playerObject) {
     this.saved = 0;
+    window._saveLoadGen = (window._saveLoadGen || 0) + 1;
+    window._snapId = (window._snapId || 0) + 1;
+    window._logicEventVersion = (window._logicEventVersion || 0) + 1;
 
     const checkString = this.checkPlayerObject(playerObject);
     if (playerObject === Player.defaultStart || checkString !== "") {
@@ -463,6 +478,37 @@ export const GameStorage = {
     }
 
     decimalMigration(player);
+
+    const opt = player.options;
+    for (const key of ["hiddenSubtabBits", "lastOpenSubtab"]) {
+      if (!Array.isArray(opt[key])) opt[key] = [];
+      while (opt[key].length < 15) opt[key].push(0);
+    }
+
+    const nanFixed = [];
+    for (const groupName of ["antimatter", "infinity", "time", "celestial", "divine"]) {
+      const group = player.dimensions[groupName];
+      if (!group) continue;
+      for (const dim of group) {
+        if (!dim) continue;
+        for (const key of ["amount", "baseAmount", "bought", "cost", "costBumps"]) {
+          const value = dim[key];
+          if (value instanceof Decimal && Number.isNaN(value.mag)) {
+            dim[key] = new Decimal(0);
+            nanFixed.push(`${groupName}.${key}`);
+          }
+        }
+      }
+    }
+    if (nanFixed.length > 0) {
+      const message = `检测到损坏的维度数值，已自动修复：${nanFixed.slice(0, 3).join("、")}${nanFixed.length > 3 ? " 等" : ""}`;
+      try {
+        if (typeof GameUI !== "undefined" && GameUI.notify) GameUI.notify.error(message);
+        else console.warn(message);
+      } catch (e) {
+        console.warn(message);
+      }
+    }
 
     let s1 = player.reality.glyphs.active;
     for (let g1 = 0; g1 < s1.length; g1++) {
@@ -541,6 +587,7 @@ export const GameStorage = {
     }
 
     ui.view.news = player.options.news.enabled;
+    player.options.newUI = true;
     ui.view.newUI = player.options.newUI;
     ui.view.tutorialState = player.tutorialState;
     ui.view.tutorialActive = player.tutorialActive;
@@ -621,17 +668,3 @@ export const GameStorage = {
     }
   }
 };
-
-function download(filename, text) {
-  const pom = document.createElement("a");
-  pom.setAttribute("href", `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`);
-  pom.setAttribute("download", filename);
-
-  if (document.createEvent) {
-    const event = document.createEvent("MouseEvents");
-    event.initEvent("click", true, true);
-    pom.dispatchEvent(event);
-  } else {
-    pom.click();
-  }
-}

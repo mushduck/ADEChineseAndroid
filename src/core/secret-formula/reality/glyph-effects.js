@@ -586,7 +586,7 @@ export const glyphEffects = {
       ? `购买 ${formatInt(10)} 个维度和维度提升倍率 ^x`
       : `"买 ${formatInt(10)} 个"的倍率 ^x`),
     shortDesc: () => (GlyphAlteration.isAdded("effarig")
-      ? `购买 ${formatInt(10)} 个维度的倍率${value}，维度提升倍率${value2}`
+      ? `购买 ${formatInt(10)} 个维度的倍率 ^{value}，维度提升倍率 ^{value2}`
       : `购买 ${formatInt(10)} 个维度的倍率 ^{value}`),
     effect: (level, strength) => (EffarigUnlock.endgame.canBeApplied
       ? Decimal.pow(level, 0.5).times(strength).times(2).add(1).toNumber()

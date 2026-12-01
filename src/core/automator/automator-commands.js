@@ -40,7 +40,7 @@ function parseTabTokens(ctx) {
   const rawSub = ctx.NumberLiteral?.[0]?.image || ctx.Identifier?.[1]?.image || ctx.Glyph?.[0]?.image ||
     ctx.Alchemy?.[0]?.image || ctx.Dilation?.[0]?.image || ctx.Teresa?.[0]?.image || ctx.Effarig?.[0]?.image ||
     ctx.Enslaved?.[0]?.image || ctx.V?.[0]?.image || ctx.Ra?.[0]?.image || ctx.Laitela?.[0]?.image ||
-    ctx.Pelle?.[0]?.image || ctx.StudyPath?.[0]?.image || ctx.PrestigeEvent?.[1]?.image;
+    ctx.Pelle?.[0]?.image || ctx.Alpha?.[0]?.image || ctx.StudyPath?.[0]?.image || ctx.PrestigeEvent?.[1]?.image;
 
   let subtabKey;
   if (rawSub) {
@@ -374,6 +374,11 @@ export const AutomatorCommands = [
               player.requirementChecks.reality.slowestBH,
               player.blackHoleNegative
             );
+            if (val > 0 && !BlackHoles.arePaused) {
+              BlackHoles.togglePause(true);
+            } else if (val === 0 && BlackHoles.arePaused) {
+              BlackHoles.togglePause(true);
+            }
             AutomatorData.logCommandEvent(`Black Hole invert power set to 1e-${val}`, ctx.startLine);
             return AUTOMATOR_COMMAND_STATUS.NEXT_INSTRUCTION;
           }
@@ -384,7 +389,7 @@ export const AutomatorCommands = [
           if (explicitOff) {
             // 明确指定 off：如果当前处于反转，恢复黑洞
             if (currentlyInverted || BlackHoles.arePaused) {
-              BlackHoles.togglePause();
+              BlackHoles.togglePause(true);
               AutomatorData.logCommandEvent(`Black Hole inversion turned OFF (resumed)`, ctx.startLine);
             }
             return AUTOMATOR_COMMAND_STATUS.NEXT_INSTRUCTION;
@@ -397,7 +402,7 @@ export const AutomatorCommands = [
                 player.blackHoleNegative = Math.pow(10, -300);
               }
               if (!BlackHoles.arePaused) {
-                BlackHoles.togglePause();
+                BlackHoles.togglePause(true);
               }
               AutomatorData.logCommandEvent(`Black Hole inversion turned ON`, ctx.startLine);
             }
@@ -408,7 +413,7 @@ export const AutomatorCommands = [
           if (player.blackHoleNegative >= 1) {
             player.blackHoleNegative = Math.pow(10, -300);
           }
-          BlackHoles.togglePause();
+          BlackHoles.togglePause(true);
           const newState = BlackHoles.areNegative ? "ACTIVATED" : "DEACTIVATED";
           AutomatorData.logCommandEvent(`Black Hole inversion toggled (${newState})`, ctx.startLine);
           return AUTOMATOR_COMMAND_STATUS.NEXT_INSTRUCTION;
@@ -417,7 +422,7 @@ export const AutomatorCommands = [
 
       const on = Boolean(ctx.On);
       return () => {
-        if (on === BlackHoles.arePaused) BlackHoles.togglePause();
+        if (on === BlackHoles.arePaused) BlackHoles.togglePause(true);
         let blackHoleEvent;
         if (BlackHole(1).isUnlocked) {
           blackHoleEvent = `Black Holes toggled ${ctx.On ? "ON" : "OFF"}`;
@@ -1383,6 +1388,7 @@ export const AutomatorCommands = [
         { ALT: () => $.CONSUME(T.Ra) },
         { ALT: () => $.CONSUME(T.Laitela) },
         { ALT: () => $.CONSUME(T.Pelle) },
+        { ALT: () => $.CONSUME(T.Alpha) },
       ]);
       $.CONSUME(T.Start);
       $.OPTION(() => $.CONSUME(T.Nowait));
@@ -1400,8 +1406,15 @@ export const AutomatorCommands = [
         ra: { name: "Ra's", obj: Ra, isUnlocked: () => (Ra.isUnlocked ?? VUnlocks.raUnlock.isUnlocked) },
         laitela: { name: "Lai'tela's", obj: Laitela, isUnlocked: () => Laitela.isUnlocked },
         pelle: { name: "Pelle's", obj: Pelle, isUnlocked: () => Pelle.isUnlocked },
+        alpha: {
+          name: "Alpha's",
+          obj: Alpha,
+          isUnlocked: () => Alpha.isUnlocked && !Pelle.isDoomed && !Alpha.isDestroyedForDisplay &&
+            !player.endgame.largeHadronCollider.void.isRunning && !player.celestials.slabdrill.isCursed
+        },
       };
-      const targetKey = (ctx.Teresa && "teresa") || (ctx.Effarig && "effarig") || (ctx.Enslaved && "enslaved") || (ctx.V && "v") || (ctx.Ra && "ra") || (ctx.Laitela && "laitela") || (ctx.Pelle && "pelle");
+      const targetKey = (ctx.Teresa && "teresa") || (ctx.Effarig && "effarig") || (ctx.Enslaved && "enslaved") ||
+        (ctx.V && "v") || (ctx.Ra && "ra") || (ctx.Laitela && "laitela") || (ctx.Pelle && "pelle") || (ctx.Alpha && "alpha");
       const cel = CELESTIAL_MAP[targetKey];
       const nowait = Boolean(ctx.Nowait);
       return () => {
@@ -1433,7 +1446,9 @@ export const AutomatorCommands = [
       };
     },
     blockify: ctx => {
-      const name = (ctx.Teresa && "TERESA") || (ctx.Effarig && "EFFARIG") || (ctx.Enslaved && "ENSLAVED") || (ctx.V && "V") || (ctx.Ra && "RA") || (ctx.Laitela && "LAITELA") || (ctx.Pelle && "PELLE") || "";
+      const name = (ctx.Teresa && "TERESA") || (ctx.Effarig && "EFFARIG") || (ctx.Enslaved && "ENSLAVED") ||
+        (ctx.V && "V") || (ctx.Ra && "RA") || (ctx.Laitela && "LAITELA") || (ctx.Pelle && "PELLE") ||
+        (ctx.Alpha && "ALPHA") || "";
       return {
         singleSelectionInput: name,
         nowait: ctx.Nowait !== undefined,
@@ -2012,6 +2027,7 @@ export const AutomatorCommands = [
         { ALT: () => $.CONSUME(T.Ra) },
         { ALT: () => $.CONSUME(T.Laitela) },
         { ALT: () => $.CONSUME(T.Pelle) },
+        { ALT: () => $.CONSUME(T.Alpha) },
         { ALT: () => $.CONSUME(T.StudyPath) },
       ]));
       $.OPTION2(() => $.CONSUME2(T.Nowait));

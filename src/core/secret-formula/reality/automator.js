@@ -728,7 +728,8 @@ export const automator = {
       ],
       examples: [
         "celestial teresa start",
-        "celestial teresa start nowait"
+        "celestial teresa start nowait",
+        "celestial alpha start"
       ]
     },
     {
@@ -1058,15 +1059,15 @@ export const automator = {
   ],
   otherAutomatorPoints: [
     {
-      name: "Reality Count",
+      name: "现实次数",
       automatorPoints: () => 2 * Math.clampMax(Currency.realities.value.toNumber(), 50),
-      shortDescription: () => `+${formatInt(2)} per Reality, up to ${formatInt(50)} Realities`,
+      shortDescription: () => `每次现实 +${formatInt(2)}，上限 ${formatInt(50)} 次现实`,
       symbol: "Ϟ",
     },
     {
-      name: "Black Hole",
+      name: "黑洞",
       automatorPoints: () => (BlackHole(1).isUnlocked ? 10 : 0),
-      shortDescription: () => `Unlocking gives ${formatInt(10)} AP`,
+      shortDescription: () => `解锁即可获得 ${formatInt(10)} 自动点数`,
       symbol: "<i class='fas fa-circle'></i>",
     },
   ],

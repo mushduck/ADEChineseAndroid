@@ -15,6 +15,7 @@ export function toggleCelestialMatter() {
   }
   const isEnabled = player.endgame.celestialMatterMultiplier.isActive;
   player.endgame.celestialMatterMultiplier.isActive = !isEnabled;
+  if (GameCache.gameSpeedupFactor) GameCache.gameSpeedupFactor.invalidate();
 }
 
 export function toggleAllCelDims() {
@@ -1277,3 +1278,4 @@ export const CelestialEternityPlusUpgrade = mapGameDataToObject(
     ? new CelestialEternityPlusUpgradeState(config)
     : new CelestialEternityPlusUpgradeState(config))
 );
+

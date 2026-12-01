@@ -497,6 +497,7 @@ createKeyword("V", /v/i);
 createKeyword("Ra", /ra/i); 
 createKeyword("Laitela", /laitela/i); 
 createKeyword("Pelle", /pelle/i); 
+createKeyword("Alpha", /alpha/i); 
 createKeyword("Glyph", /glyphs?/i);
 createKeyword("Unequip", /unequip/i);
 createKeyword("Main", /main/i);
