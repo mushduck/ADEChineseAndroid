@@ -53,6 +53,14 @@ export const Theme = function Theme(name, config) {
     } else {
       document.getElementById("background-animations").style.display = "none";
     }
+    const stars = document.getElementById("stars");
+    if (stars) {
+      if (this.isAnimated && player.options.animations.background && (name === "S6" || name === "S10")) {
+        stars.play().catch(() => undefined);
+      } else {
+        stars.pause();
+      }
+    }
     if (player.options.newUI) {
       player.options.themeModern = name;
     } else {

@@ -63,7 +63,7 @@ export default {
 
 .t-dark .c-background-overlay,
 .t-dark-metro .c-background-overlay {
-  background-image: url("../../../../public/images/dark-bg.png");
+  background-image: url("../images/dark-bg.png");
   background-position: center;
 }
 
@@ -76,7 +76,7 @@ export default {
 }
 
 .t-s1 .c-background-overlay {
-  background: url("../../../../public/images/s1-bg.svg") no-repeat;
+  background: url("../images/s1-bg.svg") no-repeat;
   background-attachment: fixed;
   background-color: #d72621;
   background-position: center bottom;
@@ -90,14 +90,14 @@ export default {
   position: fixed;
   top: 0;
   left: 0;
-  background-image: url("../../../../public/images/snow1.png"),
-  url("../../../../public/images/snow2.png"),
-  url("../../../../public/images/snow3.png");
+  background-image: url("../images/snow1.png"),
+  url("../images/snow2.png"),
+  url("../images/snow3.png");
   animation: a-snow 10s linear infinite, a-snow-fade 10s cubic-bezier(0, 0.3, 1, 0.7) infinite;
 }
 
 .t-s2 .c-background-overlay {
-  background: url("../../../../public/images/s2-bg.svg") no-repeat;
+  background: url("../images/s2-bg.svg") no-repeat;
   background-color: white;
   background-position-x: 50%;
   background-position-y: 50%;
@@ -121,7 +121,7 @@ export default {
 }
 
 .t-s5 .c-background-overlay {
-  background: url("../../../../public/images/s5-bg.jpg");
+  background: url("../images/s5-bg.jpg");
   background-position-x: 50%;
   background-position-y: 50%;
   background-size: 150%;
@@ -130,13 +130,13 @@ export default {
 .t-s6 .c-background-overlay,
 .t-s10 .c-background-overlay {
   background: black;
-  background-image: url("../../../../public/images/stars-bg.png");
+  background-image: url("../images/stars-bg.png");
   background-position: center;
   background-size: 100%;
 }
 
 .t-s8 .c-background-overlay {
-  background: url("../../../../public/images/s8-bg.jpg") no-repeat;
+  background: url("../images/s8-bg.jpg") no-repeat;
   background-attachment: fixed;
   background-position: center;
   background-repeat: no-repeat;
@@ -144,7 +144,7 @@ export default {
 }
 
 .t-s12 .c-background-overlay {
-  background: url("../../../../public/images/s12-bg.jpg") no-repeat;
+  background: url("../images/s12-bg.jpg") no-repeat;
   background-attachment: fixed;
   background-position: center;
   background-repeat: no-repeat;
@@ -153,7 +153,7 @@ export default {
 }
 
 .t-s13 .c-background-overlay {
-  background: url("../../../../public/images/s13-bg.jpg");
+  background: url("../images/s13-bg.jpg");
   background-position-x: 50%;
   background-position-y: 50%;
   background-size: 150%;
@@ -168,7 +168,7 @@ export default {
   z-index: 8;
   background-color: #ffffff;
   background: black;
-  background-image: url("../../../../public/images/stars-bg.png");
+  background-image: url("../images/stars-bg.png");
   background-position: center;
   background-size: 100%;
 }

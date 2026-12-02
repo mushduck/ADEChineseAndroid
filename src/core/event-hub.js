@@ -23,6 +23,7 @@ window.EventHub = class EventHub {
     const handlers = this._handlers[event];
     if (handlers === undefined) return;
     for (const handler of handlers) {
+      if (handler.target && handler.target._inactive) continue;
       handler.fn(args);
     }
   }

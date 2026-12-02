@@ -39,7 +39,6 @@ export default {
   methods: {
     update() {
       const rift = this.rift;
-      this.effects = rift.effects;
       this.isActive = rift.isActive;
       this.isMaxed = rift.isMaxed || Pelle.hasGalaxyGenerator;
       this.percentage = rift.percentage;

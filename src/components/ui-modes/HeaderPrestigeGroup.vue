@@ -39,20 +39,26 @@ export default {
       this.isDestroyed = Alpha.isDestroyedForDisplay;
       this.isDivine = DivinityMilestone.divineDimensions.isReached;
       this.hasRealityButton = PlayerProgress.realityUnlocked() || TimeStudy.reality.isBought;
-      this.amount = Laitela.continuumActive ? AntimatterDimension(1).continuumAmount : AntimatterDimension(1).amount;
-      this.antimatterPerSec.copyFrom(Currency.antimatter.productionPerSecond);
-      this.antimatterPerSecBeforeAlter.copyFrom(
-        CMilestones.antimatterEqualizer(this.amount.times(AntimatterDimension(1).multiplier), Tickspeed.perSecond).times(
-          NormalChallenge(2).isRunning ? player.chall2Pow : 1).times(NormalChallenge(3).isRunning ? player.chall3Pow : 1)
-      );
-      this.antimatterPerSecAfterAlter.copyFrom(
-        this.locallyDilate(CMilestones.antimatterEqualizer(this.amount.times(AntimatterDimension(1).multiplier), Tickspeed.perSecond)
-          .times(NormalChallenge(2).isRunning ? player.chall2Pow : 1).times(NormalChallenge(3).isRunning ? player.chall3Pow : 1).pow(
-          Accelerators.potency.effectValue1).powEffectOf(ResurgenceUpgrade.synergy5))
-      );
       this.hasSeenAlterations = EffarigUnlock.reality.isUnlocked || PlayerProgress.endgameUnlocked();
       this.inCursedCore = player.celestials.slabdrill.core.isActive;
       this.isFlipped = player.universes.current === 2;
+      if (this.hasRealityButton && !this.inCursedCore) {
+        const ad1 = AntimatterDimension(1);
+        this.amount.copyFrom(Laitela.continuumActive ? ad1.continuumAmount : ad1.amount);
+        this.antimatterPerSec.copyFrom(Currency.antimatter.productionPerSecond);
+        let basePerSec = CMilestones.antimatterEqualizer(
+          this.amount.times(ad1.multiplier),
+          Tickspeed.perSecond
+        );
+        if (NormalChallenge(2).isRunning) basePerSec = basePerSec.times(player.chall2Pow);
+        if (NormalChallenge(3).isRunning) basePerSec = basePerSec.times(player.chall3Pow);
+        this.antimatterPerSecBeforeAlter.copyFrom(basePerSec);
+        if (this.hasSeenAlterations) {
+          this.antimatterPerSecAfterAlter.copyFrom(
+            this.locallyDilate(basePerSec.pow(Accelerators.potency.effectValue1).powEffectOf(ResurgenceUpgrade.synergy5))
+          );
+        }
+      }
     },
     locallyDilate(multiplier) {
       const log10 = multiplier.log10();

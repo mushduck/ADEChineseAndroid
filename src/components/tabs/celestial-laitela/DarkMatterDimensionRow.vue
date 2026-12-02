@@ -78,9 +78,8 @@ export default {
       const str = `暗物质 ${formatX(dm, 2, 2)}`;
       const line1 = this.hoverOverAscension ? `<b>${str}</b>` : str;
 
-      const ascMult = this.powerDMPerAscension.mul(this.interval).div(this.intervalAfterAscension);
       const line2 = this.hoverOverAscension
-        ? `${formatX(ascMult, 2, 2)} / 秒`
+        ? `${formatX(this.powerDMPerAscension.mul(this.interval).div(this.intervalAfterAscension), 2, 2)} / 秒`
         : `价格：${this.formatDMCost(this.powerDMCost)} 暗物质`;
       return `${line1}<br>${line2}`;
     },
@@ -88,9 +87,8 @@ export default {
       const de = this.powerDE.mul(this.hoverOverAscension ? POWER_DE_PER_ASCENSION : 1);
       const str = SingularityMilestone.dmdMultBooster.isUnlocked && this.tier !== 1 ? `DE ${formatX(de, 2, 4)}` : `暗能量 +${format(de, 2, 4)}`;
       const line1 = this.hoverOverAscension ? `<b>${str}</b>` : str;
-      const ascMult = POWER_DE_PER_ASCENSION.mul(this.interval).div(this.intervalAfterAscension);
       const line2 = this.hoverOverAscension
-        ? `${formatX(ascMult, 2, 2)} / 秒`
+        ? `${formatX(POWER_DE_PER_ASCENSION.mul(this.interval).div(this.intervalAfterAscension), 2, 2)} / 秒`
         : `价格: ${this.formatDMCost(this.powerDECost)} 暗物质`;
       return `${line1}<br>${line2}`;
     },
@@ -104,29 +102,42 @@ export default {
     update() {
       const dim = DarkMatterDimension(this.tier);
       this.isUnlocked = dim.isUnlocked;
+      if (!this.isUnlocked) return;
+      const interval = dim.interval;
+      const powerDM = dim.powerDM;
+      const powerDE = dim.powerDE;
+      const iCost = dim.intervalCost;
+      const dmCost = dim.powerDMCost;
+      const deCost = dim.powerDECost;
+      const dmVal = Currency.darkMatter.value;
       this.ascension.copyFrom(dim.ascensions);
       this.hasAscended = this.ascension.gt(0);
       this.powerDMPerAscension.copyFrom(dim.powerDMPerAscension);
-      this.interval.copyFrom(dim.interval);
-      this.powerDM.copyFrom(dim.powerDM);
-      this.powerDE.copyFrom(dim.powerDE);
-      this.intervalCost.copyFrom(dim.intervalCost);
-      this.powerDMCost.copyFrom(dim.powerDMCost);
-      this.powerDECost.copyFrom(dim.powerDECost);
+      this.interval.copyFrom(interval);
+      this.powerDM.copyFrom(powerDM);
+      this.powerDE.copyFrom(powerDE);
+      this.intervalCost.copyFrom(iCost);
+      this.powerDMCost.copyFrom(dmCost);
+      this.powerDECost.copyFrom(deCost);
       this.amount.copyFrom(dim.amount);
-      this.canBuyInterval = dim.canBuyInterval;
-      this.canBuyPowerDM = dim.canBuyPowerDM;
-      this.canBuyPowerDE = dim.canBuyPowerDE;
-      this.isIntervalCapped = dim.interval.lte(dim.intervalPurchaseCap);
+      this.canBuyInterval = dmVal.gte(iCost);
+      this.canBuyPowerDM = dmVal.gte(dmCost);
+      this.canBuyPowerDE = dmVal.gte(deCost);
+      this.isIntervalCapped = interval.lte(dim.intervalPurchaseCap);
       this.timer = dim.timeSinceLastUpdate;
-      this.timerPercent = new Decimal(this.timer).div(this.interval).toNumber();
-      this.intervalAscensionBump.copyFrom(SingularityMilestone.ascensionIntervalScaling.effectOrDefault(new Decimal(1200)));
-      this.intervalAfterAscension.copyFrom(dim.intervalAfterAscension);
-      this.darkEnergyPerSecond.copyFrom(dim.productionPerSecond);
+      if (interval.gt(200)) {
+        this.timerPercent = this.timer / interval.toNumber();
+      }
+      if (this.isIntervalCapped) {
+        this.intervalAscensionBump.copyFrom(SingularityMilestone.ascensionIntervalScaling.effectOrDefault(1200));
+        this.intervalAfterAscension.copyFrom(dim.intervalAfterAscension);
+      } else {
+        this.hoverOverAscension = false;
+      }
+      this.darkEnergyPerSecond.copyFrom(powerDE.mul(DC.E3.div(interval)));
       this.portionDE = this.darkEnergyPerSecond.div(Currency.darkEnergy.productionPerSecond).toNumber();
       this.productionPerSecond.copyFrom(this.dimensionProduction(this.tier));
       this.percentPerSecond = Decimal.divide(this.productionPerSecond, this.amount).clampMax(1).toNumber();
-      if (!this.isIntervalCapped) this.hoverOverAscension = false;
     },
     handleIntervalClick() {
       if (this.isIntervalCapped) DarkMatterDimension(this.tier).ascend();

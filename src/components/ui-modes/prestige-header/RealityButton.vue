@@ -114,31 +114,37 @@ export default {
       }
 
       const multiplier = simulatedRealityCount(false) + 1;
-      this.projectedRM = MachineHandler.gainedRealityMachines.times(multiplier)
-        .clampMax(MachineHandler.hardcapRM);
+      this.projectedRM.copyFrom(MachineHandler.gainedRealityMachines.times(multiplier)
+        .clampMax(MachineHandler.hardcapRM));
       this.newIMCap.copyFrom(MachineHandler.projectedIMCap);
       this.newDMCap.copyFrom(MachineHandler.projectedDMCap);
-      this.machinesGained = this.projectedRM.clampMax(MachineHandler.distanceToRMCap);
+      this.machinesGained.copyFrom(this.projectedRM.clampMax(MachineHandler.distanceToRMCap));
       this.realityTime = Time.thisRealityRealTime.totalMinutes.toNumber();
       this.glyphLevel.copyFrom(gainedGlyphLevel().actualLevel);
-      this.nextGlyphPercent = this.percentToNextGlyphLevelText();
-      this.nextMachineEP = EPforRM(this.machinesGained.plus(1));
+      if (this.glyphLevel.lt(10000)) this.nextGlyphPercent = this.percentToNextGlyphLevelText();
+      if (!PlayerProgress.realityUnlocked() || this.machinesGained.lt(100)) {
+        this.nextMachineEP = EPforRM(this.machinesGained.plus(1));
+      }
       this.ppGained = multiplier;
       this.shardsGained.copyFrom(Effarig.shardsGained.times(multiplier));
       this.currentShardsRate.copyFrom(this.shardsGained.div(Time.thisRealityRealTime.totalMinutes));
       this.bestShardRate.copyFrom(player.records.thisReality.bestRSmin.times(multiplier));
       this.bestShardRateVal.copyFrom(player.records.thisReality.bestRSminVal.times(multiplier));
 
-      const teresaReward = this.formatScalingMultiplierText(
-        "符文献祭",
-        Teresa.runRewardMultiplier,
-        Decimal.max(Teresa.runRewardMultiplier, Teresa.rewardMultiplier(Currency.antimatter.value)));
-      const teresaThreshold = this.formatThresholdText(
-        Teresa.rewardMultiplier(Currency.antimatter.value).gt(Teresa.runRewardMultiplier),
-        player.celestials.teresa.bestRunAM,
-        "反物质");
-      this.celestialRunText = [
-        [Teresa.isRunning, teresaReward, teresaThreshold]];
+      if (Teresa.isRunning) {
+        const teresaReward = this.formatScalingMultiplierText(
+          "符文献祭",
+          Teresa.runRewardMultiplier,
+          Decimal.max(Teresa.runRewardMultiplier, Teresa.rewardMultiplier(Currency.antimatter.value)));
+        const teresaThreshold = this.formatThresholdText(
+          Teresa.rewardMultiplier(Currency.antimatter.value).gt(Teresa.runRewardMultiplier),
+          player.celestials.teresa.bestRunAM,
+          "反物质");
+        this.celestialRunText = [
+          [true, teresaReward, teresaThreshold]];
+      } else if (this.celestialRunText.length !== 1 || this.celestialRunText[0][0]) {
+        this.celestialRunText = [[false, "", ""]];
+      }
     },
     handleClick() {
       if (this.cursed && this.canReality && this.overridden) {

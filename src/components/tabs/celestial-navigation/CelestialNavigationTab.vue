@@ -68,8 +68,8 @@ export default {
             drawOrder: node.node.overlayDrawOrder || CELESTIAL_NAV_DRAW_ORDER.NODE_OVERLAYS,
           });
         }
-        order.sort((a, b) => a.drawOrder - b.drawOrder);
       }
+      order.sort((a, b) => a.drawOrder - b.drawOrder);
       return order;
     }
   },
