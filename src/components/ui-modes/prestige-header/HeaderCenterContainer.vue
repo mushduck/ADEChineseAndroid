@@ -104,7 +104,7 @@ export default {
     </div>
     </div>
     <div v-if="mode === 'both' || mode === 'antimatter'" class="c-mobile-antimatter-row">
-      你拥有 <span class="c-game-header__antimatter">{{ format(antimatter, 2, 1) }}</span>{{ isFlipped ? "正物质" : "反物质" }}。
+      你拥有 <span class="c-game-header__antimatter">{{ format(antimatter, 2, 1) }}</span> {{ isFlipped ? "正物质" : "反物质" }}。
     </div>
     <div
       v-if="(mode === 'both' || mode === 'reality') && hasRealityButton && !inCursedCore"

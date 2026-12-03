@@ -16,9 +16,6 @@ export default {
     };
   },
   computed: {
-    isFlipped() {
-      return player.universes.current === 2;
-    },
     grid() {
       return [
         [

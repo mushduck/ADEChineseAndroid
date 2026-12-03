@@ -483,7 +483,7 @@ export const singularityMilestones = {
     repeat: new Decimal(0),
     limit: 1,
     description: () => `奇点提高被毁灭的现实内的${player.universes.current === 2 ? "正物质" : "反物质"}指数`,
-    effect: () => Decimal.max(Decimal.log10(Decimal.log10(Currency.singularities.value.add(1)).add(1)).sub(10), 1).pow(0.5),
+    effect: () => Decimal.max(Decimal.log10(Decimal.log10(Currency.singularities.value.add(1)).add(1)).sub(10), 1).pow(0.5).toNumber(),
     effectFormat: x => formatPow(x, 2, 3),
     upgradeDirection: LAITELA_UPGRADE_DIRECTION.BOOSTS_MAIN,
   },

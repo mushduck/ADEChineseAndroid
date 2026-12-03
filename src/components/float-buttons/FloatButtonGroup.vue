@@ -30,15 +30,15 @@ export default {
   computed: {
     allButtons() {
       return [
-        { actionId: "max", label: "最大", show: true },
+        { actionId: "eternity", label: "永恒", show: this.showEternityButton },
+        { actionId: "big-crunch", label: "大坍缩", show: this.showBigCrunchButton },
         { actionId: "dimboost", label: "维度提升", show: true },
         { actionId: "ag", label: "反物质星系", show: true },
-        { actionId: "big-crunch", label: "大坍缩", show: this.showBigCrunchButton },
         { actionId: "rg", label: "复制器星系", show: this.showReplicantiGalaxyButton },
-        { actionId: "eternity", label: "永恒", show: this.showEternityButton },
-        { actionId: "cel-max", label: "天界最大", show: this.showCelMaxButton },
-        { actionId: "cel-big-crunch", label: "天界大坍缩", show: this.showCelBigCrunchButton },
+        { actionId: "max", label: "最大", show: true },
         { actionId: "cel-eternity", label: "天界永恒", show: this.showCelEternityButton },
+        { actionId: "cel-big-crunch", label: "天界大坍缩", show: this.showCelBigCrunchButton },
+        { actionId: "cel-max", label: "天界最大", show: this.showCelMaxButton },
         { actionId: "condense", label: "凝聚", show: this.showCondenseButton }
       ];
     },
@@ -105,10 +105,14 @@ export default {
         this.setCollapsed(false);
         return;
       }
+      if (this.totalPages <= 1) {
+        this.setCollapsed(true);
+        return;
+      }
       this.nextPage();
       if (!this.hasShownPageHint) {
         this.hasShownPageHint = true;
-        GameUI.notify.info("提示：长按左侧“翻页”按钮可收起悬浮球", 2500);
+        GameUI.notify.info("提示：长按角标可收起快捷按钮", 2500);
       }
     },
     onPageBtnCancel() {
@@ -148,25 +152,10 @@ export default {
 </script>
 
 <template>
-  <div class="float-button-group">
-    <button
-      class="float-button"
-      :class="pageBtnClass"
-      title="短按翻页，长按收起悬浮球"
-      @contextmenu.prevent
-      @pointerdown="onPageBtnDown"
-      @pointerup="onPageBtnUp"
-      @pointercancel="onPageBtnCancel"
-      @pointerleave="onPageBtnCancel"
-    >
-      <span class="float-button__main">{{ pageMainLabel }}</span>
-      <span
-        v-if="!isCollapsed"
-        class="float-button__hint"
-      >
-        长按收起
-      </span>
-    </button>
+  <div
+    class="float-button-group"
+    :class="{ 'float-button-group--collapsed': isCollapsed }"
+  >
     <template v-if="!isCollapsed">
       <FloatButton
         v-for="btn in pagedButtons"
@@ -176,6 +165,21 @@ export default {
         :show="btn.show"
       />
     </template>
+    <button
+      type="button"
+      class="float-button-mini-ctrl"
+      :class="{ 'float-button-mini-ctrl--collapsed': isCollapsed }"
+      :title="isCollapsed ? '展开快捷按钮' : '短按翻页 / 长按收起'"
+      @contextmenu.prevent
+      @pointerdown="onPageBtnDown"
+      @pointerup="onPageBtnUp"
+      @pointercancel="onPageBtnCancel"
+      @pointerleave="onPageBtnCancel"
+    >
+      <span v-if="isCollapsed">快捷</span>
+      <span v-else-if="totalPages > 1">{{ safePage + 1 }}/{{ totalPages }}</span>
+      <span v-else>▾</span>
+    </button>
   </div>
 </template>
 
@@ -184,28 +188,33 @@ export default {
   display: none;
 }
 
-.float-button--page {
-  flex-direction: column;
-  gap: 1px;
+.float-button-mini-ctrl {
+  position: fixed;
+  right: 4px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  height: 15px;
+  min-width: 24px;
+  padding: 0 5px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(18, 18, 24, 0.72);
+  color: rgba(220, 220, 232, 0.75);
+  font-size: 9px;
+  line-height: 13px;
+  text-align: center;
+  pointer-events: auto;
+  z-index: 96;
+  cursor: pointer;
 }
 
-.float-button__main {
-  line-height: 1.08;
-}
-
-.float-button__hint {
-  font-size: 0.5rem;
-  font-weight: normal;
-  opacity: 0.72;
-  line-height: 1;
-}
-
-.float-button--collapsed {
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  opacity: 0.72;
-  font-size: 0.7rem;
+.float-button-mini-ctrl--collapsed {
+  position: static;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 38px;
+  background: rgba(18, 18, 24, 0.85);
 }
 
 @media screen and (max-width: 768px) {
@@ -213,16 +222,22 @@ export default {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 6rem;
-    padding: 0 0.3rem;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: 0 6px;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: flex-start;
-    gap: 0.3rem;
+    justify-content: center;
+    gap: 5px;
     width: 100%;
     pointer-events: none;
+    z-index: 95;
+  }
+
+  .float-button-group--collapsed {
+    justify-content: flex-start;
+    padding-left: 8px;
   }
 }
 </style>

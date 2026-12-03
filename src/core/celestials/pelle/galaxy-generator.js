@@ -17,8 +17,9 @@ export const GalaxyGenerator = {
   unlock() {
     if (!this.canUnlock) return false;
     player.celestials.pelle.galaxyGenerator.unlocked = true;
-    Pelle.quotes.galaxyGeneratorUnlock.show();
-    if (player.endgames >= 1) Pelle.quotes.galgen2?.show();
+    Pelle.quotes.galaxyGeneratorUnlock?.show();
+    if (Decimal.gte(player.endgames, 1)) Pelle.quotes.galgen2?.show();
+    GameUI.update();
     return true;
   },
 
@@ -155,11 +156,6 @@ export const GalaxyGenerator = {
     player.celestials.pelle.collapsed.rifts = false;
     player.celestials.pelle.galaxyGenerator.sacrificeActive = true;
     return true;
-  },
-
-  startSacrifice() {
-    player.celestials.pelle.collapsed.rifts = false;
-    player.celestials.pelle.galaxyGenerator.sacrificeActive = true;
   },
 
   loop(diff) {

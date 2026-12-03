@@ -87,13 +87,13 @@ export default {
       this.isSecondInstabilityShown = this.galaxies.gte(this.harshInstabilityStart);
     },
     increaseCap() {
-      GalaxyGenerator.startSacrifice();
+      if (GalaxyGenerator.isCapped) GalaxyGenerator.startSacrifice();
     },
     toggleCollapse() {
       player.celestials.pelle.collapsed.galaxies = !this.isCollapsed;
     },
     unlock() {
-      GalaxyGenerator.unlock();
+      if (GalaxyGenerator.unlock()) this.update();
     }
   },
 };

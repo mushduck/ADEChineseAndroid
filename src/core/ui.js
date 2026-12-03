@@ -14,6 +14,7 @@ const DEFAULT_UPDATE_PERIODS = {
   ModernInfinityDimensionRow: 1, ModernTimeDimensionRow: 1,
   ModernCelestialDimensionRow: 1, ModernDivineDimensionRow: 1,
   ModernTabButton: 6, ModernSidebar: 6,
+  MobileToolbar: 8, MobileNavDrawer: 8, MobileBottomNav: 6, MobileUpgradeNotification: 8,
   HeaderPrestigeGroup: 4, RealityButton: 6, EternityButton: 3, BigCrunchButton: 3,
   TimeStudyButton: 8, EndgameMasteryButton: 8, DescriptionDisplay: 8,
   CelestialNavigationTab: 10, NodeOverlay: 10,
