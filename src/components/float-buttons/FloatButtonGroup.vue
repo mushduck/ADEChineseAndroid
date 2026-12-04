@@ -11,7 +11,7 @@ export default {
   data() {
     return {
       currentPage: 0,
-      pageSize: 6,
+      pageSize: 5,
       isCollapsed: false,
       hasStuckKey: false,
       pageHoldTimer: 0,
@@ -105,14 +105,10 @@ export default {
         this.setCollapsed(false);
         return;
       }
-      if (this.totalPages <= 1) {
-        this.setCollapsed(true);
-        return;
-      }
       this.nextPage();
       if (!this.hasShownPageHint) {
         this.hasShownPageHint = true;
-        GameUI.notify.info("提示：长按角标可收起快捷按钮", 2500);
+        GameUI.notify.info("提示：长按左侧“翻页”按钮可收起悬浮球", 2500);
       }
     },
     onPageBtnCancel() {
@@ -156,6 +152,24 @@ export default {
     class="float-button-group"
     :class="{ 'float-button-group--collapsed': isCollapsed }"
   >
+    <button
+      class="float-button"
+      :class="pageBtnClass"
+      title="短按翻页，长按收起悬浮球"
+      @contextmenu.prevent
+      @pointerdown="onPageBtnDown"
+      @pointerup="onPageBtnUp"
+      @pointercancel="onPageBtnCancel"
+      @pointerleave="onPageBtnCancel"
+    >
+      <span class="float-button__main">{{ pageMainLabel }}</span>
+      <span
+        v-if="!isCollapsed"
+        class="float-button__hint"
+      >
+        长按收起
+      </span>
+    </button>
     <template v-if="!isCollapsed">
       <FloatButton
         v-for="btn in pagedButtons"
@@ -165,21 +179,6 @@ export default {
         :show="btn.show"
       />
     </template>
-    <button
-      type="button"
-      class="float-button-mini-ctrl"
-      :class="{ 'float-button-mini-ctrl--collapsed': isCollapsed }"
-      :title="isCollapsed ? '展开快捷按钮' : '短按翻页 / 长按收起'"
-      @contextmenu.prevent
-      @pointerdown="onPageBtnDown"
-      @pointerup="onPageBtnUp"
-      @pointercancel="onPageBtnCancel"
-      @pointerleave="onPageBtnCancel"
-    >
-      <span v-if="isCollapsed">快捷</span>
-      <span v-else-if="totalPages > 1">{{ safePage + 1 }}/{{ totalPages }}</span>
-      <span v-else>▾</span>
-    </button>
   </div>
 </template>
 
@@ -188,33 +187,28 @@ export default {
   display: none;
 }
 
-.float-button-mini-ctrl {
-  position: fixed;
-  right: 4px;
-  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
-  height: 15px;
-  min-width: 24px;
-  padding: 0 5px;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(18, 18, 24, 0.72);
-  color: rgba(220, 220, 232, 0.75);
-  font-size: 9px;
-  line-height: 13px;
-  text-align: center;
-  pointer-events: auto;
-  z-index: 96;
-  cursor: pointer;
+.float-button--page {
+  flex-direction: column;
+  gap: 1px;
 }
 
-.float-button-mini-ctrl--collapsed {
-  position: static;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font-size: 10px;
-  line-height: 38px;
-  background: rgba(18, 18, 24, 0.85);
+.float-button__main {
+  line-height: 1.08;
+}
+
+.float-button__hint {
+  font-size: 0.5rem;
+  font-weight: normal;
+  opacity: 0.72;
+  line-height: 1;
+}
+
+.float-button--collapsed {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  opacity: 0.72;
+  font-size: 0.7rem;
 }
 
 @media screen and (max-width: 768px) {
@@ -228,7 +222,7 @@ export default {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 5px;
     width: 100%;
     pointer-events: none;
