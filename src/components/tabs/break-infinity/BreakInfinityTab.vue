@@ -93,12 +93,13 @@ export default {
         终局后重置打破无限充能升级
       </PrimaryButton>
     </div>
-    <div v-if="chargeUnlocked">
-      你已充能 {{ formatInt(chargesUsed) }}/{{ formatInt(totalCharges) }} 个打破无限升级。
-      充能的打破无限升级效果会发生改变。
+    <div
+      v-if="chargeUnlocked"
+      class="c-break-infinity-charge-info"
+    >
+      你已充能 {{ formatInt(chargesUsed) }}/{{ formatInt(totalCharges) }} 打破无限升级，充能后效果会发生改变。
       <br>
-      按住 Shift 键可显示未充能的打破无限升级。
-      <span> 你可以在终局后自由重置选择。</span>
+      按住 Shift 键显示未充能升级，终局后可自由重置。
     </div>
     <BreakInfinityButton class="l-break-infinity-tab__break-btn" />
     <div

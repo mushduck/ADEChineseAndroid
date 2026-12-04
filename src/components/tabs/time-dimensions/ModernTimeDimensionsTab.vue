@@ -85,12 +85,15 @@ export default {
     <div>
       <p>
         你已从
-        <span class="c-time-dim-description__accent">{{ format(timeShards, 2, 1) }}</span>时间碎片中获得
-        <span class="c-time-dim-description__accent">{{ formatHybridLarge(totalUpgrades, 3) }}</span>计数频率升级。
+        <span class="c-time-dim-description__accent">{{ format(timeShards, 2, 1) }}</span> 时间碎片中
+        <br>
+        获得 <span class="c-time-dim-description__accent">{{ formatHybridLarge(totalUpgrades, 3) }}</span> 计数频率升级。
       </p>
       <p>
         下次计数频率提升需要
-        <span class="c-time-dim-description__accent">{{ format(upgradeThreshold, 2, 1) }}</span>，每获得一个计数频率升级增加
+        <span class="c-time-dim-description__accent">{{ format(upgradeThreshold, 2, 1) }}</span>，
+        <br>
+        每获得一个计数频率升级增加
         <span class="c-time-dim-description__accent">{{ formatX(multPerTickspeed, 2, 2) }}</span>。
       </p>
     </div>
@@ -99,8 +102,10 @@ export default {
         <span v-if="isEndgameUnlocked">
           你的时间维度压缩因子为
           <span class="c-time-dim-compression-description__accent">{{ format(timeDimCompressionMagnitude, 2, 3) }}</span>，
+          <br>
           在时间维度倍率高于
           <span>{{ formatPostBreak(timeDimStart, 2, 1) }}</span> 时，
+          <br>
           将所有时间维度倍率的指数提升至
           <span class="c-time-dim-compression-description__accent">{{ format(timeDimOverflow, 2, 3) }}</span> 次方。
         </span>
@@ -111,8 +116,10 @@ export default {
         <span v-if="hasSecond">
           你的时间维度二重压缩因子为
           <span class="c-time-dim-compression-description__accent">{{ format(timeDimCompressionMagnitude2, 2, 3) }}</span>，
+          <br>
           在时间维度倍率高于
           <span>{{ formatPostBreak(timeDimStart2, 2, 1) }}</span> 时，
+          <br>
           将所有时间维度倍率的指数提升至
           <span class="c-time-dim-compression-description__accent">{{ format(timeDimOverflow2, 2, 3) }}</span> 次方。
         </span>

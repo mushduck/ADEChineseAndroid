@@ -146,3 +146,36 @@ const TabComponents = {
 };
 
 export default TabComponents;
+
+const PRELOAD_CHUNK_LOADERS = [
+  InfinityUpgradesTab,
+  InfinityDimensionsTab,
+  NormalAchievementsTab,
+  StatisticsTab,
+  GlyphsTab,
+  TeresaTab,
+  EndgameTab,
+  CelestialNavigationTab,
+  DivinityMilestonesTab,
+  CelestialInfinityUpgradesTab
+];
+
+if (typeof window !== "undefined") {
+  const scheduleNextChunk = index => {
+    if (index >= PRELOAD_CHUNK_LOADERS.length) return;
+    const run = () => {
+      try {
+        PRELOAD_CHUNK_LOADERS[index]().catch(() => undefined);
+      } catch {
+        // Ignore preload failure; tab navigation retries dynamically.
+      }
+      setTimeout(() => scheduleNextChunk(index + 1), 250);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(run, { timeout: 1000 });
+    } else {
+      run();
+    }
+  };
+  setTimeout(() => scheduleNextChunk(0), 2500);
+}

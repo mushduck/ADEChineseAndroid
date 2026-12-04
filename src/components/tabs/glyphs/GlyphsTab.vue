@@ -169,7 +169,10 @@ export default {
 
         <RealityReminder />
 
-        <div v-if="showInstability">
+        <div
+          v-if="showInstability"
+          class="c-glyph-instability-info"
+        >
           <br>
           符文变得不稳定。
           <br>
