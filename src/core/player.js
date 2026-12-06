@@ -1871,6 +1871,7 @@ window.player = {
     updateRate: 33,
     newUI: true,
     offlineProgress: true,
+    checkUpdates: true,
     loadBackupWithoutOffline: false,
     automaticTabSwitching: false,
     respecIntoProtected: false,
