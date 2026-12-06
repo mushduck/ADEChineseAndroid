@@ -71,7 +71,7 @@ export default {
       class="o-primary-btn--buy-max"
       @click="maxAll"
     >
-      购买最大数量（M）
+      购买最大数量
     </PrimaryButton>
   </div>
 </template>

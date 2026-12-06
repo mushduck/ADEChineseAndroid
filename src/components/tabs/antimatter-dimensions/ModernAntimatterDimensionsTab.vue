@@ -154,7 +154,7 @@ export default {
         class="o-primary-btn l-button-container"
         @click="maxAll"
       >
-        购买最大数量（M）
+        购买最大数量
       </button>
     </div>
     <span v-if="!inCursedCore">{{ multiplierText }}</span>

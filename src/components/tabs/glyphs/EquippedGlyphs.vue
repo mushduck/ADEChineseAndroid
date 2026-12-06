@@ -16,7 +16,8 @@ export default {
       undoAvailable: false,
       undoVisible: false,
       cosmeticGlow: false,
-      hasCursedGlyphs: false
+      hasCursedGlyphs: false,
+      isDoomed: false
     };
   },
   computed: {
@@ -30,7 +31,7 @@ export default {
       return this.slotCount + 1;
     },
     respecTooltip() {
-      const reset = this.hasCursedGlyphs ? "进入核心" : (Pelle.isDoomed ? "末日" : "现实");
+      const reset = this.hasCursedGlyphs ? "进入核心" : (this.isDoomed ? "末日" : "现实");
       return this.respec  
         ? `卸下后，${reset}后将把当前装备的符文移回仓库。`  
         : `当前装备的符文将在${reset}后保持生效状态！`;
@@ -44,11 +45,8 @@ export default {
     },
     unequipText() {
       if (this.hasCursedGlyphs) return "在进入核心时卸下符文";
-      if (Pelle.isDoomed) return "在末日时卸下符文";
+      if (this.isDoomed) return "在末日时卸下符文";
       return "在现实时卸下符文";
-    },
-    isDoomed() {
-      return Pelle.isDoomed;
     },
     glyphRespecStyle() {
       if (this.respec) {
@@ -74,6 +72,7 @@ export default {
   },
   created() {
     this.on$(GAME_EVENT.GLYPHS_EQUIPPED_CHANGED, this.glyphsChanged);
+    this.on$(GAME_EVENT.GAME_LOAD, this.glyphsChanged);
     this.glyphsChanged();
   },
   methods: {
@@ -87,6 +86,11 @@ export default {
       this.undoAvailable = this.undoVisible && this.undoSlotsAvailable && player.reality.glyphs.undo.length > 0;
       this.cosmeticGlow = player.reality.glyphs.cosmetics.glowNotification;
       this.hasCursedGlyphs = SlabdrillUnlocks.breakInfinity.isUnlocked;
+      this.isDoomed = Pelle.isDoomed;
+      if (this.glyphs.length !== Glyphs.activeSlotCount) {
+        Glyphs.refreshActive();
+        this.glyphsChanged();
+      }
     },
     glyphPositionStyle(idx) {
       const angle = 2 * Math.PI * idx / this.slotCount;
@@ -122,7 +126,7 @@ export default {
     },
     glyphsChanged() {
       this.glyphs = Glyphs.active.map(GlyphGenerator.copy);
-      this.$recompute("slotCount");
+      if (this.$recompute) this.$recompute("slotCount");
     },
     undo() {
       if (!this.undoAvailable || Pelle.isDoomed || Slabdrill.isCursed) return;

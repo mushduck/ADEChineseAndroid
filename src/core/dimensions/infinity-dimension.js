@@ -298,7 +298,7 @@ class InfinityDimensionState extends DimensionState {
   }
 
   get continuumValue() {
-    if (!this.isAvailableForPurchase) return DC.D0;
+    if (!InfinityDimensions.canBuy() || !this.isUnlocked || Currency.infinityPoints.lt(this.baseCost)) return DC.D0;
     // Nameless limits dim purchases to 1 only
     // Continuum should be no different
     if (Enslaved.isRunning) return DC.D1;
@@ -309,7 +309,7 @@ class InfinityDimensionState extends DimensionState {
   }
 
   get getContinuumValue() {
-    return Decimal.min(Decimal.log(Currency.infinityPoints.value.div(this.baseCost), this.costMultiplier), this.purchaseCap);
+    return Decimal.max(0, Decimal.min(Decimal.log(Currency.infinityPoints.value.div(this.baseCost), this.costMultiplier), this.purchaseCap));
   }
 
   /**

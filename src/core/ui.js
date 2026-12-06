@@ -45,6 +45,17 @@ Vue.mixin({
     }
   },
   created() {
+    // Following is used to force the recomputation of computed values
+    // from this fiddle https://codepen.io/sirlancelot/pen/JBeXeV
+    const watchers = this._computedWatchers;
+    if (watchers) {
+      const recomputed = Object.create(null);
+      for (const key in watchers) makeRecomputable(watchers[key], key, recomputed);
+
+      this.$recompute = key => recomputed[key] = !recomputed[key];
+      Vue.observable(recomputed);
+    }
+
     if (this.update) {
       // Vue 组件每帧全跑一遍 update() 卡炸了
       // 直接跳过 keep-alive 隐藏页
@@ -56,18 +67,6 @@ Vue.mixin({
         this.update();
       }
     }
-
-    // Following is used to force the recomputation of computed values
-    // from this fiddle https://codepen.io/sirlancelot/pen/JBeXeV
-    const recomputed = Object.create(null);
-    const watchers = this._computedWatchers;
-
-    if (!watchers) return;
-
-    for (const key in watchers) makeRecomputable(watchers[key], key, recomputed);
-
-    this.$recompute = key => recomputed[key] = !recomputed[key];
-    Vue.observable(recomputed);
   },
   destroyed() {
     EventHub.ui.offAll(this);

@@ -130,7 +130,7 @@ export default {
         你可以花些时间寻找现实中的更多裂缝，但每个提示花费的存储时间将使下一次所需的存储时间增加{{ formatInt(3) }}倍。这个价格增加将在{{ formatInt(24) }}小时内逐渐消失，弄清提示的含义将立即将价格除以{{ formatInt(2) }}。价格不能降到低于{{ format(1e40) }}年。
         <br><br>
         下一个提示将花费{{ hintCost }}的存储时间。你目前有{{ formattedStored }}。
-        <span v-if="currentStored < nextHintCost">
+        <span v-if="currentStored.lt(nextHintCost)">
           如果你为黑洞充能{{ timeEstimate }}，将获得此提示。
         </span>
         <br><br>
