@@ -48,7 +48,7 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   _ensureTickCache() {
-    const tick = window._tickCounter || 0;
+    const tick = Lazy._tickCounter;
     const epoch = DarkMatterDimensions._cacheEpoch;
     if (this._cTick !== tick || this._cEpoch !== epoch) {
       this._cTick = tick;
@@ -79,7 +79,10 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   get commonDarkMult() {
-    if (!DarkMatterDimensions._inCommonDarkMultCache) return DarkMatterDimensions._commonDarkMultCache.value;
+    return DarkMatterDimensions._commonDarkMultCache.value;
+  }
+
+  _calcCommonDarkMult() {
     return DC.D1.timesEffectsOf(
       SingularityMilestone.darkFromTesseracts,
       SingularityMilestone.darkFromGlyphLevel,
@@ -233,47 +236,56 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   buyManyInterval(x) {
-    if (Currency.darkMatter.lte(0)) return;
+    if (!this.canBuyInterval || Currency.darkMatter.lte(0)) return;
     const isBought = this.data.intervalUpgrades;
-    const canBuyTotal = Currency.darkMatter.value.div(INTERVAL_START_COST).div(this.adjustedStartingCost).log(
-      this.intervalCostIncrease).add(1).max(0).floor();
+    const adjCost = this.adjustedStartingCost;
+    const costInc = this.intervalCostIncrease;
+    const canBuyTotal = Currency.darkMatter.value.div(INTERVAL_START_COST).div(adjCost).log(
+      costInc).add(1).max(0).floor();
     const gained = new Decimal(x).min(canBuyTotal.sub(isBought)).max(0);
-    const cost = new Decimal(INTERVAL_START_COST).times(this.adjustedStartingCost).times(
-      Decimal.pow(this.intervalCostIncrease, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
+    const cost = new Decimal(INTERVAL_START_COST).times(adjCost).times(
+      Decimal.pow(costInc, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
     if (Currency.darkMatter.gte(cost)) {
       Currency.unnerfedDarkMatter.purchase(cost);
       this.data.intervalUpgrades = this.data.intervalUpgrades.add(gained);
-      DarkMatterDimensions.invalidateAll();
+      this._cTick = -1;
+      DarkMatterDimensions._totalDETick = -1;
     }
   }
 
   buyManyPowerDM(x) {
-    if (Currency.darkMatter.lte(0)) return;
+    if (!this.canBuyPowerDM || Currency.darkMatter.lte(0)) return;
     const isBought = this.data.powerDMUpgrades;
-    const canBuyTotal = Currency.darkMatter.value.div(POWER_DM_START_COST).div(this.adjustedStartingCost).log(
-      this.powerDMCostIncrease).add(1).max(0).floor();
+    const adjCost = this.adjustedStartingCost;
+    const costInc = this.powerDMCostIncrease;
+    const canBuyTotal = Currency.darkMatter.value.div(POWER_DM_START_COST).div(adjCost).log(
+      costInc).add(1).max(0).floor();
     const gained = new Decimal(x).min(canBuyTotal.sub(isBought)).max(0);
-    const cost = new Decimal(POWER_DM_START_COST).times(this.adjustedStartingCost).times(
-      Decimal.pow(this.powerDMCostIncrease, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
+    const cost = new Decimal(POWER_DM_START_COST).times(adjCost).times(
+      Decimal.pow(costInc, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
     if (Currency.darkMatter.gte(cost)) {
       Currency.unnerfedDarkMatter.purchase(cost);
       this.data.powerDMUpgrades = this.data.powerDMUpgrades.add(gained);
-      DarkMatterDimensions.invalidateAll();
+      this._cTick = -1;
+      DarkMatterDimensions._totalDETick = -1;
     }
   }
 
   buyManyPowerDE(x) {
-    if (Currency.darkMatter.lte(0)) return;
+    if (!this.canBuyPowerDE || Currency.darkMatter.lte(0)) return;
     const isBought = this.data.powerDEUpgrades;
-    const canBuyTotal = Currency.darkMatter.value.div(POWER_DE_START_COST).div(this.adjustedStartingCost).log(
-      this.powerDECostIncrease).add(1).max(0).floor();
+    const adjCost = this.adjustedStartingCost;
+    const costInc = this.powerDECostIncrease;
+    const canBuyTotal = Currency.darkMatter.value.div(POWER_DE_START_COST).div(adjCost).log(
+      costInc).add(1).max(0).floor();
     const gained = new Decimal(x).min(canBuyTotal.sub(isBought)).max(0);
-    const cost = new Decimal(POWER_DE_START_COST).times(this.adjustedStartingCost).times(
-      Decimal.pow(this.powerDECostIncrease, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
+    const cost = new Decimal(POWER_DE_START_COST).times(adjCost).times(
+      Decimal.pow(costInc, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
     if (Currency.darkMatter.gte(cost)) {
       Currency.unnerfedDarkMatter.purchase(cost);
       this.data.powerDEUpgrades = this.data.powerDEUpgrades.add(gained);
-      DarkMatterDimensions.invalidateAll();
+      this._cTick = -1;
+      DarkMatterDimensions._totalDETick = -1;
     }
   }
 
@@ -334,21 +346,14 @@ export const DarkMatterDimensions = {
     this._cacheEpoch++;
     this._totalDECache = null;
   },
-  // DMDs共用相同奇点里程碑倍率，不用每个维度重算一次 timesEffectsOf
-  _inCommonDarkMultCache: false,
-  _commonDarkMultCache: new Lazy(() => {
-    DarkMatterDimensions._inCommonDarkMultCache = true;
-    try {
-      return DarkMatterDimension(1).commonDarkMult;
-    } finally {
-      DarkMatterDimensions._inCommonDarkMultCache = false;
-    }
-  }).invalidateOn(
-    GAME_EVENT.SINGULARITY_RESET_AFTER,
-    GAME_EVENT.REALITY_RESET_AFTER,
-    GAME_EVENT.ENDGAME_RESET_AFTER,
-    GAME_EVENT.GAME_LOAD
-  ),
+  _commonDarkMultCache: new Lazy(() => DarkMatterDimension(1)._calcCommonDarkMult())
+    .invalidateEveryTick()
+    .invalidateOn(
+      GAME_EVENT.SINGULARITY_RESET_AFTER,
+      GAME_EVENT.REALITY_RESET_AFTER,
+      GAME_EVENT.ENDGAME_RESET_AFTER,
+      GAME_EVENT.GAME_LOAD
+    ),
 
   /**
    * @type {DarkMatterDimension[]}
@@ -383,7 +388,7 @@ export const DarkMatterDimensions = {
   },
 
   get totalPowerDE() {
-    const tick = window._tickCounter || 0;
+    const tick = Lazy._tickCounter;
     if (this._totalDECache !== null && this._totalDETick === tick && this._totalDEEpoch === this._cacheEpoch) {
       return this._totalDECache;
     }

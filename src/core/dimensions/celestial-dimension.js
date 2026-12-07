@@ -50,7 +50,7 @@ class CelestialDimensionState extends DimensionState {
   }
 
   _ensureTickCache() {
-    const tick = window._tickCounter || 0;
+    const tick = Lazy._tickCounter;
     const epoch = CelestialDimensions._cacheEpoch;
     if (this._cTick !== tick || this._cEpoch !== epoch) {
       this._cTick = tick;

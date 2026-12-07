@@ -63,34 +63,31 @@ export default {
         "o-dark-matter-dimension-button--accent": this.hoverOverAscension
       };
     },
-    intervalText() {
+    intervalLine1() {
       const interval = this.hoverOverAscension ? this.intervalAfterAscension : this.interval;
-      const str = `${TimeSpan.fromMilliseconds(interval, 2, 2).toStringShort()}`;
-      const line1 = this.hoverOverAscension ? `<b>${str}</b>` : str;
-
-      let line2;
-      if (this.isIntervalCapped) line2 = this.hoverOverAscension ? "飞升时 ➜" : "飞升！";
-      else line2 = `价格：${this.formatDMCost(this.intervalCost)} 暗物质`;
-      return ` ${line1}<br>${line2}`;
+      return TimeSpan.fromMilliseconds(interval, 2, 2).toStringShort();
     },
-    darkMatterText() {
+    intervalLine2() {
+      if (this.isIntervalCapped) return this.hoverOverAscension ? "飞升时 ➜" : "飞升！";
+      return `价格：${this.formatDMCost(this.intervalCost)} 暗物质`;
+    },
+    darkMatterLine1() {
       const dm = this.powerDM.times(this.hoverOverAscension ? this.powerDMPerAscension : 1);
-      const str = `暗物质 ${formatX(dm, 2, 2)}`;
-      const line1 = this.hoverOverAscension ? `<b>${str}</b>` : str;
-
-      const line2 = this.hoverOverAscension
+      return `暗物质 ${formatX(dm, 2, 2)}`;
+    },
+    darkMatterLine2() {
+      return this.hoverOverAscension
         ? `${formatX(this.powerDMPerAscension.mul(this.interval).div(this.intervalAfterAscension), 2, 2)} / 秒`
         : `价格：${this.formatDMCost(this.powerDMCost)} 暗物质`;
-      return `${line1}<br>${line2}`;
     },
-    darkEnergyText() {
+    darkEnergyLine1() {
       const de = this.powerDE.mul(this.hoverOverAscension ? POWER_DE_PER_ASCENSION : 1);
-      const str = SingularityMilestone.dmdMultBooster.isUnlocked && this.tier !== 1 ? `DE ${formatX(de, 2, 4)}` : `暗能量 +${format(de, 2, 4)}`;
-      const line1 = this.hoverOverAscension ? `<b>${str}</b>` : str;
-      const line2 = this.hoverOverAscension
+      return SingularityMilestone.dmdMultBooster.isUnlocked && this.tier !== 1 ? `DE ${formatX(de, 2, 4)}` : `暗能量 +${format(de, 2, 4)}`;
+    },
+    darkEnergyLine2() {
+      return this.hoverOverAscension
         ? `${formatX(POWER_DE_PER_ASCENSION.mul(this.interval).div(this.intervalAfterAscension), 2, 2)} / 秒`
         : `价格: ${this.formatDMCost(this.powerDECost)} 暗物质`;
-      return `${line1}<br>${line2}`;
     },
     ascensionTooltip() {
       return `间隔已达到上限： ${formatInt(DarkMatterDimension(this.tier).intervalPurchaseCap)} 毫秒。
@@ -166,13 +163,13 @@ export default {
       this.hoverOverAscension = state;
     },
     hasLongIntText() {
-      return this.intervalText.length > 20;
+      return this.intervalLine1.length + this.intervalLine2.length > 20;
     },
     hasLongDMText() {
-      return this.darkMatterText.length > 20;
+      return this.darkMatterLine1.length + this.darkMatterLine2.length > 20;
     },
     hasLongDEText() {
-      return this.darkEnergyText.length > 20;
+      return this.darkEnergyLine1.length + this.darkEnergyLine2.length > 20;
     },
   }
 };
@@ -203,19 +200,31 @@ export default {
         >
           <i class="fas fa-question-circle" />
         </span>
-        <span :class="{ 'l-dmd-interval-small-text': hasLongIntText }" v-html="intervalText" />
+        <span :class="{ 'l-dmd-interval-small-text': hasLongIntText() }">
+          <b v-if="hoverOverAscension">{{ intervalLine1 }}</b>
+          <template v-else>{{ intervalLine1 }}</template>
+          <br>{{ intervalLine2 }}
+        </span>
       </button>
       <button
         :class="darkMatterClassObject"
         @click="buyPowerDM"
       >
-        <span :class="{ 'l-dmd-dm-small-text': hasLongDMText }" v-html="darkMatterText" />
+        <span :class="{ 'l-dmd-dm-small-text': hasLongDMText() }">
+          <b v-if="hoverOverAscension">{{ darkMatterLine1 }}</b>
+          <template v-else>{{ darkMatterLine1 }}</template>
+          <br>{{ darkMatterLine2 }}
+        </span>
       </button>
       <button
         :class="darkEnergyClassObject"
         @click="buyPowerDE"
       >
-        <span :class="{ 'l-dmd-de-small-text': hasLongDEText }" v-html="darkEnergyText" />
+        <span :class="{ 'l-dmd-de-small-text': hasLongDEText() }">
+          <b v-if="hoverOverAscension">{{ darkEnergyLine1 }}</b>
+          <template v-else>{{ darkEnergyLine1 }}</template>
+          <br>{{ darkEnergyLine2 }}
+        </span>
       </button>
     </div>
     <div v-if="interval.gt(200)">

@@ -96,28 +96,31 @@ export default {
       const isSacrificeUnlocked = Sacrifice.isVisible;
       this.isSacrificeUnlocked = isSacrificeUnlocked;
 
-      this.buy10Mult.copyFrom(AntimatterDimensions.buyTenMultiplier);
-      this.buyOoMPow.copyFrom(AntimatterDimensions.buyOoMPower);
-
-      this.multiplierText = Ascensions.b10mA.isUnlocked
-        ? `购买10个维度的加成指数: +${formatPow(this.buyOoMPow, 2, 3)}`
-        : `购买10个维度的加成倍数: ${formatX(this.buy10Mult, 2, 2)}`;
+      const useBuyOoM = Ascensions.b10mA.isUnlocked;
+      if (useBuyOoM) {
+        this.buyOoMPow.copyFrom(AntimatterDimensions.buyOoMPower);
+        this.multiplierText = `购买10个维度的加成指数: +${formatPow(this.buyOoMPow, 2, 3)}`;
+      } else {
+        this.buy10Mult.copyFrom(AntimatterDimensions.buyTenMultiplier);
+        this.multiplierText = `购买10个维度的加成倍数: ${formatX(this.buy10Mult, 2, 2)}`;
+      }
       if (!isSacrificeUnlocked) return;
       this.isFullyAutomated = Autobuyer.sacrifice.isActive && Achievement(118).canBeApplied &&
         (!player.disablePostReality || (Alpha.isRunning && Alpha.currentStage >= 12) ||
         (LHC.voidRunning && NullUpgrade.limerick1.isBought) || SlabdrillUnlocks.eternityChallengeTen.isUnlocked);
       this.isSacrificeAffordable = Sacrifice.canSacrifice && !this.isFullyAutomated;
-      this.currentSacrifice.copyFrom(Sacrifice.totalBoost);
-      this.currentPower.copyFrom(Sacrifice.totalPower);
-      this.sacrificeBoost.copyFrom(Sacrifice.nextBoost);
-      this.sacrificePower.copyFrom(Sacrifice.nextPower);
+      const useSacPow = Ascensions.sacA.isUnlocked;
+      if (useSacPow) {
+        this.currentPower.copyFrom(Sacrifice.totalPower);
+        if (this.isSacrificeAffordable) this.sacrificePower.copyFrom(Sacrifice.nextPower);
+      } else {
+        this.currentSacrifice.copyFrom(Sacrifice.totalBoost);
+        if (this.isSacrificeAffordable) this.sacrificeBoost.copyFrom(Sacrifice.nextBoost);
+      }
       this.disabledCondition = Sacrifice.disabledCondition;
-      const sacText = this.isSacrificeUnlocked
-        ? (Ascensions.sacA.isUnlocked
-          ? ` | 献祭指数: ${formatPow(this.currentPower, 2, 3)}`
-          : ` | 献祭倍率: ${formatX(this.currentSacrifice, 2, 2)}`)
-        : "";
-      this.multiplierText += sacText;
+      this.multiplierText += useSacPow
+        ? ` | 献祭指数: ${formatPow(this.currentPower, 2, 3)}`
+        : ` | 献祭倍率: ${formatX(this.currentSacrifice, 2, 2)}`;
       this.inCursedCore = player.celestials.slabdrill.core.isActive;
       this.isFlipped = player.universes.current === 2;
     }

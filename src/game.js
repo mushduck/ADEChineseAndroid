@@ -170,7 +170,83 @@ export function celestialBreakInfinity() {
   GameUI.update();
 }
 
+let _ipGainCache = null;
+let _ipGainTick = -1;
+let _ipGainEpoch = -1;
+let _ipGainMaxAMSign = 0;
+let _ipGainMaxAMLayer = 0;
+let _ipGainMaxAMMag = 0;
+let _ipGainAMSign = 0;
+let _ipGainAMLayer = 0;
+let _ipGainAMMag = 0;
+let _ipGainBreak = false;
+
+let _epMultCache = null;
+let _epMultTick = -1;
+let _epMultEpoch = -1;
+
+let _epGainCache = null;
+let _epGainTick = -1;
+let _epGainEpoch = -1;
+let _epGainMaxIPSign = 0;
+let _epGainMaxIPLayer = 0;
+let _epGainMaxIPMag = 0;
+let _epGainGainedIPSign = 0;
+let _epGainGainedIPLayer = 0;
+let _epGainGainedIPMag = 0;
+let _epGainAMSign = 0;
+let _epGainAMLayer = 0;
+let _epGainAMMag = 0;
+let _epGainDilated = false;
+
+let _prestigeGainEpoch = 0;
+export function invalidatePrestigeGainCaches() {
+  _prestigeGainEpoch++;
+}
+
+for (const ev of [
+  GAME_EVENT.BIG_CRUNCH_AFTER,
+  GAME_EVENT.ETERNITY_RESET_AFTER,
+  GAME_EVENT.REALITY_RESET_AFTER,
+  GAME_EVENT.ENDGAME_RESET_AFTER,
+  GAME_EVENT.DOOM_REALITY_AFTER,
+  GAME_EVENT.ARMAGEDDON_AFTER,
+  GAME_EVENT.INFINITY_UPGRADE_BOUGHT,
+  GAME_EVENT.INFINITY_UPGRADE_CHARGED,
+  GAME_EVENT.INFINITY_UPGRADES_DISCHARGED,
+  GAME_EVENT.REALITY_UPGRADE_BOUGHT,
+  GAME_EVENT.ACHIEVEMENT_UNLOCKED,
+  GAME_EVENT.GLYPHS_CHANGED,
+  GAME_EVENT.GLYPHS_EQUIPPED_CHANGED,
+  GAME_EVENT.GAME_LOAD
+]) {
+  EventHub.logic.on(ev, invalidatePrestigeGainCaches);
+}
+
 export function gainedInfinityPoints() {
+  const tick = Lazy._tickCounter;
+  const maxAM = player.records.thisInfinity.maxAM;
+  const am = player.antimatter;
+  const brk = Boolean(player.break);
+  if (_ipGainCache !== null &&
+    _ipGainTick === tick &&
+    _ipGainEpoch === _prestigeGainEpoch &&
+    _ipGainBreak === brk &&
+    _ipGainMaxAMSign === maxAM.sign && _ipGainMaxAMLayer === maxAM.layer && _ipGainMaxAMMag === maxAM.mag &&
+    _ipGainAMSign === am.sign && _ipGainAMLayer === am.layer && _ipGainAMMag === am.mag) {
+    return _ipGainCache;
+  }
+  const ip = calcGainedInfinityPoints();
+  _ipGainTick = tick;
+  _ipGainEpoch = _prestigeGainEpoch;
+  _ipGainBreak = brk;
+  _ipGainMaxAMSign = maxAM.sign; _ipGainMaxAMLayer = maxAM.layer; _ipGainMaxAMMag = maxAM.mag;
+  _ipGainAMSign = am.sign; _ipGainAMLayer = am.layer; _ipGainAMMag = am.mag;
+  _ipGainCache = ip;
+  return ip;
+}
+
+function calcGainedInfinityPoints() {
   let positiveIPPowers = DC.D1;
   if ((Pelle.isDoomed && PelleCelestialUpgrade.raTeresa3.canBeApplied) || GlyphAlteration.isAdded("infinity")) positiveIPPowers = positiveIPPowers.times(getSecondaryGlyphEffect("infinityIP"));
   if (EndgameMastery(141).isBought) positiveIPPowers = positiveIPPowers.timesEffectsOf(EndgameMastery(141));
@@ -260,8 +336,13 @@ export function gainedInfinityPoints() {
 }
 
 function totalEPMult() {
+  const tick = Lazy._tickCounter;
+  if (_epMultCache !== null && _epMultTick === tick && _epMultEpoch === _prestigeGainEpoch) {
+    return _epMultCache;
+  }
+  let ep;
   if (Pelle.isDisabled("EPMults")) {
-    let ep = Pelle.specialGlyphEffect.time.timesEffectOf(PelleRifts.vacuum.milestones[2]);
+    ep = Pelle.specialGlyphEffect.time.timesEffectOf(PelleRifts.vacuum.milestones[2]);
     if (PelleDestructionUpgrade.x5EPUpgrade.canBeApplied && !Ascensions.epA.isUnlocked) ep = ep.timesEffectOf(EternityUpgrade.epMult);
     if (PelleDestructionUpgrade.timestudy61.canBeApplied) ep = ep.timesEffectOf(TimeStudy(61));
     if (PelleDestructionUpgrade.timestudy122.canBeApplied) ep = ep.timesEffectOf(TimeStudy(122));
@@ -270,25 +351,53 @@ function totalEPMult() {
     if (PelleRealityUpgrade.knowingExistence.canBeApplied) ep = ep.timesEffectOf(RealityUpgrade(12));
     if (PelleDestructionUpgrade.destroyedGlyphEffects.canBeApplied) ep = ep.times(getAdjustedGlyphEffect("timeEP"));
     if (!player.disablePostReality) ep = ep.times(AlphaUnlocks.timestudy61.effects.buff.effectOrDefault(1));
-    return ep;
+  } else {
+    ep = getAdjustedGlyphEffect("cursedEP")
+      .times(ShopPurchase.EPPurchases.currentMult)
+      .timesEffectsOf(
+        TimeStudy(61),
+        TimeStudy(122),
+        TimeStudy(121),
+        TimeStudy(123),
+        RealityUpgrade(12)
+      ).times(getAdjustedGlyphEffect("timeEP")).times(player.disablePostReality ? 1 : AlphaUnlocks.timestudy61.effects.buff.effectOrDefault(1));
+    if (!Ascensions.epA.isUnlocked) ep = ep.timesEffectOf(EternityUpgrade.epMult);
+    if (LHC.voidRunning) ep = ep.timesEffectOf(NullUpgrade.eternityPointMult);
+    if (SlabdrillUnlocks.timeStudy181.isUnlocked) ep = ep.times(Slabdrill.slabPowers.epMult());
   }
-  let ep = getAdjustedGlyphEffect("cursedEP")
-    .times(ShopPurchase.EPPurchases.currentMult)
-    .timesEffectsOf(
-      TimeStudy(61),
-      TimeStudy(122),
-      TimeStudy(121),
-      TimeStudy(123),
-      RealityUpgrade(12)
-    ).times(getAdjustedGlyphEffect("timeEP")).times(player.disablePostReality ? 1 : AlphaUnlocks.timestudy61.effects.buff.effectOrDefault(1));
-  if (!Ascensions.epA.isUnlocked) ep = ep.timesEffectOf(EternityUpgrade.epMult);
-  if (LHC.voidRunning) ep = ep.timesEffectOf(NullUpgrade.eternityPointMult);
-  if (SlabdrillUnlocks.timeStudy181.isUnlocked) ep = ep.times(Slabdrill.slabPowers.epMult());
-
+  _epMultTick = tick;
+  _epMultEpoch = _prestigeGainEpoch;
+  _epMultCache = ep;
   return ep;
 }
 
 export function gainedEternityPoints() {
+  const tick = Lazy._tickCounter;
+  const maxIP = player.records.thisEternity.maxIP;
+  const gainedIP = gainedInfinityPoints();
+  const am = player.antimatter;
+  const dilated = Boolean(player.dilation.active);
+  if (_epGainCache !== null &&
+    _epGainTick === tick &&
+    _epGainEpoch === _prestigeGainEpoch &&
+    _epGainDilated === dilated &&
+    _epGainMaxIPSign === maxIP.sign && _epGainMaxIPLayer === maxIP.layer && _epGainMaxIPMag === maxIP.mag &&
+    _epGainGainedIPSign === gainedIP.sign && _epGainGainedIPLayer === gainedIP.layer && _epGainGainedIPMag === gainedIP.mag &&
+    _epGainAMSign === am.sign && _epGainAMLayer === am.layer && _epGainAMMag === am.mag) {
+    return _epGainCache;
+  }
+  const ep = calcGainedEternityPoints(gainedIP);
+  _epGainTick = tick;
+  _epGainEpoch = _prestigeGainEpoch;
+  _epGainDilated = dilated;
+  _epGainMaxIPSign = maxIP.sign; _epGainMaxIPLayer = maxIP.layer; _epGainMaxIPMag = maxIP.mag;
+  _epGainGainedIPSign = gainedIP.sign; _epGainGainedIPLayer = gainedIP.layer; _epGainGainedIPMag = gainedIP.mag;
+  _epGainAMSign = am.sign; _epGainAMLayer = am.layer; _epGainAMMag = am.mag;
+  _epGainCache = ep;
+  return ep;
+}
+
+function calcGainedEternityPoints(gainedIP) {
   let positiveEPPowers = DC.D1;
   if (GlyphAlteration.isAdded("time")) positiveEPPowers = positiveEPPowers.times(getSecondaryGlyphEffect("timeEP"));
   if (EndgameMastery(142).isBought) positiveEPPowers = positiveEPPowers.timesEffectsOf(EndgameMastery(142));
@@ -297,7 +406,7 @@ export function gainedEternityPoints() {
   if (Ascensions.epA.isUnlocked) positiveEPPowers = positiveEPPowers.timesEffectOf(EternityUpgrade.epMult);
   const div = new Decimal(308 - PelleRifts.recursion.effectValue.toNumber()).max(positiveEPPowers.times(2)).toNumber();
   let ep = DC.D5.pow(player.records.thisEternity.maxIP.plus(
-    gainedInfinityPoints()).add(1).log10().div(div).sub(0.7)).times(totalEPMult());
+    gainedIP).add(1).log10().div(div).sub(0.7)).times(totalEPMult());
 
   if (Teresa.isRunning) {
     ep = ep.pow(0.55);
@@ -614,27 +723,28 @@ function shouldApplyMaxThisEndgame() {
   * @param {number?} blackHolesActiveOverride A numerical value which forces all black holes up to its specified index
   *   to be active for the purposes of game speed calculation. This is only used during offline black hole stuff.
   */
-/* 这段是游戏倍速缓存 */
-let _inSpeedCache = false;
-const gameSpeedupCache = new Lazy(() => {
-  _inSpeedCache = true;
-  try { return getGameSpeedupFactor(); } finally { _inSpeedCache = false; }
-}).invalidateOn(
-  GAME_EVENT.GLYPHS_CHANGED,
-  GAME_EVENT.BLACK_HOLE_UNLOCKED,
-  GAME_EVENT.BLACK_HOLE_UPGRADE_BOUGHT,
-  GAME_EVENT.BIG_CRUNCH_AFTER,
-  GAME_EVENT.ETERNITY_RESET_AFTER,
-  GAME_EVENT.REALITY_RESET_AFTER,
-  GAME_EVENT.ENDGAME_RESET_AFTER,
-  GAME_EVENT.GAME_LOAD
-);
+const gameSpeedupCache = new Lazy(() => calcGameSpeedupFactor())
+  .invalidateEveryTick()
+  .invalidateOn(
+    GAME_EVENT.GLYPHS_CHANGED,
+    GAME_EVENT.BLACK_HOLE_UNLOCKED,
+    GAME_EVENT.BLACK_HOLE_UPGRADE_BOUGHT,
+    GAME_EVENT.BIG_CRUNCH_AFTER,
+    GAME_EVENT.ETERNITY_RESET_AFTER,
+    GAME_EVENT.REALITY_RESET_AFTER,
+    GAME_EVENT.ENDGAME_RESET_AFTER,
+    GAME_EVENT.GAME_LOAD
+  );
 
 export function getGameSpeedupFactor(effectsToConsider, _applyMaxThisEndgame, blackHolesActiveOverride) {
-  if (!_inSpeedCache && effectsToConsider === undefined && _applyMaxThisEndgame === undefined &&
+  if (effectsToConsider === undefined && _applyMaxThisEndgame === undefined &&
       blackHolesActiveOverride === undefined) {
     return gameSpeedupCache.value;
   }
+  return calcGameSpeedupFactor(effectsToConsider, _applyMaxThisEndgame, blackHolesActiveOverride);
+}
+
+function calcGameSpeedupFactor(effectsToConsider, _applyMaxThisEndgame, blackHolesActiveOverride) {
   const applyMaxThisEndgame = _applyMaxThisEndgame === undefined ? shouldApplyMaxThisEndgame() : _applyMaxThisEndgame;
   let effects;
   if (effectsToConsider === undefined) {
@@ -765,15 +875,14 @@ export function realTimeMechanics(realDiff) {
   // When storing real time, skip everything else having to do with production once stats are updated
   if (Enslaved.isStoringRealTime) {
     player.records.realTimePlayed += realDiff;
-    //自动购买器会爆炸
-    window._autoClockMs = (window._autoClockMs || 0) + Math.min(Number(realDiff) || 0, 1e9);
+    AutobuyerClock.ms += Math.min(Number(realDiff) || 0, 1e9);
     player.records.thisInfinity.realTime += realDiff;
     player.records.thisEternity.realTime += realDiff;
     player.records.thisReality.realTime += realDiff;
     Enslaved.storeRealTime();
     // Most autobuyers will only tick usefully on the very first tick, but this needs to be here in order to allow
     // the autobuyers unaffected by time storage to tick as well
-  Autobuyers.tick();
+    Autobuyers.tick();
     AutomatorBackend.update(realDiff);
     GameUI.update();
     return true;
@@ -785,49 +894,12 @@ export function realTimeMechanics(realDiff) {
 // case it uses the gap between now and the last time the function was called (capped at a day). This is on average
 // equal to the update rate, but may be much larger if the game was unfocused or the device went to sleep for some time.
 // eslint-disable-next-line complexity
-// FIFO 缓存
 export function gameLoop(passedDiff, options = {}) {
-  if (typeof Decimal !== "undefined" && !Decimal.prototype._slogCached) {
-    Decimal.prototype._slogCached = true;
-    const origSlog = Decimal.prototype.slog;
-    const slogMap = new Map();
-    Decimal.prototype.slog = function(base = 10, iterations = 100, linear = false) {
-      if (this.layer <= 0 || iterations !== 100 || linear !== false) {
-        return origSlog.call(this, base, iterations, linear);
-      }
-      let baseKey;
-      if (base && typeof base === "object") {
-        baseKey = base.layer === 0
-          ? String(base.sign * base.mag)
-          : `${base.sign}|${base.layer}|${base.mag}`;
-      } else {
-        baseKey = String(base);
-      }
-      const key = `${this.sign}|${this.layer}|${this.mag}|${baseKey}`;
-      const cached = slogMap.get(key);
-      if (cached !== undefined) {
-        return Decimal.fromComponents_noNormalize(cached.s, cached.l, cached.m);
-      }
-      const res = origSlog.call(this, base, iterations, linear);
-      if (slogMap.size >= 4000) slogMap.delete(slogMap.keys().next().value);
-      slogMap.set(key, { s: res.sign, l: res.layer, m: res.mag });
-      return res;
-    };
-  }
-
-  window._tickCounter = (window._tickCounter || 0) + 1;
   PerformanceStats.start("Frame Time");
   PerformanceStats.start("Game Update");
 
+  Lazy.invalidateTick();
   EventHub.dispatch(GAME_EVENT.GAME_TICK_BEFORE);
-  gameSpeedupCache.invalidate();
-  Tickspeed._multiplierCache.invalidate();
-  Tickspeed._currentCache.invalidate();
-  Tickspeed._galacticInstabilityCache.invalidate();
-  Galaxy.invalidateCaches();
-  InfinityDimensions._capIncreaseCache.invalidate();
-  Laitela._matterFactorCache.invalidate();
-  DarkMatterDimensions._commonDarkMultCache.invalidate();
 
   if (!window._titleSetOnce) {
     window._titleSetOnce = true;
@@ -1061,16 +1133,16 @@ export function gameLoop(passedDiff, options = {}) {
   InfinityDimensions.invalidateCaches();
   GameCache.timeDimensionCommonMultiplier.invalidate();
   TimeDimensions.invalidateCaches();
+  DimBoost.invalidateCaches();
   GameCache.totalIPMult.invalidate();
   GameCache.totalCIPMult.invalidate();
+  invalidatePrestigeGainCaches();
   gameSpeedupCache.invalidate();
   Tickspeed._multiplierCache.invalidate();
   Tickspeed._currentCache.invalidate();
   Tickspeed._galacticInstabilityCache.invalidate();
   Galaxy.invalidateCaches();
-  InfinityDimensions._capIncreaseCache.invalidate();
   Laitela._matterFactorCache.invalidate();
-  DarkMatterDimensions._commonDarkMultCache.invalidate();
 
 
   const blackHoleDiff = realDiff;
@@ -1120,7 +1192,7 @@ export function gameLoop(passedDiff, options = {}) {
   if (!Achievement(188).isUnlocked || PlayerProgress.endgameUnlocked()) {
     player.records.realTimeDoomed += realDiff;
     player.records.realTimePlayed += realDiff;
-    window._autoClockMs = (window._autoClockMs || 0) + Math.min(Number(realDiff) || 0, 1e9);
+    AutobuyerClock.ms += Math.min(Number(realDiff) || 0, 1e9);
     player.records.totalTimePlayed = player.records.totalTimePlayed.add(diff);
     player.records.thisInfinity.realTime += realDiff;
     player.records.thisInfinity.time = player.records.thisInfinity.time.add(diff);
@@ -1411,26 +1483,28 @@ export function gameLoop(passedDiff, options = {}) {
   darkMatterProd = unnerfedDM;
   const darkMatterThreshold1 = Laitela.darkMatterSoftcap1;
   if (darkMatterProd.gt(darkMatterThreshold1)) {
+    const weakenDM = 1 - SingularityMilestone.weakenDMSoftcaps.effectOrDefault(0);
+    const hexRed = Hexeracts.softcapReduction();
     darkMatterProd = Decimal.min(darkMatterProd, darkMatterThreshold1).times(
       Decimal.pow(Decimal.max(darkMatterProd.div(darkMatterThreshold1), 1), new Decimal(0.75).pow(
-      Hexeracts.softcapReduction()).pow(1 - SingularityMilestone.weakenDMSoftcaps.effectOrDefault(0))));
-  }
-  const darkMatterThreshold2 = Laitela.darkMatterSoftcap2;
-  if (darkMatterProd.gt(darkMatterThreshold2)) {
-    darkMatterProd = Decimal.min(darkMatterProd, darkMatterThreshold2).times(
-      Decimal.pow(Decimal.max(darkMatterProd.div(darkMatterThreshold2), 1), new Decimal(0.25).pow(
-      Hexeracts.softcapReduction()).pow(1 - SingularityMilestone.weakenDMSoftcaps.effectOrDefault(0))));
-  }
-  const darkMatterThreshold3 = Laitela.darkMatterCap;
-  if (darkMatterProd.gt(darkMatterThreshold3)) {
-    darkMatterProd = Decimal.min(darkMatterProd, darkMatterThreshold3).times(
-      Decimal.pow(Decimal.max(darkMatterProd.div(darkMatterThreshold3), 1), new Decimal(0.1).pow(
-      1 - SingularityMilestone.weakenDMSoftcaps.effectOrDefault(0))));
-  }
-  const darkMatterThreshold4 = Laitela.darkMatterOmegaSoftcap;
-  if (darkMatterProd.gt(darkMatterThreshold4)) {
-    darkMatterProd = Decimal.min(darkMatterProd, darkMatterThreshold4).times(
-      Decimal.pow(Decimal.max(darkMatterProd.div(darkMatterThreshold4), 1), new Decimal(0.375)));
+        hexRed).pow(weakenDM)));
+    const darkMatterThreshold2 = Laitela.darkMatterSoftcap2;
+    if (darkMatterProd.gt(darkMatterThreshold2)) {
+      darkMatterProd = Decimal.min(darkMatterProd, darkMatterThreshold2).times(
+        Decimal.pow(Decimal.max(darkMatterProd.div(darkMatterThreshold2), 1), new Decimal(0.25).pow(
+          hexRed).pow(weakenDM)));
+    }
+    const darkMatterThreshold3 = Laitela.darkMatterCap;
+    if (darkMatterProd.gt(darkMatterThreshold3)) {
+      darkMatterProd = Decimal.min(darkMatterProd, darkMatterThreshold3).times(
+        Decimal.pow(Decimal.max(darkMatterProd.div(darkMatterThreshold3), 1), new Decimal(0.1).pow(
+          weakenDM)));
+    }
+    const darkMatterThreshold4 = Laitela.darkMatterOmegaSoftcap;
+    if (darkMatterProd.gt(darkMatterThreshold4)) {
+      darkMatterProd = Decimal.min(darkMatterProd, darkMatterThreshold4).times(
+        Decimal.pow(Decimal.max(darkMatterProd.div(darkMatterThreshold4), 1), new Decimal(0.375)));
+    }
   }
   player.celestials.laitela.darkMatter = Alpha.isDestroyed ? new Decimal(darkMatterProd) : Decimal.min(darkMatterProd, Laitela.darkMatterCap);
   player.celestials.laitela.maxDarkMatter = Decimal.max(player.celestials.laitela.darkMatter, player.celestials.laitela.maxDarkMatter);
@@ -1467,9 +1541,10 @@ export function gameLoop(passedDiff, options = {}) {
   player.records.bestAntimatterExponentOutsideDoom = Decimal.max(Decimal.log10(
     Decimal.max(player.records.totalAntimatterOutsideDoom, 1)), player.records.bestAntimatterExponentOutsideDoom);
 
-  player.records.thisReality.galaxies = Decimal.max(player.records.thisReality.galaxies, actualBaseGalaxies());
+  const currentGalaxies = actualBaseGalaxies();
+  player.records.thisReality.galaxies = Decimal.max(player.records.thisReality.galaxies, currentGalaxies);
 
-  player.records.bestEndgame.galaxies = Decimal.max(player.records.bestEndgame.galaxies, actualBaseGalaxies());
+  player.records.bestEndgame.galaxies = Decimal.max(player.records.bestEndgame.galaxies, currentGalaxies);
 
   if (Enslaved.canTickHintTimer) {
     player.celestials.enslaved.hintUnlockProgress += Enslaved.isRunning ? realDiff : (realDiff * 0.4);
@@ -1519,7 +1594,6 @@ export function gameLoop(passedDiff, options = {}) {
   AutomatorBackend.update(realDiff);
   Pelle.gameLoop(realDiff);
   GalaxyGenerator.loop(realDiff);
-  Tickspeed._multiplierCache.invalidate();
   GameEnd.gameLoop(realDiff);
   LHC.gameLoop(realDiff);
   tryAdvanceSector();
@@ -1529,7 +1603,7 @@ export function gameLoop(passedDiff, options = {}) {
   player.endgame.overcharge.chargesLeft.eternal = player.endgame.overcharge.completions.eter - player.endgame.overcharge.charged.eternal.size;
   player.endgame.overcharge.chargesLeft.complex = player.endgame.overcharge.completions.chall - player.endgame.overcharge.charged.complex.size;
   player.endgame.overcharge.chargesLeft.temporal = player.endgame.overcharge.completions.ts - player.endgame.overcharge.charged.temporal.size;
-  if (window._tickCounter % 5 === 0) quoteCheck();
+  if (Lazy._tickCounter % 5 === 0) quoteCheck();
 
   if (!Enslaved.canAmplify) {
     Enslaved.boostReality = false;

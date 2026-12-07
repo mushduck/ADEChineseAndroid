@@ -546,7 +546,7 @@ Currency.darkEnergy = new class extends DecimalCurrency {
   }
 
   get productionPerSecond() {
-    const tick = window._tickCounter || 0;
+    const tick = Lazy._tickCounter;
     const epoch = DarkMatterDimensions._cacheEpoch;
     if (this._prodCache && this._prodTick === tick && this._prodEpoch === epoch) {
       return this._prodCache;

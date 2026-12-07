@@ -1,4 +1,15 @@
 <script>
+function EPforRM(rm) {
+  const adjusted = Decimal.divide(rm, MachineHandler.realityMachineMultiplier);
+  if (adjusted.lte(1)) return Decimal.pow10(4000);
+  if (adjusted.lte(10)) return Decimal.pow10(4000 / 27 * (adjusted.toNumber() + 26));
+  let result = Decimal.pow10((adjusted.log10().div(3).add(1)).times(4000));
+  if (!PlayerProgress.realityUnlocked() && result.gte("1e6000")) {
+    result = result.div("1e6000").pow(4).times("1e6000");
+  }
+  return result;
+}
+
 export default {
   name: "RealityButton",
   data() {
@@ -81,11 +92,9 @@ export default {
     }
   },
   methods: {
-    percentToNextGlyphLevelText() {
-      const glyphState = getGlyphLevelInputs();
-      let level = glyphState.actualLevel;
-      const decimalPoints = this.glyphLevel.gt(1000) ? 0 : 1;
-      return `${formatDecimalPercents(Decimal.min(((level.sub(Decimal.floor(level)))), 0.999), decimalPoints)}`;
+    percentToNextGlyphLevelText(level) {
+      const decimalPoints = level.gt(1000) ? 0 : 1;
+      return `${formatDecimalPercents(Decimal.min(level.sub(Decimal.floor(level)), 0.999), decimalPoints)}`;
     },
     update() {
       this.hasRealityStudy = TimeStudy.reality.isBought;
@@ -102,16 +111,6 @@ export default {
         this.sGained = new Decimal(0);
         return;
       }
-      function EPforRM(rm) {
-        const adjusted = Decimal.divide(rm, MachineHandler.realityMachineMultiplier);
-        if (adjusted.lte(1)) return Decimal.pow10(4000);
-        if (adjusted.lte(10)) return Decimal.pow10(4000 / 27 * (adjusted.toNumber() + 26));
-        let result = Decimal.pow10((adjusted.log10().div(3).add(1)).times(4000));
-        if (!PlayerProgress.realityUnlocked() && result.gte("1e6000")) {
-          result = result.div("1e6000").pow(4).times("1e6000");
-        }
-        return result;
-      }
 
       const multiplier = simulatedRealityCount(false) + 1;
       this.projectedRM.copyFrom(MachineHandler.gainedRealityMachines.times(multiplier)
@@ -121,15 +120,17 @@ export default {
       this.machinesGained.copyFrom(this.projectedRM.clampMax(MachineHandler.distanceToRMCap));
       this.realityTime = Time.thisRealityRealTime.totalMinutes.toNumber();
       this.glyphLevel.copyFrom(gainedGlyphLevel().actualLevel);
-      if (this.glyphLevel.lt(10000)) this.nextGlyphPercent = this.percentToNextGlyphLevelText();
+      if (this.glyphLevel.lt(10000)) this.nextGlyphPercent = this.percentToNextGlyphLevelText(this.glyphLevel);
       if (!PlayerProgress.realityUnlocked() || this.machinesGained.lt(100)) {
         this.nextMachineEP = EPforRM(this.machinesGained.plus(1));
       }
       this.ppGained = multiplier;
       this.shardsGained.copyFrom(Effarig.shardsGained.times(multiplier));
-      this.currentShardsRate.copyFrom(this.shardsGained.div(Time.thisRealityRealTime.totalMinutes));
-      this.bestShardRate.copyFrom(player.records.thisReality.bestRSmin.times(multiplier));
-      this.bestShardRateVal.copyFrom(player.records.thisReality.bestRSminVal.times(multiplier));
+      if (this.shardsGained.neq(0)) {
+        this.currentShardsRate.copyFrom(this.shardsGained.div(Time.thisRealityRealTime.totalMinutes));
+        this.bestShardRate.copyFrom(player.records.thisReality.bestRSmin.times(multiplier));
+        this.bestShardRateVal.copyFrom(player.records.thisReality.bestRSminVal.times(multiplier));
+      }
 
       if (Teresa.isRunning) {
         const teresaReward = this.formatScalingMultiplierText(

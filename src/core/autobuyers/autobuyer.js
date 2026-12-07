@@ -84,6 +84,10 @@ export class AutobuyerState {
 }
 
 
+export const AutobuyerClock = {
+  ms: 0
+};
+
 /**
  * @abstract
  */
@@ -100,7 +104,7 @@ export class IntervaledAutobuyerState extends AutobuyerState {
     const rt = player.records.realTimePlayed;
     const dt = rt - this.data.lastTick;
     if (rt < 1e15 && this.data.lastTick <= rt) return dt;
-    const clock = window._autoClockMs || 0;
+    const clock = AutobuyerClock.ms;
     if (this._safeLastTick === undefined || this.data.lastTick === 0 || this._safeLastTick > clock) {
       return Math.max(dt, this.interval || 0, 1e9);
     }
@@ -109,7 +113,7 @@ export class IntervaledAutobuyerState extends AutobuyerState {
 
   tick() {
     this.data.lastTick = player.records.realTimePlayed;
-    this._safeLastTick = window._autoClockMs || 0;
+    this._safeLastTick = AutobuyerClock.ms;
   }
 
   /**

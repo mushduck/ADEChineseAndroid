@@ -9,7 +9,7 @@ export const MachineHandler = {
   _uncappedDM: null,
 
   _checkCache() {
-    const tick = window._tickCounter || 0;
+    const tick = Lazy._tickCounter;
     if (this._cacheTick !== tick) {
       this.invalidateCache();
       this._cacheTick = tick;

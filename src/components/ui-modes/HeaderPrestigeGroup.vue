@@ -23,9 +23,18 @@ export default {
       antimatterPerSecAfterAlter: new Decimal(0),
       hasSeenAlterations: false,
       inCursedCore: false,
-      isMobile: false,
+      isMobile: window.innerWidth <= 768,
       isFlipped: false
     };
+  },
+  mounted() {
+    this._onResize = () => {
+      this.isMobile = window.innerWidth <= 768;
+    };
+    window.addEventListener("resize", this._onResize);
+  },
+  beforeDestroy() {
+    if (this._onResize) window.removeEventListener("resize", this._onResize);
   },
   computed: {
     alterText() {
@@ -35,7 +44,6 @@ export default {
   },
   methods: {
     update() {
-      this.isMobile = window.innerWidth <= 768;
       this.isDestroyed = Alpha.isDestroyedForDisplay;
       this.isDivine = DivinityMilestone.divineDimensions.isReached;
       this.hasRealityButton = PlayerProgress.realityUnlocked() || TimeStudy.reality.isBought;
@@ -62,13 +70,24 @@ export default {
     },
     locallyDilate(multiplier) {
       const log10 = multiplier.log10();
-      const eg = Currency.endgames.value;
-      const endgameMult = Pelle.isDoomed ? 1 + (Math.log10(Math.min(eg, 1e6) * Math.max(Math.log2(eg + 1) - Math.log2(5e5), 1) + 1) / 80) : 1 + (Math.log10(Math.min(eg, 1e6) * Math.max(Math.log2(eg + 1) - Math.log2(5e5), 1) + 1) / 200);
-      const endgameMultValue = (EndgameMilestone.endgameAntimatter.isReached && !player.disablePostReality) ? endgameMult : 1;
-      const singDoomEffect = SingularityMilestone.singAMDoomDilation.effectOrDefault(1);
-      const singDoomMult = singDoomEffect instanceof Decimal ? singDoomEffect.toNumber() : singDoomEffect;
-      const pelleOnly = Pelle.isDoomed ? DivineDimensions.conversionFormula2 * Accelerators.cosmic.effectValue2 * EndgameMastery(222).effectOrDefault(1) * singDoomMult * EndgameMastery(301).effectOrDefault(DC.D1).toNumber() : 1;
-      return Decimal.pow10(Decimal.pow(log10, getAdjustedGlyphEffect("effarigantimatter") * Effects.product(EndgameMastery(101), EndgameUpgrade(15), SingularityMilestone.antimatterExponentPower, Achievement(233)) * endgameMultValue * EtherealStars.black.reward.toNumber() * pelleOnly));
+      const uiGroup = GameUI._uiTick >> 2;
+      if (this._dilateExpGroup !== uiGroup) {
+        const eg = Currency.endgames.value;
+        const endgameMult = Pelle.isDoomed
+          ? 1 + (Math.log10(Math.min(eg, 1e6) * Math.max(Math.log2(eg + 1) - Math.log2(5e5), 1) + 1) / 80)
+          : 1 + (Math.log10(Math.min(eg, 1e6) * Math.max(Math.log2(eg + 1) - Math.log2(5e5), 1) + 1) / 200);
+        const endgameMultValue = (EndgameMilestone.endgameAntimatter.isReached && !player.disablePostReality) ? endgameMult : 1;
+        const singDoomEffect = SingularityMilestone.singAMDoomDilation.effectOrDefault(1);
+        const singDoomMult = singDoomEffect instanceof Decimal ? singDoomEffect.toNumber() : singDoomEffect;
+        const pelleOnly = Pelle.isDoomed
+          ? DivineDimensions.conversionFormula2 * Accelerators.cosmic.effectValue2 * EndgameMastery(222).effectOrDefault(1) * singDoomMult * EndgameMastery(301).effectOrDefault(DC.D1).toNumber()
+          : 1;
+        this._dilateExpGroup = uiGroup;
+        this._dilateExp = getAdjustedGlyphEffect("effarigantimatter") *
+          Effects.product(EndgameMastery(101), EndgameUpgrade(15), SingularityMilestone.antimatterExponentPower, Achievement(233)) *
+          endgameMultValue * EtherealStars.black.reward.toNumber() * pelleOnly;
+      }
+      return Decimal.pow10(Decimal.pow(log10, this._dilateExp));
     },
     classObject() {
       return {

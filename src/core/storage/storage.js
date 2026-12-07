@@ -435,9 +435,6 @@ export const GameStorage = {
 
   loadPlayerObject(playerObject) {
     this.saved = 0;
-    window._saveLoadGen = (window._saveLoadGen || 0) + 1;
-    window._snapId = (window._snapId || 0) + 1;
-    window._logicEventVersion = (window._logicEventVersion || 0) + 1;
 
     const checkString = this.checkPlayerObject(playerObject);
     if (playerObject === Player.defaultStart || checkString !== "") {
