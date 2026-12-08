@@ -44,8 +44,8 @@ export default {
       </div>
     </template>
     <div v-if="mode === 'resources'" class="c-mobile-resource-item">
-      <div v-if="showContainer && hasSupernova">你拥有 <span class="c-game-header__neb-amount">{{ format(nebulae, 2) }}</span> 终结之星。</div>
-      <div v-if="showContainer">你拥有 <span class="c-game-header__vs-amount">{{ format(divineStars, 2) }}</span> 神性之星。</div>
+      <div v-if="showContainer && hasSupernova">你拥有 <span class="c-game-header__neb-amount">{{ format(nebulae, 2) }}</span> <span class="c-currency-unit">终结之星。</span></div>
+      <div v-if="showContainer">你拥有 <span class="c-game-header__vs-amount">{{ format(divineStars, 2) }}</span> <span class="c-currency-unit">神性之星。</span></div>
     </div>
   </div>
 </template>

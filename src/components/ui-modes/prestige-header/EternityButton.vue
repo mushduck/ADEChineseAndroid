@@ -182,15 +182,15 @@ const EP_BUTTON_DISPLAY_TYPE = {
 
     <!-- Normal -->
     <template v-else-if="type === 1">
-      获得
-      <span :style="amountStyle">{{ format(gainedEP, 2) }}</span>
-      <span v-if="showEPRate"> 永恒点数</span>
-      <span v-else> 永恒{{ pluralize("点数", gainedEP) }}</span>
-      <br>
+      <div class="c-prestige-gain-line">
+        获得
+        <span :style="amountStyle">{{ format(gainedEP, 2) }}</span>
+        <span v-if="showEPRate"> 永恒点数</span>
+        <span v-else> 永恒{{ pluralize("点数", gainedEP) }}</span>
+      </div>
       <template v-if="showEPRate">
-        <div class="c-prestige-rate-line">当前：{{ format(currentEPRate, 2, 2) }} 永恒点数/分</div>
-        <div class="c-prestige-rate-line">峰值：{{ format(peakEPRate, 2, 2) }} 永恒点数/分</div>
-        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakEPRateVal, 2, 2) }} 永恒点数</div>
+        <div class="c-prestige-rate-line">当前 {{ format(currentEPRate, 2, 2) }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ format(peakEPRate, 2, 2) }}/分 ({{ format(peakEPRateVal, 2, 2) }})</div>
       </template>
     </template>
 
@@ -207,14 +207,13 @@ const EP_BUTTON_DISPLAY_TYPE = {
 
     <!-- New content available -->
     <template v-else-if="type === 4 || type === 5">
-      <template v-if="type === 4">
+      <div v-if="type === 4" class="c-prestige-gain-line">
         获得 <span :style="amountStyle">{{ format(gainedEP, 2, 2) }}</span> 永恒点数
-      </template>
-      <template v-else>
+      </div>
+      <div v-else class="c-prestige-gain-line">
         获得 <span :style="tachyonAmountStyle">{{ format(gainedTachyons, 2, 1) }}</span> 超光速粒子
-      </template>
-      <br>
-      在点击前，你该到处看看新内容！
+      </div>
+      <div>在点击前，你该到处看看新内容！</div>
     </template>
 
     <!-- Challenge with multiple completions -->

@@ -79,10 +79,10 @@ export default {
       <CelestialCrunchButton />
     </div>
     <div v-if="showContainer && mode === 'celestial-resource'" class="c-mobile-resource-item">
-      <div v-if="hasCelestial">你拥有 <span class="c-game-header__cip-amount">{{ format(celInfinityPoints, 2) }}</span> 天界无限点数。</div>
+      <div v-if="hasCelestial">你拥有 <span class="c-game-header__cip-amount">{{ format(celInfinityPoints, 2) }}</span> <span class="c-currency-unit">天界无限点数。</span></div>
     </div>
     <div v-if="showContainer && mode === 'normal-resource'" class="c-mobile-resource-item">
-      <div>你拥有 <span class="c-game-header__ip-amount">{{ format(infinityPoints, 2) }}</span> 无限点数。</div>
+      <div>你拥有 <span class="c-game-header__ip-amount">{{ format(infinityPoints, 2) }}</span> <span class="c-currency-unit">无限点数。</span></div>
     </div>
   </div>
 </template>

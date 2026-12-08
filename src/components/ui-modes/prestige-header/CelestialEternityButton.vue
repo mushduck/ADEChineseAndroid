@@ -106,25 +106,24 @@ const CEP_BUTTON_DISPLAY_TYPE = {
 
     <!-- Normal -->
     <template v-else-if="type === 1">
-      获得
-      <span :style="amountStyle">{{ format(gainedCEP, 2) }}</span>
-      <span v-if="showCEPRate">天界永恒点数</span>
-      <span v-else> 天界永恒{{ pluralize("点数", gainedCEP) }}</span>
-      <br>
+      <div class="c-prestige-gain-line">
+        获得
+        <span :style="amountStyle">{{ format(gainedCEP, 2) }}</span>
+        <span v-if="showCEPRate"> 天界永恒点数</span>
+        <span v-else> 天界永恒{{ pluralize("点数", gainedCEP) }}</span>
+      </div>
       <template v-if="showCEPRate">
-        <div class="c-prestige-rate-line">当前：{{ format(currentCEPRate, 2, 2) }} 天界永恒点数/分</div>
-        <div class="c-prestige-rate-line">峰值：{{ format(peakCEPRate, 2, 2) }} 天界永恒点数/分</div>
-        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakCEPRateVal, 2, 2) }} 天界永恒点数</div>
+        <div class="c-prestige-rate-line">当前 {{ format(currentCEPRate, 2, 2) }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ format(peakCEPRate, 2, 2) }}/分 ({{ format(peakCEPRateVal, 2, 2) }})</div>
       </template>
     </template>
 
     <!-- New content available -->
     <template v-else-if="type === 2">
-      <template>
+      <div class="c-prestige-gain-line">
         获得 <span :style="amountStyle">{{ format(gainedCEP, 2, 2) }}</span> 天界永恒点数
-      </template>
-      <br>
-      有一些存在正在等待你……别让祂们久等……
+      </div>
+      <div>有一些存在正在等待你……别让祂们久等……</div>
     </template>
   </button>
 </template>

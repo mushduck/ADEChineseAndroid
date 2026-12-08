@@ -79,19 +79,16 @@ export default {
 
     <!-- Can Crunch -->
     <template v-else>
-      <div v-if="!showCIPRate" />
-      <b>
+      <div class="c-prestige-gain-line">
         获得
         <span :style="amountStyle">{{ format(gainedCIP, 2) }}</span>
         <span v-if="showCIPRate"> 天界无限点数</span>
         <span v-else> 天界无限{{ pluralize("点数", gainedCIP) }}</span>
-      </b>
+      </div>
       <template v-if="showCIPRate">
-        <div class="c-prestige-rate-line">当前：{{ format(currentCIPRate, 2) }} 天界无限点数/分</div>
-        <div class="c-prestige-rate-line">峰值：{{ format(peakCIPRate, 2) }} 天界无限点数/分</div>
-        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakCIPRateVal, 2) }} 天界无限点数</div>
+        <div class="c-prestige-rate-line">当前 {{ format(currentCIPRate, 2) }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ format(peakCIPRate, 2) }}/分 ({{ format(peakCIPRateVal, 2) }})</div>
       </template>
-      <div v-else />
     </template>
   </button>
 </template>

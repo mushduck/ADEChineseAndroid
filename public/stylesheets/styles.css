@@ -3052,6 +3052,7 @@ br {
 .t-s6 .c-game-header__cip-amount,
 .t-s10 .c-game-header__cip-amount {
   background: linear-gradient(var(--color-infinity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0 0 0.7rem var(--color-infinity);
 
@@ -3060,6 +3061,7 @@ br {
 
 .s-base--metro .c-game-header__cip-amount {
   background: linear-gradient(var(--color-infinity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;
@@ -3067,6 +3069,7 @@ br {
 
 .t-s1 .c-game-header__cip-amount {
   background: linear-gradient(var(--color-infinity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0.1rem 0.1rem 0 black;
 
@@ -3085,6 +3088,7 @@ br {
 .t-s6 .c-game-header__vs-amount,
 .t-s10 .c-game-header__vs-amount {
   background: linear-gradient(red, yellow, cyan);
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0 0 0.7rem var(--color-pelle--base);
 
@@ -3093,6 +3097,7 @@ br {
 
 .s-base--metro .c-game-header__vs-amount {
   background: linear-gradient(red, yellow, cyan);
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;
@@ -3100,6 +3105,7 @@ br {
 
 .t-s1 .c-game-header__vs-amount {
   background: linear-gradient(red, yellow, cyan);
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0.1rem 0.1rem 0 black;
 
@@ -3178,6 +3184,7 @@ br {
 .t-s6 .c-game-header__cep-amount,
 .t-s10 .c-game-header__cep-amount {
   background: linear-gradient(var(--color-eternity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0 0 0.7rem var(--color-eternity);
 
@@ -3186,6 +3193,7 @@ br {
 
 .s-base--metro .c-game-header__cep-amount {
   background: linear-gradient(var(--color-eternity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;
@@ -3193,6 +3201,7 @@ br {
 
 .t-s1 .c-game-header__cep-amount {
   background: linear-gradient(var(--color-eternity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0.1rem 0.1rem 0 black;
 
@@ -3216,6 +3225,7 @@ br {
 .t-s6 .c-game-header__neb-amount,
 .t-s10 .c-game-header__neb-amount {
   background: linear-gradient(cyan, blue, indigo, purple);
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0 0 0.7rem var(--color-pelle--base);
 
@@ -3224,6 +3234,7 @@ br {
 
 .s-base--metro .c-game-header__neb-amount {
   background: linear-gradient(cyan, blue, indigo, purple);
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;
@@ -3231,6 +3242,7 @@ br {
 
 .t-s1 .c-game-header__neb-amount {
   background: linear-gradient(cyan, blue, indigo, purple);
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0.1rem 0.1rem 0 black;
 
@@ -14180,4 +14192,6 @@ input.o-automator-block-input {
 .c-game-header__neb-amount {
   display: inline-block;
   -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }

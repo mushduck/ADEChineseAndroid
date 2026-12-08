@@ -79,19 +79,16 @@ export default {
 
     <!-- Can Condense -->
     <template v-else>
-      <div v-if="!showVSRate" />
-      <b>
-        凝聚以获得
+      <div class="c-prestige-gain-line">
+        凝聚获得
         <span :style="amountStyle">{{ format(gainedVS, 2) }}</span>
         <span v-if="showVSRate"> 神性之星</span>
         <span v-else> 神性{{ pluralize("之星", gainedVS) }}</span>
-      </b>
+      </div>
       <template v-if="showVSRate">
-        <div class="c-prestige-rate-line">当前：{{ format(currentVSRate, 2) }} 神性之星/分</div>
-        <div class="c-prestige-rate-line">峰值：{{ format(peakVSRate, 2) }} 神性之星/分</div>
-        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakVSRateVal, 2) }} 神性之星</div>
+        <div class="c-prestige-rate-line">当前 {{ format(currentVSRate, 2) }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ format(peakVSRate, 2) }}/分 ({{ format(peakVSRateVal, 2) }})</div>
       </template>
-      <div v-else />
     </template>
   </button>
 </template>

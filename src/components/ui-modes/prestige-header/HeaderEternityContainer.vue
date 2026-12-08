@@ -93,10 +93,10 @@ export default {
       <CelestialEternityButton />
     </div>
     <div v-if="showContainer && mode === 'celestial-resource'" class="c-mobile-resource-item">
-      <div v-if="hasCelestial">你拥有 <span class="c-game-header__cep-amount">{{ format(celEternityPoints, 2) }}</span> 天界永恒点数。</div>
+      <div v-if="hasCelestial">你拥有 <span class="c-game-header__cep-amount">{{ format(celEternityPoints, 2) }}</span> <span class="c-currency-unit">天界永恒点数。</span></div>
     </div>
     <div v-if="showContainer && mode === 'normal-resource'" class="c-mobile-resource-item">
-      <div v-if="showEP">你拥有 <span class="c-game-header__ep-amount">{{ format(eternityPoints, 2) }}</span> 永恒点数。</div>
+      <div v-if="showEP">你拥有 <span class="c-game-header__ep-amount">{{ format(eternityPoints, 2) }}</span> <span class="c-currency-unit">永恒点数。</span></div>
     </div>
   </div>
 </template>

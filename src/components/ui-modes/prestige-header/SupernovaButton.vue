@@ -79,19 +79,16 @@ export default {
 
     <!-- Can Supernova -->
     <template v-else>
-      <div v-if="!showNebRate" />
-      <b>
-        超新星以获得
+      <div class="c-prestige-gain-line">
+        超新星获得
         <span :style="amountStyle">{{ format(gainedNeb, 2) }}</span>
         <span v-if="showNebRate"> 终结之星</span>
         <span v-else> {{ pluralize("终结之星", gainedNeb) }}</span>
-      </b>
+      </div>
       <template v-if="showNebRate">
-        <div class="c-prestige-rate-line">当前：{{ format(currentNebRate, 2) }} 终结之星/分</div>
-        <div class="c-prestige-rate-line">峰值：{{ format(peakNebRate, 2) }} 终结之星/分</div>
-        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakNebRateVal, 2) }} 终结之星</div>
+        <div class="c-prestige-rate-line">当前 {{ format(currentNebRate, 2) }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ format(peakNebRate, 2) }}/分 ({{ format(peakNebRateVal, 2) }})</div>
       </template>
-      <div v-else />
     </template>
   </button>
 </template>

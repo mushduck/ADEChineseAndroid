@@ -97,19 +97,16 @@ export default {
 
     <!-- Can Crunch -->
     <template v-else>
-      <div v-if="!showIPRate" />
-      <b>
+      <div class="c-prestige-gain-line">
         获得
         <span :style="amountStyle">{{ format(gainedIP, 2) }}</span>
-        <span v-if="showIPRate">无限点数</span>
+        <span v-if="showIPRate"> 无限点数</span>
         <span v-else> 无限{{ pluralize("点数", gainedIP) }}</span>
-      </b>
+      </div>
       <template v-if="showIPRate">
-        <div class="c-prestige-rate-line">当前：{{ format(currentIPRate, 2) }} 无限点数/分</div>
-        <div class="c-prestige-rate-line">峰值：{{ format(peakIPRate, 2) }} 无限点数/分</div>
-        <div class="c-prestige-rate-line">峰值时获得 {{ format(peakIPRateVal, 2) }} 无限点数</div>
+        <div class="c-prestige-rate-line">当前 {{ format(currentIPRate, 2) }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ format(peakIPRate, 2) }}/分 ({{ format(peakIPRateVal, 2) }})</div>
       </template>
-      <div v-else />
     </template>
   </button>
 
