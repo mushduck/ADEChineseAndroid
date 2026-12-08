@@ -85,9 +85,10 @@ export default {
     v-if="canModifyBlackHoles || isEndgameUnlocked"
     class="c-black-hole-header"
   >
-    
-    
-    <span v-if="canModifyBlackHoles">
+    <span
+      v-if="canModifyBlackHoles"
+      class="c-black-hole-header__primary-row"
+    >
       <PrimaryButton
         class="o-primary-btn--buy-max c-primary-btn--black-hole-header"
         onclick="BlackHoles.togglePause()"
@@ -128,22 +129,26 @@ export default {
           {{ dischargeText }}
         </PrimaryButton>
       </span>
-      <span v-if="canAutoRelease">
+    </span>
+    <span
+      v-if="(canModifyBlackHoles && canAutoRelease) || isEndgameUnlocked"
+      class="c-black-hole-header__secondary-row"
+    >
+      <span v-if="canModifyBlackHoles && canAutoRelease">
         <PrimaryToggleButton
           v-model="isAutoReleasing"
           class="o-primary-btn--buy-max c-primary-btn--black-hole-header"
           label="脉冲："
         />
       </span>
-    </span>
-    
       <span v-if="isEndgameUnlocked">
-      <PrimaryButton
-        class="o-toggle-btn c-primary-btn--black-hole-header"
-        @click="toggleCelestialMatterMultiplier"
-      >
-        切换天界物质激发状态
-      </PrimaryButton>
+        <PrimaryButton
+          class="o-toggle-btn c-primary-btn--black-hole-header"
+          @click="toggleCelestialMatterMultiplier"
+        >
+          切换天界物质激发状态
+        </PrimaryButton>
+      </span>
     </span>
   </span>
 </template>
