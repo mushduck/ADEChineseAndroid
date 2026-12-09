@@ -37,8 +37,7 @@ export default {
       return this.rift.id === 3;
     },
     infoTooltip() {
-      return `The Replicanti requirement for the 2nd Rift is based on the total amount you have ever filled, including
-        any amount drained to fill this Rift.`;
+      return `第二裂痕的复制器需求基于迄今为止填充的总量而上涨。`;
     }
   },
   methods: {

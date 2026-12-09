@@ -16,6 +16,9 @@ export default {
       disableContinuum: false,
       allAutobuyersDisabled: false,
       antimatterAutobuyersBuyMax: false,
+      buyUntil10: true,
+      hasContinuumUnlocked: false,
+      isContinuumActive: false,
       isFlipped: false
     };
   },
@@ -45,6 +48,9 @@ export default {
       this.antimatterAutobuyersBuyMax = Autobuyer.antimatterDimension.zeroIndexed.every(
         autobuyer => autobuyer.mode === AUTOBUYER_MODE.BUY_10
       );
+      this.buyUntil10 = player.buyUntil10;
+      this.hasContinuumUnlocked = Laitela.continuumUnlocked;
+      this.isContinuumActive = Laitela.continuumActive;
       this.isFlipped = player.universes.current === 2;
     },
     toggleAllAutobuyers() {
@@ -56,6 +62,35 @@ export default {
       for (const autobuyer of Autobuyer.antimatterDimension.zeroIndexed) {
         autobuyer.mode = this.antimatterAutobuyersBuyMax ? AUTOBUYER_MODE.BUY_SINGLE : AUTOBUYER_MODE.BUY_10;
       }
+    },
+    maxAll() {
+      maxAll();
+    },
+    changeBuyMode() {
+      if (!this.hasContinuumUnlocked) {
+        player.buyUntil10 = !player.buyUntil10;
+        return;
+      }
+      if (this.isContinuumActive) {
+        Laitela.setContinuum(false);
+        player.buyUntil10 = true;
+      } else if (player.buyUntil10) {
+        player.buyUntil10 = false;
+      } else {
+        if (ImaginaryUpgrade(21).isLockingMechanics && player.auto.disableContinuum) {
+          ImaginaryUpgrade(21).tryShowWarningModal();
+          return;
+        }
+        if (DualityUpgrade(21).isLockingMechanics && player.auto.disableContinuum) {
+          DualityUpgrade(21).tryShowWarningModal();
+          return;
+        }
+        Laitela.setContinuum(true);
+      }
+    },
+    getUntil10Display() {
+      if (this.isContinuumActive) return "连续统";
+      return this.buyUntil10 ? "购买 10 个" : "购买 1 个";
     }
   },
 };
@@ -80,6 +115,18 @@ export default {
       @click="toggleAntimatterSingles()"
     >
       设置{{this.isFlipped ? "正物质" : "反物质"}}维度自动购买器购买 {{ antimatterAutobuyersBuyMax ? "单个" : "最大" }}
+    </PrimaryButton>
+    <PrimaryButton
+      class="o-primary-btn--subtab-option"
+      @click="changeBuyMode()"
+    >
+      {{ getUntil10Display() }}
+    </PrimaryButton>
+    <PrimaryButton
+      class="o-primary-btn--subtab-option"
+      @click="maxAll()"
+    >
+      购买最大数量
     </PrimaryButton>
     <span v-if="false">
       <PrimaryButton
