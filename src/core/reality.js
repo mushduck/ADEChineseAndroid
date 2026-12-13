@@ -870,7 +870,7 @@ export function isInPostRealityLockedRun() {
     player.celestials.alpha.run ||
     player.celestials.slabdrill.isCursed ||
     player.celestials.slabdrill.core.isActive ||
-    player.endgame.largeHadronCollider.void.isRunning
+    (player.endgame.largeHadronCollider.void.isRunning && player.endgame.largeHadronCollider.void.mode === 0)
   );
 }
 

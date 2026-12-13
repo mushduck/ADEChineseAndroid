@@ -32,7 +32,8 @@ export const secretAchievements = [
     },
     checkRequirement: () => AchievementTimers.pain
       .check(PlayerProgress.eternityUnlocked() && Notations.current.isPainful, 600),
-    checkEvent: GAME_EVENT.GAME_TICK_AFTER
+    checkEvent: GAME_EVENT.GAME_TICK_AFTER,
+    noTickThrottle: true
   },
   {
     id: 17,
@@ -167,7 +168,8 @@ export const secretAchievements = [
     name: "您对统计数据很满意，是吧？",
     get description() { return `盯着统计页面 ${formatInt(15)} 分钟。`; },
     checkRequirement: () => AchievementTimers.stats.check(Tab.statistics.isOpen, 900),
-    checkEvent: GAME_EVENT.GAME_TICK_AFTER
+    checkEvent: GAME_EVENT.GAME_TICK_AFTER,
+    noTickThrottle: true
   },
   {
     id: 45,
