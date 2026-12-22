@@ -76,7 +76,7 @@ export const galacticPowerRewards = {
     id: 12,
     galacticPower: new Decimal("1e25000"),
     reward: "自动生成免费星系",
-    effect: () => player.disablePostReality ? DC.D1 : Decimal.pow(Currency.galacticPower.value.div("1e25000"), 0.001).pow(GalacticPowers.galaxyEmpowerment2.isUnlocked ? GalacticPowers.galaxyEmpowerment2.reward : 1),
+    effect: () => player.disablePostReality ? DC.D0 : Decimal.pow(Currency.galacticPower.value.div("1e25000"), 0.001).pow(GalacticPowers.galaxyEmpowerment2.isUnlocked ? GalacticPowers.galaxyEmpowerment2.reward : 1),
     formatEffect: value => `当前已生成 ${formatHybridLarge(value, 3)} 免费星系`
   },
   galaxyScaling: {

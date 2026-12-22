@@ -59,6 +59,9 @@ export default {
     singular() {
       return this.layer.name;
     },
+    shownKey() {
+      return this.layer.key || this.singular;
+    },
     getRuns() {
       return this.layer.getRuns;
     },
@@ -70,7 +73,7 @@ export default {
       this.hasEmptyRecord = this.runs[0][0].gte(Number.MAX_VALUE);
       this.runs.push(this.averageRun);
       this.isRealityUnlocked = PlayerProgress.current.isRealityUnlocked;
-      this.shown = player.shownRuns[this.singular];
+      this.shown = player.shownRuns[this.shownKey];
       this.resourceType = player.options.statTabResources;
       this.showRate = this.resourceType === RECENT_PRESTIGE_RESOURCE.RATE;
       this.hasChallenges = this.runs.map(r => this.challengeText(r)).some(t => t);
@@ -211,7 +214,7 @@ export default {
       return rawText === "The Nameless Ones" ? "Nameless" : rawText;
     },
     toggleShown() {
-      player.shownRuns[this.singular] = !player.shownRuns[this.singular];
+      player.shownRuns[this.shownKey] = !player.shownRuns[this.shownKey];
     }
   }
 };

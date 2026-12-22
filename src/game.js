@@ -140,7 +140,7 @@ export function breakInfinity() {
   }
   // There's a potential migration edge case involving already-maxed autobuyers; this should give the achievement
   Achievement(61).tryUnlock();
-  player.break = !player.break;
+  player.break = (Slabdrill.isCursed && Slabdrill.currentStage === 3) ? true : !player.break;
   TabNotification.ICUnlock.tryTrigger();
   EventHub.dispatch(player.break ? GAME_EVENT.BREAK_INFINITY : GAME_EVENT.FIX_INFINITY);
   GameUI.update();
@@ -1079,7 +1079,8 @@ export function gameLoop(passedDiff, options = {}) {
   // In certain cases we want to allow the player to interact with the game's settings and tabs, but prevent any actual
   // resource generation from happening - in these cases, we have to make sure this all comes before the hibernation
   // check or else it'll attempt to run the game anyway
-  if (Speedrun.isPausedAtStart() || (GameEnd.creditsEverClosed && !(Slabdrill.isDestroyed && !player.celestials.slabdrill.hasBoughtNinthDimension))) {
+  if (Speedrun.isPausedAtStart() || GameEnd.creditsEverClosed ||
+    (Slabdrill.isDestroyed && !player.celestials.slabdrill.hasBoughtNinthDimension)) {
     GameUI.update();
     return;
   }
@@ -1172,7 +1173,9 @@ export function gameLoop(passedDiff, options = {}) {
       const beforeStore = player.celestials.enslaved.stored;
       player.celestials.enslaved.stored = Decimal.clampMax(player.celestials.enslaved.stored.plus(
         new Decimal(diff).times(multiplicandFactor).times(amplification)), Enslaved.timeCap);
-      Enslaved.currentBlackHoleStoreAmountPerMs = (player.celestials.enslaved.stored.sub(beforeStore)).div(diff);
+      Enslaved.currentBlackHoleStoreAmountPerMs = diff.eq(0)
+        ? DC.D0
+        : (player.celestials.enslaved.stored.sub(beforeStore)).div(diff);
       speedFactor = reducedTimeFactor;
     }
     diff = new Decimal(diff).times(speedFactor);
@@ -1236,6 +1239,8 @@ export function gameLoop(passedDiff, options = {}) {
   if (player.celestials.slabdrill.isWarping && !Slabdrill.isCursed && !Slabdrill.isDestroyed && player.celestials.slabdrill.warpTick >= 2000) {
     Slabdrill.realityWarp();
     player.celestials.slabdrill.warpTick = 5000;
+    GameUI.update();
+    return;
   }
 
   updateNormalAndInfinityChallenges(diff);
