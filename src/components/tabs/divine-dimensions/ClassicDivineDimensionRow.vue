@@ -104,7 +104,7 @@ export default {
       />
       <PrimaryButton
         v-else
-        :enabled="isAvailableForPurchase && isUnlocked"
+        :enabled="isAvailableForPurchase"
         class="o-primary-btn--vd-auto"
         @click="buyMaxDivineDimension"
       >

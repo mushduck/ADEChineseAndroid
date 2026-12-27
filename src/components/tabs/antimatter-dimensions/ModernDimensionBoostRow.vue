@@ -3,38 +3,21 @@ export default {
   name: "ModernDimensionBoostRow",
   data() {
     return {
-      requirement: {
-        tier: 1,
-        amount: new Decimal(0)
-      },
+      reqTier: 1,
+      reqAmountText: "",
       isBuyable: false,
-      purchasedBoosts: new Decimal(0),
-      imaginaryBoosts: new Decimal(0),
-      lockText: null,
+      boostCountText: "",
+      imaginaryText: "",
       unlockedByBoost: null,
       creditsClosed: false,
-      requirementText: null,
       hasTutorial: false,
       hasSurge: false,
       isFlipped: false
     };
   },
   computed: {
-    isDoomed: () => Pelle.isDoomed,
     dimName() {
-      return AntimatterDimension(this.requirement.tier).shortDisplayName;
-    },
-    boostCountText() {
-      if (this.requirementText) return this.requirementText;
-      const parts = [this.purchasedBoosts];
-      if (this.imaginaryBoosts.neq(0) && !Ascensions.dbA.isUnlocked) {
-        parts.push(this.imaginaryBoosts);
-      }
-      const sum = parts.map(formatDimboostParts).join(" + ");
-      if (parts.length >= 2) {
-        return `${sum} = ${formatHybridLarge(parts.decimalSum(), 3)}`;
-      }
-      return sum;
+      return AntimatterDimension(this.reqTier).shortDisplayName;
     },
     classObject() {
       return {
@@ -45,27 +28,33 @@ export default {
       };
     },
     dimBoostName() {
-      if (this.hasSurge) return "维度擢升";
-      return "维度提升";
-    },
-    imaginaryText() {
-      return `(${formatHybridLarge(this.imaginaryBoosts, 3)}免费维度提升, 不提供指数增益)`;
+      return this.hasSurge ? "维度擢升" : "维度提升";
     }
   },
   methods: {
     update() {
       const requirement = DimBoost.requirement;
-      this.requirement.tier = requirement.tier;
-      this.requirement.amount.copyFrom(requirement.amount);
+      this.reqTier = requirement.tier;
+      this.reqAmountText = formatHybridLarge(requirement.amount, 3);
       this.isBuyable = requirement.isSatisfied && DimBoost.canBeBought;
-      this.purchasedBoosts.copyFrom(DimBoost.purchasedBoosts);
-      this.imaginaryBoosts.copyFrom(DimBoost.imaginaryBoosts);
-      this.lockText = DimBoost.lockText;
+      const isDoomed = Pelle.isDoomed;
+      const purchased = DimBoost.purchasedBoosts;
+      const imaginary = DimBoost.imaginaryBoosts;
+      const hasSurge = Ascensions.dbA.isUnlocked;
+      this.hasSurge = hasSurge;
+      if (isDoomed) {
+        this.boostCountText = formatHybridLarge(purchased, 3);
+      } else if (imaginary.neq(0) && !hasSurge) {
+        this.boostCountText = `${formatDimboostParts(purchased)} + ${formatDimboostParts(imaginary)} = ${formatHybridLarge(purchased.add(imaginary), 3)}`;
+      } else {
+        this.boostCountText = formatDimboostParts(purchased);
+      }
+      if (hasSurge) {
+        this.imaginaryText = `(${formatHybridLarge(imaginary, 3)}免费维度提升, 不提供指数增益)`;
+      }
       this.unlockedByBoost = DimBoost.unlockedByBoost;
       this.creditsClosed = GameEnd.creditsEverClosed;
-      if (this.isDoomed) this.requirementText = formatHybridLarge(this.purchasedBoosts, 3);
       this.hasTutorial = Tutorial.isActive(TUTORIAL_STATE.DIMBOOST);
-      this.hasSurge = Ascensions.dbA.isUnlocked;
       this.isFlipped = player.universes.current === 2;
     },
     dimensionBoost(bulk) {
@@ -79,7 +68,7 @@ export default {
 <template>
   <div class="reset-container dimboost">
     <h4>{{ dimBoostName }} ({{ boostCountText }})</h4>
-    <span>需要: {{ formatHybridLarge(requirement.amount, 3) }} {{ dimName }}{{this.isFlipped ? "正物质" : "反物质"}}维度</span>
+    <span>需要: {{ reqAmountText }} {{ dimName }}{{ isFlipped ? "正物质" : "反物质" }}维度</span>
     <span v-if="hasSurge">{{ imaginaryText }}</span>
     <button
       :class="classObject"

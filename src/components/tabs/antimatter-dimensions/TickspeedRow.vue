@@ -3,22 +3,19 @@ export default {
   name: "TickspeedRow",
   data() {
     return {
-      purchasedTickspeed: new Decimal(0),
-      freeTickspeed: new Decimal(0),
       isVisible: false,
-      mult: new Decimal(0),
-      cost: new Decimal(0),
+      costText: "",
       isAffordable: false,
-      tickspeed: new Decimal(0),
-      gameSpeedMult: new Decimal(1),
-      galaxyCount: new Decimal(0),
+      tickspeedDisplay: "",
+      multiplierDisplay: "",
+      upgradeCount: "",
       isContinuumActive: false,
-      continuumValue: new Decimal(0),
+      continuumString: "",
       hasTutorial: false,
       hasRealityButton: false,
       isEC9: false,
       isTransient: false,
-      isFlipped: false
+      isHovered: false
     };
   },
   computed: {
@@ -28,47 +25,6 @@ export default {
         "l-tickspeed-container--hidden": !this.isVisible
       };
     },
-    multiplierDisplay() {
-      if (InfinityChallenge(3).isRunning) return `所有${this.isFlipped ? "正物质" : "反物质"}维度获得 ${formatX(this.galaxyCount.times(0.005).add(1.05), 3, 3)} 加成`;
-      const tickmult = this.mult;
-      return `${formatX(tickmult.reciprocal(), 2, 3)} 加成 / 升级。`;
-    },
-    tickspeedDisplay() {
-      return `计数频率：${format(this.tickspeed, 2, 3)} / 秒`;
-    },
-    continuumString() {
-      return formatHybridFloat(this.continuumValue, 2);
-    },
-    upgradeCount() {
-      const purchased = this.purchasedTickspeed;
-      if (!this.freeTickspeed) return `已购买 ${quantifyHybridLarge("个", purchased)}`;
-      if (purchased.eq(0) || this.isContinuumActive) return `${formatHybridLarge(this.freeTickspeed, 3)} 个免费升级`;
-      return `购买的 ${formatHybridLarge(purchased, 3)} 个 + 免费的 ${formatHybridLarge(this.freeTickspeed, 3)} 个`;
-    }
-  },
-  methods: {
-    update() {
-      this.hasRealityButton = PlayerProgress.realityUnlocked() || TimeStudy.reality.isBought;
-      this.purchasedTickspeed.copyFrom(player.totalTickBought);
-      this.freeTickspeed.copyFrom(FreeTickspeed.amount);
-      this.isEC9 = EternityChallenge(9).isRunning;
-      this.isTransient = player.universes.current === 1;
-      this.isVisible = Tickspeed.isUnlocked || this.isEC9 || this.isTransient;
-      if (!this.isVisible) return;
-      this.mult.copyFrom(Tickspeed.multiplier);
-      this.isContinuumActive = Laitela.continuumActive;
-      if (this.isContinuumActive) {
-        this.continuumValue.copyFrom(Tickspeed.continuumValue);
-        this.isAffordable = false;
-      } else {
-        this.cost.copyFrom(Tickspeed.cost);
-        this.isAffordable = Tickspeed.isAvailableForPurchase && Tickspeed.isAffordable;
-      }
-      this.tickspeed.copyFrom(Tickspeed.perSecond);
-      this.galaxyCount.copyFrom(player.galaxies);
-      this.hasTutorial = Tutorial.isActive(TUTORIAL_STATE.TICKSPEED);
-      this.isFlipped = player.universes.current === 2;
-    },
     buttonClass() {
       return {
         "o-primary-btn": true,
@@ -77,7 +33,58 @@ export default {
         "o-non-clickable o-continuum": this.isContinuumActive,
         "tutorial--glow": this.isAffordable && this.hasTutorial
       };
+    }
+  },
+  methods: {
+    update() {
+      const hasRealityButton = PlayerProgress.realityUnlocked() || TimeStudy.reality.isBought;
+      this.hasRealityButton = hasRealityButton;
+      this.isEC9 = EternityChallenge(9).isRunning;
+      this.isTransient = player.universes.current === 1;
+      const isVisible = Tickspeed.isUnlocked || this.isEC9 || this.isTransient;
+      this.isVisible = isVisible;
+      if (!isVisible) return;
+      const isContinuumActive = Laitela.continuumActive;
+      this.isContinuumActive = isContinuumActive;
+      if (isContinuumActive) {
+        this.continuumString = formatHybridFloat(Tickspeed.continuumValue, 2);
+        this.isAffordable = false;
+      } else {
+        if (!this.isEC9 && !this.isTransient) {
+          this.costText = format(Tickspeed.cost);
+        }
+        this.isAffordable = Tickspeed.isAvailableForPurchase && Tickspeed.isAffordable;
+      }
+      if (hasRealityButton) {
+        this.tickspeedDisplay = `计数频率：${format(Tickspeed.perSecond, 2, 3)} / 秒`;
+        const isFlipped = player.universes.current === 2;
+        this.multiplierDisplay = InfinityChallenge(3).isRunning
+          ? `所有${isFlipped ? "正物质" : "反物质"}维度获得 ${formatX(player.galaxies.times(0.005).add(1.05), 3, 3)} 加成`
+          : `${formatX(Tickspeed.multiplier.reciprocal(), 2, 3)} 加成 / 升级。`;
+      }
+      if (this.isHovered) {
+        this.updateUpgradeCount();
+      }
+      this.hasTutorial = Tutorial.isActive(TUTORIAL_STATE.TICKSPEED);
     },
+    updateUpgradeCount() {
+      const purchased = player.totalTickBought;
+      const free = FreeTickspeed.amount;
+      if (!free || free.eq(0)) {
+        this.upgradeCount = `已购买 ${quantifyHybridLarge("个", purchased)}`;
+      } else if (purchased.eq(0) || this.isContinuumActive) {
+        this.upgradeCount = `${formatHybridLarge(free, 3)} 个免费升级`;
+      } else {
+        this.upgradeCount = `购买的 ${formatHybridLarge(purchased, 3)} 个 + 免费的 ${formatHybridLarge(free, 3)} 个`;
+      }
+    },
+    onMouseEnter() {
+      this.isHovered = true;
+      this.updateUpgradeCount();
+    },
+    onMouseLeave() {
+      this.isHovered = false;
+    }
   }
 };
 </script>
@@ -87,8 +94,10 @@ export default {
     <div class="tickspeed-buttons">
       <button
         v-tooltip="upgradeCount"
-        :class="buttonClass()"
+        :class="buttonClass"
         onclick="buyTickSpeed()"
+        @mouseenter="onMouseEnter"
+        @mouseleave="onMouseLeave"
       >
         <span v-if="isContinuumActive">
           计数频率连续统:  {{ continuumString }}
@@ -100,7 +109,7 @@ export default {
           Tickspeed Does Not Exist (Transient Universe)
         </span>
         <span v-else>
-          计数频率价格: {{ format(cost) }}
+          计数频率价格: {{ costText }}
         </span>
         <div
           v-if="hasTutorial"

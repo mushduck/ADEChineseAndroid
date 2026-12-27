@@ -53,12 +53,12 @@ export default {
       isContingent: false,
       effarigInfinityBonusRG: 0,
       isUncapped: false,
-      nextEffarigRGThreshold: 0,
+      nextEffarigRGThreshold: new Decimal(),
       canSeeGalaxyButton: false,
       unlockCost: new Decimal(),
       scrambledText: "",
       maxReplicanti: new Decimal(),
-      estimateToMax: 0,
+      estimateToMax: new Decimal(),
     };
   },
   computed: {
@@ -149,9 +149,9 @@ export default {
   methods: {
     update() {
       this.isUnlocked = Replicanti.areUnlocked;
-      this.unlockCost = new Decimal(1e140).dividedByEffectOf(PelleRifts.vacuum.milestones[1]);
       if (this.isDoomed) this.scrambledText = this.vacuumText();
       if (!this.isUnlocked) {
+        this.unlockCost.copyFrom(DC.E140.dividedByEffectOf(PelleRifts.vacuum.milestones[1]));
         this.isUnlockAffordable = Currency.infinityPoints.gte(this.unlockCost);
         return;
       }
@@ -162,27 +162,28 @@ export default {
       this.amount.copyFrom(Replicanti.amount);
       this.mult.copyFrom(ReplicantiMultipliers.idMult);
       this.hasTDMult = DilationUpgrade.tdMultReplicanti.isBought;
-      this.multTD.copyFrom(ReplicantiMultipliers.tdMult);
+      if (this.hasTDMult) this.multTD.copyFrom(ReplicantiMultipliers.tdMult);
       this.hasDTMult = getAdjustedGlyphEffect("replicationdtgain").neq(0) && !Pelle.isDoomed;
-      this.multDT.copyFrom(ReplicantiMultipliers.dtMult);
+      if (this.hasDTMult) this.multDT.copyFrom(ReplicantiMultipliers.dtMult);
       this.hasIPMult = !player.disablePostReality && AlchemyResource.exponential.amount > 0 && !this.isDoomed;
-      this.multIP.copyFrom(ReplicantiMultipliers.ipMult);
+      if (this.hasIPMult) this.multIP.copyFrom(ReplicantiMultipliers.ipMult);
       this.hasDEMult = !player.disablePostReality && Alpha.currentStage >= 21;
-      this.multDE.copyFrom(ReplicantiMultipliers.deMult);
+      if (this.hasDEMult) this.multDE.copyFrom(ReplicantiMultipliers.deMult);
       this.hasSTMult = CompressionUpgrade.stMultReplicanti.isBought;
-      this.multST.copyFrom(ReplicantiMultipliers.stMult);
-      this.hasPow = ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality;
-      this.pow = ReplicantiMultipliers.idPow;
-      this.hasTDPow = ResurgenceUpgrade.repSurge.isBought && DilationUpgrade.tdMultReplicanti.isBought && !player.disablePostReality;
-      this.powTD = ReplicantiMultipliers.tdPow;
-      this.hasDTPow = ResurgenceUpgrade.repSurge.isBought && getAdjustedGlyphEffect("replicationdtgain").neq(0) && !Pelle.isDoomed && !player.disablePostReality;
-      this.powDT = ReplicantiMultipliers.dtPow;
-      this.hasIPPow = ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality && AlchemyResource.exponential.amount > 0 && !this.isDoomed;
-      this.powIP = ReplicantiMultipliers.ipPow;
-      this.hasDEPow = ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality && Alpha.currentStage >= 21;
-      this.powDE = ReplicantiMultipliers.dePow;
-      this.hasSTPow = ResurgenceUpgrade.repSurge.isBought & !player.disablePostReality && CompressionUpgrade.stMultReplicanti.isBought;
-      this.powST = ReplicantiMultipliers.stPow;
+      if (this.hasSTMult) this.multST.copyFrom(ReplicantiMultipliers.stMult);
+      const hasRepSurge = ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality;
+      this.hasPow = hasRepSurge;
+      if (this.hasPow) this.pow = ReplicantiMultipliers.idPow;
+      this.hasTDPow = hasRepSurge && this.hasTDMult;
+      if (this.hasTDPow) this.powTD = ReplicantiMultipliers.tdPow;
+      this.hasDTPow = hasRepSurge && this.hasDTMult;
+      if (this.hasDTPow) this.powDT = ReplicantiMultipliers.dtPow;
+      this.hasIPPow = hasRepSurge && this.hasIPMult;
+      if (this.hasIPPow) this.powIP = ReplicantiMultipliers.ipPow;
+      this.hasDEPow = hasRepSurge && this.hasDEMult;
+      if (this.hasDEPow) this.powDE = ReplicantiMultipliers.dePow;
+      this.hasSTPow = hasRepSurge && this.hasSTMult;
+      if (this.hasSTPow) this.powST = ReplicantiMultipliers.stPow;
       this.isUncapped = PelleRifts.vacuum.milestones[1].canBeApplied;
       this.hasRaisedCap = (EffarigUnlock.infinity.isUnlocked && !this.isUncapped) || (Pelle.isDoomed && PelleCelestialUpgrade.replicantiCapIncrease.canBeApplied);
       this.replicantiCap.copyFrom(replicantiCap());
@@ -191,19 +192,19 @@ export default {
         this.capMultText = TimeStudy(31).canBeApplied
           ? `基础值：${formatX(mult.pow(1 / TimeStudy(31).effectValue), 2)}；时间研究 31 之后：${formatX(mult, 2)}`
           : formatX(mult, 2);
+        this.effarigInfinityBonusRG = Effarig.bonusRG;
+        this.nextEffarigRGThreshold.copyFrom(DC.NUMMAX.pow(Effarig.bonusRG + 2));
       }
       this.distantRG = ReplicantiUpgrade.galaxies.distantRGStart;
       this.remoteRG = ReplicantiUpgrade.galaxies.remoteRGStart;
       this.contingentRG = ReplicantiUpgrade.galaxies.contingentRGStart;
       this.isContingent = Replicanti.galaxies.bought.gte(this.contingentRG);
-      this.effarigInfinityBonusRG = Effarig.bonusRG;
-      this.nextEffarigRGThreshold = DC.NUMMAX.pow(
-        Effarig.bonusRG + 2
-      );
       this.canSeeGalaxyButton =
         Replicanti.galaxies.max.gte(1) || PlayerProgress.eternityUnlocked();
       this.maxReplicanti.copyFrom(player.records.thisReality.maxReplicanti);
-      this.estimateToMax = this.calculateEstimate();
+      if (this.hasMaxText && this.amount.gt(this.replicantiCap)) {
+        this.estimateToMax.copyFrom(this.calculateEstimate());
+      }
     },
     vacuumText() {
       return wordShift.wordCycle(PelleRifts.vacuum.name);
@@ -213,10 +214,11 @@ export default {
       const updateRateMs = player.options.updateRate;
       const logGainFactorPerTick = Decimal.divide(getGameSpeedupForDisplay().times(updateRateMs).times(
         (Decimal.ln(player.replicanti.chance.add(1)))), getReplicantiInterval());
+      if (logGainFactorPerTick.lte(0) || this.amount.lte(0)) return DC.D0;
       const postScale = Math.log10(ReplicantiGrowth.scaleFactor) / ReplicantiGrowth.scaleLog10;
       const nextMilestone = this.maxReplicanti;
       const coeff = Decimal.divide(updateRateMs / 1000, logGainFactorPerTick.times(postScale));
-      return coeff.times(nextMilestone.divide(this.amount).pow(postScale).minus(1));
+      return coeff.times(nextMilestone.divide(this.amount).pow(postScale).minus(1)).clampMin(0);
     }
   },
 };

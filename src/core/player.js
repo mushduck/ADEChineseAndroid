@@ -1991,7 +1991,7 @@ window.player = {
     hiddenSubtabBits: Array.repeat(0, 11),
     lastOpenTab: 0,
     lastOpenSubtab: Array.repeat(0, 11),
-    perkLayout: 0,
+    perkLayout: 2,
     perkPhysicsEnabled: true,
     automatorEvents: {
       newestFirst: false,

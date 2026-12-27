@@ -42,6 +42,8 @@ const EXCLUDE_SELF_SELECTOR = [
   ".o-subtab-btn",
   ".o-prestige-button",
   ".c-mobile-ts-btn-auto",
+  ".l-tt-save-load-btn",
+  ".l-es-save-load-btn",
   ".l--spoon-btn-group__little-spoon",
   "[disabled]",
   ".o-primary-btn--disabled",
@@ -91,6 +93,7 @@ export function initMobileHoldRepeat() {
 
   function isButtonBlocked(btn) {
     if (!btn || !btn.isConnected || btn.disabled) return true;
+    if (typeof ui !== "undefined" && ui.view?.modal?.current) return true;
     return btn.matches(EXCLUDE_SELF_SELECTOR);
   }
 

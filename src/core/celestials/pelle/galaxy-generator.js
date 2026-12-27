@@ -24,9 +24,12 @@ export const GalaxyGenerator = {
   },
 
   get generationCaps() {
-    return PelleRifts.all
-      .map(x => ({ rift: x.config.key, cap: x.config.galaxyGeneratorThreshold }))
-      .sort((a, b) => a.cap - b.cap);
+    if (!this._generationCaps) {
+      this._generationCaps = PelleRifts.all
+        .map(x => ({ rift: x.config.key, cap: x.config.galaxyGeneratorThreshold }))
+        .sort((a, b) => a.cap - b.cap);
+    }
+    return this._generationCaps;
   },
 
   get spentGalaxies() {
@@ -65,8 +68,10 @@ export const GalaxyGenerator = {
     const extraReduction = (ExpansionPack.pellePack.isBought && !player.disablePostReality) ? 1 : 0;
     const reduction = Effects.sum(EndgameMastery(122), Achievement(206), EndgameUpgrade(12), EndgameMastery(181)) + extraReduction;
     let powReduction = 1;
-    if (EndgameMilestone.instabilityReduction.isReached && !player.disablePostReality) powReduction = Math.pow(1 / Math.log10(Currency.endgames.value + 1), 0.1);
-    return Math.pow(10 - reduction, powReduction);
+    if (EndgameMilestone.instabilityReduction.isReached && !player.disablePostReality && Currency.endgames.value > 0) {
+      powReduction = Math.pow(1 / Math.log10(Currency.endgames.value + 1), 0.1);
+    }
+    return Math.pow(Math.max(10 - reduction, 1), powReduction);
   },
 
   get harshInstabilityStart() {
@@ -107,15 +112,17 @@ export const GalaxyGenerator = {
 
   gainPerSecondDisplay(neededCount) {
     // Equals to 1/gainPerSecond
+    const currGalaxies = player.galaxies.add(GalaxyGenerator.galaxies);
+    if (new Decimal(neededCount).lte(currGalaxies)) return DC.D0;
     const preCap = this.gainPerSecondPreCap;
+    const hasGalGen = Pelle.hasGalaxyGenerator;
+    if (!hasGalGen || preCap.lte(0)) return Decimal.dInf;
     const instab = this.galGenInstability;
     const instabStart = this.instabilityStart;
     const harshStart = this.harshInstabilityStart;
     const extremePower = GalacticPowers.galGenInstability2.isUnlocked ? GalacticPowers.galGenInstability2.reward : 1;
     const eu14 = Effects.product(EndgameUpgrade(14));
-    const hasGalGen = Pelle.hasGalaxyGenerator;
     function g(x) {
-      if (!hasGalGen) return DC.D1.div(preCap);
       const ratio = Decimal.clamp(Decimal.div(x, harshStart), 1, 1e50);
       const logRatio = Decimal.log10(ratio);
       const power = (logRatio.div(1000)).times(eu14).times(1 / extremePower).toNumber();
@@ -124,7 +131,6 @@ export const GalaxyGenerator = {
       return postCap.div(preCap);
     }
 
-    const currGalaxies = player.galaxies.add(GalaxyGenerator.galaxies);
     const N = 32;
     const h = new Decimal(neededCount).sub(currGalaxies).div(N);
     let s = g(currGalaxies).add(g(neededCount));
@@ -265,27 +271,29 @@ export class GalaxyGeneratorUpgrade extends RebuyableMechanicState {
     let logC = [3, 10, 10, 100, 1000, 1e10, 1e100, 10, 1e100, 2];
     let exD = [1/3, 0.1, 1e7, 20000, 10, 1e90, 1, 1, 1, 50];
     let superScale = DC.E10000.div(exD[i]);
-    let currV = ((i >= 2 && i <= 4) || i === 9 ? upg.currency.value.max(1).log10().div(exD[i]) : upg.currency.value.div(exD[i]));
+    let currV = ((i >= 2 && i <= 4) || i === 9 ? upg.currency.value.max(1).log10().div(exD[i]) : upg.currency.value.div(exD[i])).max(1);
     let currW = (i === 1
       ? (currV.gte(superScale)
-         ? Decimal.sqrt(Decimal.log(currV.div(superScale).max(1), logC[i]).times(2).add(0.25)).sub(0.5).add(Decimal.log(superScale, logC[i]))
+         ? Decimal.sqrt(Decimal.log(currV.div(superScale).max(1), logC[i]).max(0).times(2).add(0.25)).sub(0.5).add(Decimal.log(superScale, logC[i]))
          : Decimal.log(currV, logC[i]))
       : ((i === 6 || i === 8)
-         ? Decimal.sqrt(Decimal.log(currV, logC[i]).times(2).add(0.25)).sub(0.5)
+         ? Decimal.sqrt(Decimal.log(currV, logC[i]).max(0).times(2).add(0.25)).sub(0.5)
          : Decimal.log(currV, logC[i])));
     if (bulk) {
-      pending = Decimal.floor(currW).sub(player.celestials.pelle.rebuyables[this.id]);
+      pending = Decimal.floor(currW).sub(player.celestials.pelle.rebuyables[this.id]).max(0);
       player.celestials.pelle.rebuyables[this.id] +=
-        (i === 6 ? Math.min(Math.max(20000 - player.celestials.pelle.rebuyables["galaxyGeneratorDTMult"], 0), pending.toNumber()) : pending.toNumber());
-      if (player.celestials.pelle.rebuyables["galaxyGeneratorDTMult"] >= 20000) clicked = true;
+        (i === 6 ? Math.min(Math.max(20001 - player.celestials.pelle.rebuyables["galaxyGeneratorDTMult"], 0), pending.toNumber()) : pending.toNumber());
+      if (player.celestials.pelle.rebuyables["galaxyGeneratorDTMult"] >= 20001) clicked = true;
       if (i === 6 && clicked) {
         let cos = upg.currency.value.max(1).log10().div(2e10);
-        let purs = Decimal.log(cos, 1.001);
-        let xs = purs.add(20000).toNumber();
-        let gain = xs - player.celestials.pelle.rebuyables[this.id];
-        player.celestials.pelle.rebuyables[this.id] += gain;
+        if (cos.gte(1)) {
+          let purs = Decimal.floor(Decimal.log(cos, 1.001));
+          let xs = purs.add(20001).toNumber();
+          let gain = Math.max(xs - player.celestials.pelle.rebuyables[this.id], 0);
+          player.celestials.pelle.rebuyables[this.id] += gain;
+        }
       }
-      price = (i === 6 ? Math.min(player.celestials.pelle.rebuyables[this.id], 20000) : player.celestials.pelle.rebuyables[this.id]);
+      price = (i === 6 ? Math.min(player.celestials.pelle.rebuyables[this.id], 20001) : player.celestials.pelle.rebuyables[this.id]);
       price = (i === 1
         ? (new Decimal(price).gte(Decimal.log(superScale, logC[i]))
            ? Decimal.pow(logC[i], new Decimal(price).sub(Decimal.log(superScale, logC[i])).add(0.5).pow(2).sub(0.25).div(2)).times(superScale)
@@ -295,7 +303,7 @@ export class GalaxyGeneratorUpgrade extends RebuyableMechanicState {
            : Decimal.pow(logC[i], price)));
       price = ((i >= 2 && i <= 4) || i === 9 ? Decimal.pow10(price.times(exD[i])) : price.times(exD[i]));
       if (i === 6 && clicked) {
-        price = Decimal.pow10(2e10 * Math.pow(1.001, Math.max(player.celestials.pelle.rebuyables[this.id] - 20000, 0)));
+        price = Decimal.pow10(Decimal.pow(1.001, Math.max(player.celestials.pelle.rebuyables[this.id] - 20001, 0)).times(2e10));
       }
       upg.currency.value = upg.currency.value.sub(price).max(0);
     } else {

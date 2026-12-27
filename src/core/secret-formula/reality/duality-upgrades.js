@@ -130,7 +130,7 @@ export const dualityUpgrades = [
       gainedGlyphLevel().actualLevel.gte(102500),
     checkEvent: GAME_EVENT.REALITY_RESET_BEFORE,
     description: "基于可重复购买的重构升级数量，提高免费维度提升获取",
-    effect: () => player.disablePostReality ? 1 : 1 + Math.log10(DualityUpgrades.totalRebuyables) * 1.5,
+    effect: () => player.disablePostReality ? 1 : 1 + Math.log10(Math.max(DualityUpgrades.totalRebuyables, 1)) * 1.5,
     formatEffect: value => `${formatPow(value, 2, 3)}`
   },
   {

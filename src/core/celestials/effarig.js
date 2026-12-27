@@ -94,15 +94,18 @@ export const Effarig = {
     }
   },
   get glyphEffectAmount() {
+    if (this._glyphEffectAmountCache !== undefined) return this._glyphEffectAmountCache;
     const genEffectBitmask = Glyphs.activeWithoutCompanion
       .filter(g => generatedTypes.includes(g.type))
       .reduce((prev, curr) => prev | curr.effects, 0);
     const nongenEffectBitmask = Glyphs.activeWithoutCompanion
       .filter(g => !generatedTypes.includes(g.type))
       .reduce((prev, curr) => prev | curr.effects, 0);
-    return countValuesFromBitmask(genEffectBitmask) + countValuesFromBitmask(nongenEffectBitmask);
+    this._glyphEffectAmountCache = countValuesFromBitmask(genEffectBitmask) + countValuesFromBitmask(nongenEffectBitmask);
+    return this._glyphEffectAmountCache;
   },
   get fullGlyphEffectAmount() {
+    if (this._fullGlyphEffectAmountCache !== undefined) return this._fullGlyphEffectAmountCache;
     let glyphEff = [];
     let filterInv = Glyphs.inventoryList.filter(g => g.type !== "companion");
     for (let inv = 0; inv < 120; inv++) {
@@ -117,7 +120,8 @@ export const Effarig = {
     const nongenEffectBitmaskTotal = glyphEff
       .filter(g => !generatedTypes.includes(g.type))
       .reduce((prev, curr) => prev | curr.effects, 0);
-    return countValuesFromBitmask(genEffectBitmaskTotal) + countValuesFromBitmask(nongenEffectBitmaskTotal);
+    this._fullGlyphEffectAmountCache = countValuesFromBitmask(genEffectBitmaskTotal) + countValuesFromBitmask(nongenEffectBitmaskTotal);
+    return this._fullGlyphEffectAmountCache;
   },
   get shardsGained() {
     if (!TeresaUnlocks.effarig.canBeApplied && !EndgameMilestone.celestialEarlyUnlock.isReached) return DC.D0;
@@ -234,10 +238,14 @@ EventHub.logic.on(GAME_EVENT.ETERNITY_RESET_BEFORE, () => {
 
 for (const ev of [
   GAME_EVENT.GLYPHS_CHANGED,
+  GAME_EVENT.GLYPHS_EQUIPPED_CHANGED,
   GAME_EVENT.REALITY_RESET_AFTER,
+  GAME_EVENT.ENDGAME_RESET_AFTER,
   GAME_EVENT.GAME_LOAD
 ]) {
   EventHub.logic.on(ev, () => {
     Effarig._shardsTick = -1;
+    Effarig._glyphEffectAmountCache = undefined;
+    Effarig._fullGlyphEffectAmountCache = undefined;
   });
 }

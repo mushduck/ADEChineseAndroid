@@ -119,6 +119,14 @@ class RebuyableRealityUpgradeState extends RebuyableMechanicState {
     player.reality.rebuyables[this.id] = value;
   }
 
+  get cost() {
+    const bought = this.boughtAmount;
+    if (this._costCache !== undefined && this._costBought === bought) return this._costCache;
+    this._costBought = bought;
+    this._costCache = this.config.cost();
+    return this._costCache;
+  }
+
   bulkPurchase() {
     if (!this.isAffordable) return false;
     this.boughtAmount += getInverseHybridCostScaling(

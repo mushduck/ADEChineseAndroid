@@ -11,6 +11,7 @@ export default {
       isPlaying: false,
       audio: null,
       audio2: null,
+      audio2Timer: null,
       isMuted: false,
     };
   },
@@ -27,6 +28,12 @@ export default {
     },
     muteIconClass() {
       return this.isMuted ? "fa-volume-xmark" : "fa-volume-high";
+    },
+    currentRolePeople() {
+      return this.relevantPeople(this.currRole);
+    },
+    currentPersonEntry() {
+      return this.currentRolePeople[this.currPerson];
     }
   },
   created() {
@@ -37,6 +44,20 @@ export default {
     player.options.updateRate = 33;
     GameOptions.refreshUpdateRate();
     player.options.updateRate = oldRate;
+  },
+  beforeDestroy() {
+    if (this.audio2Timer !== null) {
+      clearTimeout(this.audio2Timer);
+      this.audio2Timer = null;
+    }
+    if (this.audio) {
+      this.audio.pause();
+      this.audio = null;
+    }
+    if (this.audio2) {
+      this.audio2.pause();
+      this.audio2 = null;
+    }
   },
   methods: {
     update() {
@@ -81,8 +102,11 @@ export default {
       if (this.playAudio && !this.isPlaying) {
         this.audio = new Audio(`audio/endgame-credits.mp3`);
         this.audio2 = new Audio(`audio/endgame-credits-2.mp3`);
-        this.audio.play();
-        setTimeout(() => this.audio2.play(), 243000);
+        this.audio.play().catch(() => {});
+        this.audio2Timer = setTimeout(() => {
+          this.audio2Timer = null;
+          this.audio2?.play().catch(() => {});
+        }, 243000);
         this.isPlaying = true;
       }
       if (this.audio) this.audio.volume = this.isMuted ? 0 : 0.3;
@@ -114,26 +138,26 @@ export default {
       Antimatter Dimensions: Endgame
     </h1>
 
-    <div v-if="currRole >= 1 && currRole <= totalRoleCount">
+    <div v-if="currRole >= 1 && currRole <= totalRoleCount && currentPersonEntry">
       <h2
         class="c-credits-section"
         :style="{ opacity: roleOpacity }"
       >
-        {{ pluralize(roles[currRole], currRole === 11 ? 1 : relevantPeople(currRole).length) }}
+        {{ pluralize(roles[currRole], currRole === 11 ? 1 : currentRolePeople.length) }}
       </h2>
       <div>
         <div
           class="c-credit-entry"
           :style="{ opacity: personOpacity }"
         >
-          {{ relevantPeople(currRole)[currPerson].name }}
-          <span v-if="relevantPeople(currRole)[currPerson].name2">
-            ({{ relevantPeople(currRole)[currPerson].name2 }})
+          {{ currentPersonEntry.name }}
+          <span v-if="currentPersonEntry.name2">
+            ({{ currentPersonEntry.name2 }})
           </span>
           <br>
           <br>
           <span v-if="currRole === 11">
-            {{ relevantPeople(currRole)[currPerson].thanks }}
+            {{ currentPersonEntry.thanks }}
           </span>
         </div>
       </div>

@@ -26,21 +26,19 @@ export default {
     formattedStored() {
       return `${quantify("年", TimeSpan.fromMilliseconds(new Decimal(this.currentStored)).totalYears, 2)}`;
     },
-    hasProgress(id) {
-      return this.progressEntries.some(entry => entry.id === id);
-    },
     // Note: This calculation seems to behave extremely poorly if the goal has been raised more than 12 hints worth
     // of cost bumps and I'm not entirely sure why. There's probably a numerical issue I can't quite figure out, but
     // considering that much cost raising can't happen in practice I think I'm just going to leave it be.
     timeEstimate() {
-      if (this.currentStored.gte(new Decimal(this.nextHintCost))) return "";
+      if (this.currentStored.gte(this.nextHintCost)) return "";
 
       // Relevant values are stored as milliseconds, so multiply the rate by 1000 to get to seconds
       const storeRate = new Decimal(1000).times(Enslaved.isStoringGameTime
         ? Enslaved.currentBlackHoleStoreAmountPerMs
         : getGameSpeedupFactor());
+      if (storeRate.lte(0)) return "很长时间";
       const alreadyWaited = this.currentStored.div(storeRate);
-      const decaylessTime = new Decimal(this.nextHintCost).div(storeRate);
+      const decaylessTime = this.nextHintCost.div(storeRate);
 
       // Check if decay is irrelevant and don't do the hard calculations if so
       const minCostEstimate = (TimeSpan.fromYears(new Decimal(1e40)).totalMilliseconds.sub(this.currentStored)).div(storeRate);
@@ -51,15 +49,18 @@ export default {
       // Decay is 3x per day, but the math needs decay per second
       const K = Decimal.pow(3, 1 / 86400);
       const x = decaylessTime.times(Decimal.ln(K)).times(Decimal.pow(K, alreadyWaited)).toNumber();
+      if (!Number.isFinite(x)) {
+        return `${TimeSpan.fromSeconds(decaylessTime).toStringShort(true)}`;
+      }
       const timeToGoal = new Decimal(productLog(x)).div(Decimal.ln(K)).sub(alreadyWaited);
-      return `${TimeSpan.fromSeconds(timeToGoal).toStringShort(true)}`;
+      return `${TimeSpan.fromSeconds(Decimal.clampMin(timeToGoal, 0)).toStringShort(true)}`;
     }
   },
   methods: {
     update() {
       this.currentStored.copyFrom(player.celestials.enslaved.stored);
       this.nextHintCost.copyFrom(Enslaved.nextHintCost);
-      this.canGetHint = this.currentStored.gte(new Decimal(this.nextHintCost));
+      this.canGetHint = this.currentStored.gte(this.nextHintCost);
       this.shownEntries = [];
 
       this.realityHintsLeft = EnslavedProgress.all.length;

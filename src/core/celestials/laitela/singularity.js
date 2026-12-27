@@ -2,13 +2,65 @@ import { GameMechanicState } from "../../game-mechanics";
 
 import { deepmergeAll } from "@/utility/deepmerge";
 
+let _smEffectEpoch = 0;
+let _logSingS = 0;
+let _logSingL = -1;
+let _logSingM = -1;
+let _logSingVal = DC.D0;
+
+function getLog10Singularities() {
+  const s = Currency.singularities.value;
+  if (_logSingS === s.sign && _logSingL === s.layer && _logSingM === s.mag) {
+    return _logSingVal;
+  }
+  _logSingVal = Decimal.log10(s.max(1));
+  _logSingS = s.sign;
+  _logSingL = s.layer;
+  _logSingM = s.mag;
+  return _logSingVal;
+}
+
 class SingularityMilestoneState extends GameMechanicState {
   constructor(config) {
     const effect = config.effect;
+    const isPureByCompletions = effect.length > 0 && config.description !== "基于莱特拉内禁用维度数量的暗能量倍率";
     const configCopy = deepmergeAll([{}, config]);
-    configCopy.effect = () => effect(this.completions);
+    configCopy.effect = () => {
+      const comp = this.completions;
+      if (isPureByCompletions) {
+        if (this._evValid && this._evCSign === comp.sign && this._evCLayer === comp.layer && this._evCMag === comp.mag) {
+          return this._evCache;
+        }
+        const val = effect(comp);
+        this._evValid = true;
+        this._evCSign = comp.sign;
+        this._evCLayer = comp.layer;
+        this._evCMag = comp.mag;
+        this._evCache = val;
+        return val;
+      }
+      const tick = Lazy._tickCounter;
+      const epoch = _smEffectEpoch;
+      if (this._evValid && this._evTick === tick && this._evEpoch === epoch &&
+        this._evCSign === comp.sign && this._evCLayer === comp.layer && this._evCMag === comp.mag) {
+        return this._evCache;
+      }
+      const val = effect(comp);
+      this._evValid = true;
+      this._evTick = tick;
+      this._evEpoch = epoch;
+      this._evCSign = comp.sign;
+      this._evCLayer = comp.layer;
+      this._evCMag = comp.mag;
+      this._evCache = val;
+      return val;
+    };
     super(configCopy);
     this._rawEffect = effect;
+    this._isUnique = config.repeat.eq(0);
+    this._requiresUnl2 = config.start.gt(DC.E1000);
+    this._logStart = this._isUnique ? null : Decimal.log10(config.start);
+    this._logRepeat = this._isUnique ? null : Decimal.log10(config.repeat);
   }
 
   get start() {
@@ -24,11 +76,21 @@ class SingularityMilestoneState extends GameMechanicState {
   }
 
   get isUnique() {
-    return this.repeat.eq(0);
+    return this._isUnique;
   }
 
   get isUnlocked() {
-    return (!ResurgenceUpgrade.unl2.isBought && this.start.gt(DC.E1000)) ? false : Currency.singularities.gte(this.start);
+    if (this._requiresUnl2 && !ResurgenceUpgrade.unl2.isBought) return false;
+    const s = Currency.singularities.value;
+    if (this._unlCache !== undefined && this._unlSign === s.sign && this._unlLayer === s.layer && this._unlMag === s.mag) {
+      return this._unlCache;
+    }
+    const res = s.gte(this.start);
+    this._unlSign = s.sign;
+    this._unlLayer = s.layer;
+    this._unlMag = s.mag;
+    this._unlCache = res;
+    return res;
   }
 
   get increaseThreshold() {
@@ -67,26 +129,29 @@ class SingularityMilestoneState extends GameMechanicState {
   }
 
   get rawCompletions() {
-    if (this.isUnique) return this.isUnlocked ? new Decimal(1) : new Decimal(0);
-    if (!this.isUnlocked) return new Decimal(0);
-    return (new Decimal(Decimal.log10(Currency.singularities.value)).sub(Decimal.log10(this.start))).div(Decimal.log10(this.repeat)).add(1);
+    if (this._isUnique) return this.isUnlocked ? DC.D1 : DC.D0;
+    if (!this.isUnlocked) return DC.D0;
+    return getLog10Singularities().sub(this._logStart).div(this._logRepeat).add(1);
   }
 
   get completions() {
-    // Currency.singularities.value 平时全帧不变只有凝聚奇点时才变，写个记忆化避免所有里程碑每次 effectValue 重算
-    const s = Currency.singularities.value;
     const unl = this.isUnlocked;
-    if (this._compCache && this._compUnl === unl &&
+    if (this._isUnique) return unl ? DC.D1 : DC.D0;
+    if (!unl) return DC.D0;
+    const s = Currency.singularities.value;
+    if (this._compCache &&
       this._compSign === s.sign && this._compLayer === s.layer && this._compMag === s.mag) {
       return this._compCache;
     }
     const res = Decimal.min(Decimal.floor(this.nerfCompletions(this.rawCompletions)), this.limit);
-    this._compUnl = unl;
     this._compSign = s.sign;
     this._compLayer = s.layer;
     this._compMag = s.mag;
-    this._compCache = res;
-    return res;
+    if (!this._compCache ||
+      this._compCache.sign !== res.sign || this._compCache.layer !== res.layer || this._compCache.mag !== res.mag) {
+      this._compCache = res;
+    }
+    return this._compCache;
   }
 
   get remainingSingularities() {
@@ -103,7 +168,7 @@ class SingularityMilestoneState extends GameMechanicState {
   }
 
   get effectDisplay() {
-    if (Number.isFinite) return this.config.effectFormat(this.effectValue);
+    if (Decimal.isFinite(this.effectValue)) return this.config.effectFormat(this.effectValue);
     return "N/A";
   }
 
@@ -116,8 +181,9 @@ class SingularityMilestoneState extends GameMechanicState {
   }
 
   get canBeApplied() {
-    return this.isUnlocked && (!Pelle.isDisabled("singularity") || PelleDestructionUpgrade.singularityMilestones.canBeApplied)
-      && !player.disablePostReality && player.universes.current !== 2;
+    if (player.disablePostReality || player.universes.current === 2) return false;
+    if (!this.isUnlocked) return false;
+    return !Pelle.isDoomed || PelleDestructionUpgrade.singularityMilestones.canBeApplied;
   }
 }
 
@@ -127,9 +193,15 @@ export const SingularityMilestone = mapGameDataToObject(
 );
 
 export const SingularityMilestones = {
+  invalidateEffectCache() {
+    _smEffectEpoch++;
+  },
   get all() {
-    return player.celestials.pelle.resurgenceUpgrades.has("unl2")
-      ? SingularityMilestone.all : SingularityMilestone.all.filter(m => m.start.lte(DC.E1000));
+    if (player.celestials.pelle.resurgenceUpgrades.has("unl2")) return SingularityMilestone.all;
+    if (!this._preUnl2All) {
+      this._preUnl2All = SingularityMilestone.all.filter(m => m.start.lte(DC.E1000));
+    }
+    return this._preUnl2All;
   },
   lastNotified: player.celestials.laitela.lastCheckedMilestones,
 
@@ -147,8 +219,8 @@ export const SingularityMilestones = {
       case SINGULARITY_MILESTONE_SORT.SINGULARITIES_TO_NEXT:
         sortFn = m => {
           // If it's maxed, we order based on the final goal value - higher goals are sorted later
-          if (m.isMaxed) return new Decimal(Decimal.log10(m.isUnique ? m.nextGoal : m.previousGoal)).div(1000).add(1);
-          return new Decimal(Decimal.log10(m.remainingSingularities)).div(100);
+          if (m.isMaxed) return new Decimal(Decimal.log10((m.isUnique ? m.nextGoal : m.previousGoal).max(1))).div(1000).add(1);
+          return new Decimal(Decimal.log10(m.remainingSingularities.max(1))).div(100);
         };
         break;
       case SINGULARITY_MILESTONE_SORT.CURRENT_COMPLETIONS:
@@ -156,7 +228,10 @@ export const SingularityMilestones = {
         sortFn = m => {
           // For never-completed repeatable milestones, this is zero and will cause NaN bugs if we don't set it to 1
           const prev = Decimal.clampMin(m.previousGoal, 1);
-          const part = Decimal.clamp(new Decimal(Decimal.log10(Currency.singularities.value.div(prev))).div(Decimal.log10(m.nextGoal.div(prev))), 0, 1);
+          const denom = Decimal.log10(m.nextGoal.div(prev).max(1));
+          const part = denom.lte(0)
+            ? DC.D0
+            : Decimal.clamp(Decimal.log10(Currency.singularities.value.div(prev).max(1)).div(denom), 0, 1);
           return m.completions.add(part).div(20);
         };
         break;
@@ -165,8 +240,11 @@ export const SingularityMilestones = {
         // they're completed
         sortFn = m => {
           const limit = Number.isFinite(m.limit) ? m.limit : 100;
-          const currComp = new Decimal(Decimal.log10(Currency.singularities.value.div(m.previousGoal))).div(
-            Decimal.log10(m.nextGoal.div(m.previousGoal)));
+          const prev = Decimal.clampMin(m.previousGoal, 1);
+          const denom = Decimal.log10(m.nextGoal.div(prev).max(1));
+          const currComp = denom.lte(0)
+            ? DC.D0
+            : Decimal.clamp(Decimal.log10(Currency.singularities.value.div(prev).max(1)).div(denom), 0, 1);
           return Decimal.clampMax((m.completions.add(currComp)).div(limit), 1).add(Number.isFinite(m.limit) ? 0 : 1);
         };
         break;
@@ -241,12 +319,15 @@ export const SingularityMilestones = {
 
   get unseenMilestones() {
     const laitela = player.celestials.laitela;
+    if (laitela.lastCheckedMilestones.gte(MAX_SINGULARITY_MILESTONE_THRESHOLD)) return [];
     return SingularityMilestoneThresholds
       .filter(s => laitela.lastCheckedMilestones.lt(s) && Currency.singularities.gte(s));
   },
 
   get unnotifiedMilestones() {
-    return SingularityMilestoneThresholds.filter(s => new Decimal(s).gt(new Decimal(this.lastNotified)) && Currency.singularities.gte(s));
+    const last = this.lastNotified;
+    if (Decimal.gte(last, MAX_SINGULARITY_MILESTONE_THRESHOLD)) return [];
+    return SingularityMilestoneThresholds.filter(s => s.gt(last) && Currency.singularities.gte(s));
   }
 };
 
@@ -261,6 +342,10 @@ const SingularityMilestoneThresholds = (function() {
     .filter(n => new Decimal(n).lt(1e100))
     .sort((a, b) => Decimal.compare(new Decimal(a), new Decimal(b)));
 }());
+
+const MAX_SINGULARITY_MILESTONE_THRESHOLD = SingularityMilestoneThresholds.length > 0
+  ? SingularityMilestoneThresholds[SingularityMilestoneThresholds.length - 1]
+  : DC.D0;
 
 export const Singularity = {
   _cacheTick: -1,
@@ -330,7 +415,10 @@ export const Singularity = {
   get timeUntilCap() {
     this._checkCache();
     if (this._timeUntilCache !== null) return this._timeUntilCache;
-    this._timeUntilCache = (this.cap.sub(Currency.darkEnergy.value)).div(Currency.darkEnergy.productionPerSecond);
+    const prod = Currency.darkEnergy.productionPerSecond;
+    this._timeUntilCache = prod.lte(0)
+      ? (this.cap.lte(Currency.darkEnergy.value) ? DC.D0 : Decimal.dInf)
+      : (this.cap.sub(Currency.darkEnergy.value)).div(prod);
     return this._timeUntilCache;
   },
 
@@ -338,7 +426,8 @@ export const Singularity = {
   get timeDelayFromAuto() {
     this._checkCache();
     if (this._timeDelayCache !== null) return this._timeDelayCache;
-    this._timeDelayCache = this.timePerCondense.times(SingularityMilestone.autoCondense.effectOrDefault(Infinity) - 1);
+    const autoMult = SingularityMilestone.autoCondense.effectOrDefault(Infinity) - 1;
+    this._timeDelayCache = Number.isFinite(autoMult) ? this.timePerCondense.times(autoMult) : Decimal.dInf;
     return this._timeDelayCache;
   },
 
@@ -387,11 +476,24 @@ export const Singularity = {
 EventHub.logic.on(GAME_EVENT.GAME_LOAD, () => {
   SingularityMilestones.lastNotified = Currency.singularities.value;
   SingularityMilestones._nmgCache = null;
+  SingularityMilestones.invalidateEffectCache();
   Singularity.invalidateCache();
 });
 
+for (const ev of [
+  GAME_EVENT.REALITY_RESET_AFTER,
+  GAME_EVENT.ENDGAME_RESET_AFTER,
+  GAME_EVENT.GLYPHS_CHANGED
+]) {
+  EventHub.logic.on(ev, () => {
+    SingularityMilestones.invalidateEffectCache();
+    Singularity.invalidateCache();
+  });
+}
+
 EventHub.logic.on(GAME_EVENT.SINGULARITY_RESET_AFTER, () => {
   SingularityMilestones._nmgCache = null;
+  SingularityMilestones.invalidateEffectCache();
   Singularity.invalidateCache();
   const newMilestones = SingularityMilestones.unnotifiedMilestones.length;
   if (newMilestones === 0) return;

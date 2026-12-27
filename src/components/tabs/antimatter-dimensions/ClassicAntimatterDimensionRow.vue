@@ -35,11 +35,11 @@ export default {
       formattedAmount: null,
       hasTutorial: false,
       canSeeNine: false,
-      isFlipped: false
+      isFlipped: false,
+      isDoomed: false
     };
   },
   computed: {
-    isDoomed: () => Pelle.isDoomed,
     name() {
       return `${AntimatterDimension(this.tier).shortDisplayName}${this.isFlipped ? "正物质" : "反物质"}维度`;
     },
@@ -100,16 +100,16 @@ export default {
   methods: {
     update() {
       const tier = this.tier;
+      this.isDoomed = Pelle.isDoomed;
       this.canSeeNine = player.celestials.slabdrill.goodbyeTick >= 40000 || Slabdrill.isDestroyed;
-      if (tier === 8 && this.isDoomed) this.formattedAmount = formatHybridLarge(this.amount, 3);
       if (!this.canSeeNine && ((tier > DimBoost.maxDimensionsUnlockable && !this.isDoomed) || tier === 9)) return;
       const dimension = AntimatterDimension(tier);
       this.isUnlocked = dimension.isAvailableForPurchase;
       this.isCapped = (tier === 8 && Enslaved.isRunning && dimension.bought.gte(1)) ||
-        (tier === 9 && true && Slabdrill.isDestroyed && dimension.bought.gte(1));
+        (tier === 9 && Slabdrill.isDestroyed && dimension.bought.gte(1));
       this.multiplier.copyFrom(dimension.multiplier);
       this.amount.copyFrom(dimension.totalAmount);
-      this.totalAmount = dimension.totalAmount;
+      this.formattedAmount = (tier === 8 && this.isDoomed) ? formatHybridLarge(this.amount, 3) : null;
       this.bought.copyFrom(dimension.bought);
       this.boughtBefore10 = dimension.boughtBefore10;
       this.singleCost.copyFrom(this.tier === 9 ? dimension.cost.pow(dimension.boughtBefore10 + 1) : dimension.cost);

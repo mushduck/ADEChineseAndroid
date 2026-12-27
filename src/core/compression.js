@@ -38,12 +38,13 @@ export function buyCompressionUpgrade(id, bulk = 1) {
     if (id === 4) player.compression.totalElectromagneticWaves = player.compression.totalElectromagneticWaves.times(2);
   } else {
     const upgAmount = player.compression.rebuyables[id];
-    if (Currency.thermalRadiation.lt(upgrade.cost) || upgAmount >= upgrade.config.purchaseCap) return false;
+    if (Currency.thermalRadiation.lt(upgrade.cost) || upgAmount >= upgrade.purchaseCap) return false;
 
     let buying = Decimal.affordGeometricSeries(Currency.thermalRadiation.value,
       upgrade.config.initialCost, upgrade.config.increment, upgAmount).toNumber();
     buying = Math.clampMax(buying, bulk);
     buying = Math.clampMax(buying, upgrade.purchaseCap - upgAmount);
+    if (!Number.isFinite(buying) || buying <= 0) return false;
     const cost = Decimal.sumGeometricSeries(buying, upgrade.config.initialCost, upgrade.config.increment, upgAmount);
     Currency.thermalRadiation.subtract(cost);
     player.compression.rebuyables[id] += buying;
@@ -105,6 +106,7 @@ export function rewardHR() {
 // act dynamically on this fixed base value elsewhere solves that issue
 export function getBaseHR(antimatter, requireInfinity) {
   if (!Player.canCrunch && requireInfinity) return DC.D0;
+  if (antimatter.lt(DC.E308)) return DC.D0;
   let baseHR = Decimal.pow10(Decimal.log10(Decimal.log10(antimatter).div(308)).pow(0.5).times(2));
   return baseHR;
 }
@@ -132,9 +134,9 @@ export function getThermalRadiationTimeEstimate(goal) {
   const currentTR = Currency.thermalRadiation.value;
   if (currentTRGain.eq(0)) return null;
   let timeString = `${TimeSpan.fromSeconds(Decimal.sub(goal, currentTR)
-    .div(currentTRGain).toNumber()).toTimeEstimate()}`;
+    .div(currentTRGain)).toTimeEstimate()}`;
   if (nextTRGain.gt(currentTRGain) && player.compression.active) timeString += ` ➜ ${TimeSpan.fromSeconds(Decimal.sub(goal, currentTR)
-    .div(nextTRGain).toNumber()).toTimeEstimate()}`;
+    .div(nextTRGain)).toTimeEstimate()}`;
   return timeString;
 }
 

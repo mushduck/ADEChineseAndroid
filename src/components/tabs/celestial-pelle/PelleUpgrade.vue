@@ -92,7 +92,7 @@ export default {
       this.purchases = player.celestials.pelle.rebuyables[this.upgrade.config.id];
       if (this.hasTimeEstimate && (this.hovering || this.shouldEstimateImprovement)) {
         this.currentTimeEstimate = TimeSpan
-          .fromSeconds((this.galaxyGenerator && this.config.currencyLabel === "Galaxy")
+          .fromSeconds((this.galaxyGenerator && this.config.currencyLabel === "星系")
             ? GalaxyGenerator.gainPerSecondDisplay(this.upgrade.cost)
             : this.secondsUntilRSCost(Pelle.realityShardGainPerSecond))
           .toTimeEstimate();
@@ -104,11 +104,12 @@ export default {
       this.galaxyCap = GalaxyGenerator.generationCap;
       const genDB = GameDatabase.celestials.pelle.galaxyGeneratorUpgrades;
       this.notAffordable = (this.config === genDB.additive || this.config === genDB.multiplicative) &&
-        (Decimal.gt(this.upgrade.cost, new Decimal(this.galaxyCap).sub(GalaxyGenerator.generatedGalaxies).add(player.galaxies).add(GalaxyGenerator.galaxies)));
+        Decimal.gt(this.upgrade.cost, Decimal.sub(this.galaxyCap, GalaxyGenerator.generatedGalaxies).add(player.galaxies).add(GalaxyGenerator.galaxies));
     },
     secondsUntilRSCost(rate) {
+      if (Decimal.lte(rate, 0)) return Decimal.dInf;
       const value = Currency.realityShards.value;
-      return Decimal.sub(this.upgrade.cost, value).div(rate);
+      return Decimal.max(Decimal.sub(this.upgrade.cost, value), 0).div(rate);
     },
     attemptPurchase() {
       if (this.upgrade === GalaxyGeneratorUpgrades.RSMult && (EndgameUpgrade(6).isLockingMechanics || EndgameUpgrade(14).isLockingMechanics)) {
@@ -203,15 +204,14 @@ export default {
   background: var(--color-text-inverted);
   border: 0.1rem solid var(--color-pelle--secondary);
   border-radius: var(--var-border-radius, 0.5rem);
-  box-shadow: inset 0 0 1rem 0.1rem var(--color-pelle--secondary);
   margin: 0.6rem 0.55rem;
   padding: 1rem;
   cursor: pointer;
+  contain: layout style paint;
 }
 
 .c-pelle-upgrade:hover {
-  box-shadow: inset 0 0 2rem 0.1rem var(--color-pelle--secondary);
-  transition-duration: 0.3s;
+  border-color: var(--color-pelle--base);
 }
 
 /* stylelint-disable-next-line selector-class-pattern */

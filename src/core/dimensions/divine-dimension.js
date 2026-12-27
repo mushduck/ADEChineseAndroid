@@ -29,8 +29,23 @@ class DivineDimensionState extends DimensionState {
     this._baseCost = new Decimal(BASE_COSTS[tier]);
   }
 
+  _ensureTickCache() {
+    const tick = Lazy._tickCounter;
+    const epoch = DivineDimensions._cacheEpoch;
+    if (this._cTick !== tick || this._cEpoch !== epoch) {
+      this._cTick = tick;
+      this._cEpoch = epoch;
+      this._multCache = null;
+      this._costCache = null;
+      this._powMultCache = null;
+    }
+  }
+
   get cost() {
-    return this.costScale.calculateCostDecimal(Decimal.floor(this.baseAmount));
+    this._ensureTickCache();
+    if (this._costCache !== null) return this._costCache;
+    this._costCache = this.costScale.calculateCostDecimal(Decimal.floor(this.baseAmount));
+    return this._costCache;
   }
 
   get baseAmount() {
@@ -70,7 +85,8 @@ class DivineDimensionState extends DimensionState {
     const toGain = DivineDimension(tier + 1).productionPerSecond;
     const current = Decimal.max(this.amount, 1);
     return toGain.times(10).dividedBy(current);*/
-    let gained = this.prevAmount.lte(0) ? DC.D0 : DivineDimension(this.tier).amount.div(this.prevAmount).pow(DC.E3.div(Time.unscaledDeltaTime._ms)).sub(1).times(100);
+    const elapsedMs = Decimal.max(1, Time.unscaledDeltaTime._ms);
+    let gained = this.prevAmount.lte(0) ? DC.D0 : DivineDimension(this.tier).amount.div(this.prevAmount).pow(DC.E3.div(elapsedMs)).sub(1).times(100);
     this.prevAmount = DivineDimension(this.tier).amount;
     return gained;
   }
@@ -82,17 +98,15 @@ class DivineDimensionState extends DimensionState {
   }
 
   get multiplier() {
-    const tier = this.tier;
+    this._ensureTickCache();
+    if (this._multCache !== null) return this._multCache;
     let mult = GameCache.divineDimensionCommonMultiplier.value;
-    mult = mult.times(Decimal.pow(this.powerMultiplier, Decimal.floor(this.baseAmount)));
-    if (DivinityMilestone.pelleQoL.isReached && !player.disablePostReality) mult = mult.pow(1.05);
-    mult = mult.pow(Accelerators.emptiness._milestones[1].effectOrDefault(1));
-    mult = mult.powEffectsOf(DivinityUpgrade.divineL2U7, DivinityUpgrade.divineL3U5, DivinityUpgrade.divineL4U1.effects.matter,
-      DivinityUpgrade.divineL4U3, DivinityUpgrade.divineL5U3, EndgameMastery(211), SingularityMilestone.singDivDimPower,
-      DualityUpgrade(26), EndgameMastery(303));
-    if (DivinityMilestone.finalRebirth.isReached && !player.disablePostReality) mult = mult.pow(1.05);
-    mult = mult.pow(Achievements.powerConv(EndgameMastery(192).effectOrDefault(1)));
-    return mult;
+    if (this.baseAmount.gt(0)) {
+      mult = mult.times(Decimal.pow(this.powerMultiplier, Decimal.floor(this.baseAmount)));
+    }
+    mult = Effects.applyPow(mult, DivineDimensions.commonPow);
+    this._multCache = mult;
+    return this._multCache;
   }
 
   get isProducing() {
@@ -110,7 +124,7 @@ class DivineDimensionState extends DimensionState {
   }
 
   get powerMultiplier() {
-    return new Decimal(DivinityUpgrade.divineL2U8.isBought ? 17 : this._powerMultiplier).timesEffectOf(DivinityUpgrade.divineL3U2);
+    return DivineDimensions.commonPowerMultiplier;
   }
 
   get purchases() {
@@ -118,22 +132,30 @@ class DivineDimensionState extends DimensionState {
   }
 
   get costScale() {
-    return new ExponentialCostScaling({
+    const costScale = Player.divineDimensionMultDecrease;
+    if (this._cachedCostScale && this._cachedCostScaleMult === costScale) {
+      return this._cachedCostScale;
+    }
+    this._cachedCostScaleMult = costScale;
+    this._cachedCostScale = new ExponentialCostScaling({
       baseCost: this.baseCost,
       baseIncrease: this.costMultiplier,
-      costScale: Player.divineDimensionMultDecrease,
+      costScale,
       scalingCostThreshold: Number.MAX_VALUE
     });
+    return this._cachedCostScale;
   }
 
   resetAmount() {
     this.amount = new Decimal(this.baseAmount);
+    DivineDimensions.invalidateAll();
   }
 
   fullReset() {
     this.amount = DC.D0;
     this.bought = DC.D0;
     this.baseAmount = DC.D0;
+    DivineDimensions.invalidateAll();
   }
 
   // Only ever called from manual actions
@@ -144,6 +166,7 @@ class DivineDimensionState extends DimensionState {
     Currency.divineMatter.purchase(this.cost);
     this.amount = this.amount.plus(1);
     this.baseAmount = this.baseAmount.plus(1);
+    DivineDimensions.invalidateAll();
 
     return true;
   }
@@ -165,6 +188,7 @@ class DivineDimensionState extends DimensionState {
       dimension.amount = dimension.amount.plus(buying).round();
       dimension.baseAmount = dimension.baseAmount.plus(buying).round();
       if (dimension.cost.lt(DC.E9E15)) Currency.divineMatter.purchase(Decimal.pow10(maxBought.logPrice));
+      DivineDimensions.invalidateAll();
     }
   }
 }
@@ -177,6 +201,51 @@ class DivineDimensionState extends DimensionState {
 export const DivineDimension = DivineDimensionState.createAccessor();
 
 export const DivineDimensions = {
+  _cacheEpoch: 0,
+  _commonPowTick: -1,
+  _commonPowEpoch: -1,
+  _commonPowCache: 1,
+  _commonPowMultTick: -1,
+  _commonPowMultEpoch: -1,
+  _commonPowMultCache: null,
+  invalidateAll() {
+    this._cacheEpoch++;
+  },
+  get commonPow() {
+    const tick = Lazy._tickCounter;
+    if (this._commonPowTick === tick && this._commonPowEpoch === this._cacheEpoch) {
+      return this._commonPowCache;
+    }
+    let exp = Effects.decimalProduct(
+      DivinityUpgrade.divineL2U7,
+      DivinityUpgrade.divineL3U5,
+      DivinityUpgrade.divineL4U1.effects.matter,
+      DivinityUpgrade.divineL4U3,
+      DivinityUpgrade.divineL5U3,
+      EndgameMastery(211),
+      SingularityMilestone.singDivDimPower,
+      DualityUpgrade(26),
+      EndgameMastery(303)
+    );
+    if (DivinityMilestone.pelleQoL.isReached && !player.disablePostReality) exp = Effects.mulFactor(exp, 1.05);
+    exp = Effects.mulFactor(exp, Accelerators.emptiness._milestones[1].effectOrDefault(1));
+    if (DivinityMilestone.finalRebirth.isReached && !player.disablePostReality) exp = Effects.mulFactor(exp, 1.05);
+    exp = Effects.mulFactor(exp, Achievements.powerConv(EndgameMastery(192).effectOrDefault(1)));
+    this._commonPowTick = tick;
+    this._commonPowEpoch = this._cacheEpoch;
+    this._commonPowCache = exp;
+    return exp;
+  },
+  get commonPowerMultiplier() {
+    const tick = Lazy._tickCounter;
+    if (this._commonPowMultTick === tick && this._commonPowMultEpoch === this._cacheEpoch && this._commonPowMultCache !== null) {
+      return this._commonPowMultCache;
+    }
+    this._commonPowMultTick = tick;
+    this._commonPowMultEpoch = this._cacheEpoch;
+    this._commonPowMultCache = new Decimal(DivinityUpgrade.divineL2U8.isBought ? 17 : 7).timesEffectOf(DivinityUpgrade.divineL3U2);
+    return this._commonPowMultCache;
+  },
   /**
    * @type {DivineDimensionState[]}
    */
@@ -191,8 +260,8 @@ export const DivineDimensions = {
     const divineEnergyMults = DC.D1.timesEffectsOf(
       DivinityUpgrade.divineL1U7, DivinityUpgrade.divineL2U2, DivinityUpgrade.divineL4U1.effects.energy, EndgameMastery(221)).times(
       DivinityMilestone.hadronEmpowerment.isReached ? 77 : 1).times(Accelerators.potency.effectValue3);
-    const baseEffect = DivinityUpgrade.divineL2U4.isBought ? player.records.totalDivineMatter :
-      DivineDimension(1).productionPerSecond.max(1);
+    const baseEffect = (DivinityUpgrade.divineL2U4.isBought ? player.records.totalDivineMatter :
+      DivineDimension(1).productionPerSecond).max(1);
     return Decimal.pow(100, Decimal.log10(baseEffect).div(100).sub(1)).times(divineEnergyMults);
   },
 
@@ -229,9 +298,9 @@ export const DivineDimensions = {
     }
     if (player.celestials.pelle.divinity.isProducingEnergy || DivinityUpgrade.divineL1U8.isBought ||
       DivinityUpgrade.divineL2U10.isBought) {
+      const energyDivisor = (player.celestials.pelle.divinity.isProducingEnergy || DivinityUpgrade.divineL2U10.isBought) ? 1000 : 10000;
       player.celestials.pelle.divinity.divineEnergy = player.celestials.pelle.divinity.divineEnergy.add(
-        this.energyPerSecond.times(realDiff).div(1000).div(
-        (player.celestials.pelle.divinity.isProducingEnergy || DivinityUpgrade.divineL2U10.isBought) ? 1 : 10));
+        this.energyPerSecond.times(realDiff / energyDivisor));
     }
     player.celestials.pelle.divinity.divineMatter = player.celestials.pelle.divinity.divineMatter.min(this.HARDCAP);
   },
@@ -255,9 +324,9 @@ export const DivineDimensions = {
 
   _getConvLogD() {
     const tick = Lazy._tickCounter;
-    const raw = DivinityUpgrade.divineL2U10.isBought
+    const raw = (DivinityUpgrade.divineL2U10.isBought
       ? player.records.totalDivineMatter
-      : Currency.divineMatter.value.max(10);
+      : Currency.divineMatter.value).max(10);
     if (this._convCacheTick === tick && this._convRaw &&
       this._convRaw.sign === raw.sign && this._convRaw.layer === raw.layer && this._convRaw.mag === raw.mag) {
       return this._convLogD;
@@ -268,6 +337,7 @@ export const DivineDimensions = {
     this._conv1 = null;
     this._conv2 = null;
     this._conv3 = null;
+    this._alphaDecayBase = null;
     return this._convLogD;
   },
 
@@ -297,6 +367,15 @@ export const DivineDimensions = {
       this._conv3 = DC.D1.sub(Decimal.pow(0.8, logD)).toNumber();
     }
     return this._conv3;
+  },
+
+  get alphaDecayBase() {
+    if (player.disablePostReality) return DC.D1;
+    const logD = this._getConvLogD();
+    if (this._alphaDecayBase === null) {
+      this._alphaDecayBase = Decimal.pow(0.8, logD);
+    }
+    return this._alphaDecayBase;
   }
 };
 
@@ -440,5 +519,14 @@ export function initializeResourcesAfterSupernova() {
 
 export function gainedSupernovae() {
   return DC.D1;
+}
+
+for (const ev of [
+  GAME_EVENT.CONDENSE_RESET_AFTER,
+  GAME_EVENT.SUPERNOVA_RESET_AFTER,
+  GAME_EVENT.ENDGAME_RESET_AFTER,
+  GAME_EVENT.GAME_LOAD
+]) {
+  EventHub.logic.on(ev, () => DivineDimensions.invalidateAll());
 }
 

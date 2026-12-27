@@ -16,6 +16,7 @@ export default {
     return {
       isUnlocked: false,
       isHovering: false,
+      canReset: false,
       amount: new Decimal(0),
       reward: new Decimal(0),
       pending: new Decimal(0)
@@ -33,9 +34,6 @@ export default {
     },
     name() {
       return this.config.ChineseName;
-    },
-    canReset() {
-      return Currency.etherealPower.value.gte(this.config.resetReq);
     },
     resetText() {
       if (!this.canReset) return `达到 ${format(this.config.resetReq, 2, 2)} 缥缈之力`;
@@ -60,10 +58,12 @@ export default {
   methods: {
     update() {
       this.isUnlocked = this.star.isUnlocked;
+      if (!this.isUnlocked) return;
+      this.canReset = Currency.etherealPower.value.gte(this.config.resetReq);
       this.amount.copyFrom(player.endgame.ethereal.stars[this.config.name]);
-      this.reward.copyFrom(this.star.rewardForDisplay(this.displayedAmount));
       this.pending.copyFrom(Decimal.pow(Currency.etherealPower.value.div(
         this.config.resetReq), 0.5 - this.star.id / 20).times(Ethereal.allStarBoost));
+      this.reward.copyFrom(this.star.rewardForDisplay(this.displayedAmount));
     },
     starReset() {
       resetForStar(this.star.id);
@@ -74,7 +74,7 @@ export default {
 
 <template>
   <div
-    v-if="star.isUnlocked"
+    v-if="isUnlocked"
     class="l-star-container"
   >
     <button

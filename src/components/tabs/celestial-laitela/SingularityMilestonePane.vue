@@ -51,3 +51,14 @@ export default {
     />
   </div>
 </template>
+
+<style scoped>
+.c-laitela-next-milestones {
+  contain: layout style paint;
+}
+
+.o-dark-matter-dimension-button--ascend {
+  animation: none !important;
+  box-shadow: none !important;
+}
+</style>

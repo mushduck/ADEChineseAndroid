@@ -53,9 +53,7 @@ export class DimBoost {
 
   static multiplierToNDTier(tier) {
     const normalBoostMult = DimBoost.power.pow(this.purchasedBoosts.add(1).sub(tier)).clampMin(1);
-    const imaginaryBoostMult = DimBoost.power.times(ImaginaryUpgrade(24).effectOrDefault(1))
-      .pow(this.imaginaryBoosts).clampMin(1);
-    return normalBoostMult.times(imaginaryBoostMult);
+    return normalBoostMult.times(DimBoost._imaginaryBoostMultCache.value);
   }
 
   static get powerToND() {
@@ -314,6 +312,8 @@ export class DimBoost {
         logBase = DC.D20.sub(dis);
       } else if (tier === 8) {
         logBase = DC.D15.sub(dis);
+      } else {
+        logBase = DC.D15;
       }
       logBase = logBase.times(InfinityUpgrade.resetBoost.chargedEffect.effectOrDefault(1));
       let naturalBase = (8 / tier) * 15;
@@ -448,11 +448,29 @@ DimBoost._imaginaryBoostsCache = new Lazy(() => DimBoost._calcImaginaryBoosts())
     GAME_EVENT.GAME_LOAD
   );
 
+DimBoost._imaginaryBoostMultCache = new Lazy(() => {
+  const img = DimBoost.imaginaryBoosts;
+  if (img.sign === 0) return DC.D1;
+  return DimBoost.power.times(ImaginaryUpgrade(24).effectOrDefault(1)).pow(img).clampMin(1);
+})
+  .invalidateEveryTick()
+  .invalidateOn(
+    GAME_EVENT.DIMBOOST_AFTER,
+    GAME_EVENT.GALAXY_RESET_AFTER,
+    GAME_EVENT.BIG_CRUNCH_AFTER,
+    GAME_EVENT.ETERNITY_RESET_AFTER,
+    GAME_EVENT.REALITY_RESET_AFTER,
+    GAME_EVENT.ENDGAME_RESET_AFTER,
+    GAME_EVENT.GLYPHS_CHANGED,
+    GAME_EVENT.GAME_LOAD
+  );
+
 DimBoost.invalidateCaches = function() {
   DimBoost._powerCache.invalidate();
   DimBoost._expPowerCache.invalidate();
   DimBoost._powerToNDCache.invalidate();
   DimBoost._imaginaryBoostsCache.invalidate();
+  DimBoost._imaginaryBoostMultCache.invalidate();
   DimBoost._reqCache = null;
 };
 

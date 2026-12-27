@@ -51,8 +51,12 @@ export default {
   },
   methods: {
     update() {
-      this.currentGlyphSacrifice = player.reality.glyphs.sac[this.glyph.type];
-      this.gain = GlyphSacrificeHandler.glyphSacrificeGain(this.glyph);
+      if (!this.glyph) {
+        this.emitClose();
+        return;
+      }
+      this.currentGlyphSacrifice.copyFrom(player.reality.glyphs.sac[this.glyph.type]);
+      this.gain.copyFrom(GlyphSacrificeHandler.glyphSacrificeGain(this.glyph));
 
       const newGlyph = Glyphs.findByInventoryIndex(this.idx);
       if (this.glyph !== newGlyph && !this.confirmedSacrifice) {

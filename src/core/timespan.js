@@ -4,7 +4,7 @@ window.TimeSpan = class TimeSpan {
    * @returns {TimeSpan}
    */
   static fromYears(value) {
-    return new TimeSpan(new Decimal(value).times(31536e6));
+    return new TimeSpan((value instanceof Decimal ? value : new Decimal(value)).times(31536e6));
   }
 
   /**
@@ -12,7 +12,7 @@ window.TimeSpan = class TimeSpan {
    * @returns {TimeSpan}
    */
   static fromDays(value) {
-    return new TimeSpan(new Decimal(value).times(864e5));
+    return new TimeSpan((value instanceof Decimal ? value : new Decimal(value)).times(864e5));
   }
 
   /**
@@ -20,7 +20,7 @@ window.TimeSpan = class TimeSpan {
    * @returns {TimeSpan}
    */
   static fromHours(value) {
-    return new TimeSpan(new Decimal(value).times(36e5));
+    return new TimeSpan((value instanceof Decimal ? value : new Decimal(value)).times(36e5));
   }
 
   /**
@@ -28,7 +28,7 @@ window.TimeSpan = class TimeSpan {
    * @returns {TimeSpan}
    */
   static fromMinutes(value) {
-    return new TimeSpan(new Decimal(value).times(6e4));
+    return new TimeSpan((value instanceof Decimal ? value : new Decimal(value)).times(6e4));
   }
 
   /**
@@ -36,7 +36,7 @@ window.TimeSpan = class TimeSpan {
    * @returns {TimeSpan}
    */
   static fromSeconds(value) {
-    return new TimeSpan(new Decimal(value).times(1e3));
+    return new TimeSpan((value instanceof Decimal ? value : new Decimal(value)).times(1e3));
   }
 
   /**
@@ -117,40 +117,45 @@ window.TimeSpan = class TimeSpan {
    * @returns {Decimal}
    */
   get totalYears() {
-    if (this._ms.lt(1e300)) return new Decimal(this._ms.toNumber() / 31536e6);
-    return this._ms.div(31536e6);
+    const ms = this._ms;
+    if (ms.layer === 0 || (ms.layer === 1 && ms.mag < 300)) return new Decimal(ms.toNumber() / 31536e6);
+    return ms.div(31536e6);
   }
 
   /**
    * @returns {Decimal}
    */
   get totalDays() {
-    if (this._ms.lt(1e300)) return new Decimal(this._ms.toNumber() / 864e5);
-    return this._ms.div(864e5);
+    const ms = this._ms;
+    if (ms.layer === 0 || (ms.layer === 1 && ms.mag < 300)) return new Decimal(ms.toNumber() / 864e5);
+    return ms.div(864e5);
   }
 
   /**
    * @returns {Decimal}
    */
   get totalHours() {
-    if (this._ms.lt(1e300)) return new Decimal(this._ms.toNumber() / 36e5);
-    return this._ms.div(36e5);
+    const ms = this._ms;
+    if (ms.layer === 0 || (ms.layer === 1 && ms.mag < 300)) return new Decimal(ms.toNumber() / 36e5);
+    return ms.div(36e5);
   }
 
   /**
    * @returns {Decimal}
    */
   get totalMinutes() {
-    if (this._ms.lt(1e300)) return new Decimal(this._ms.toNumber() / 6e4);
-    return this._ms.div(6e4);
+    const ms = this._ms;
+    if (ms.layer === 0 || (ms.layer === 1 && ms.mag < 300)) return new Decimal(ms.toNumber() / 6e4);
+    return ms.div(6e4);
   }
 
   /**
    * @returns {Decimal}
    */
   get totalSeconds() {
-    if (this._ms.lt(1e300)) return new Decimal(this._ms.toNumber() / 1e3);
-    return this._ms.div(1e3);
+    const ms = this._ms;
+    if (ms.layer === 0 || (ms.layer === 1 && ms.mag < 300)) return new Decimal(ms.toNumber() / 1e3);
+    return ms.div(1e3);
   }
 
   /**

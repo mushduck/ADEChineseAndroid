@@ -18,12 +18,33 @@ export class TimeDimensionAutobuyerState extends IntervaledAutobuyerState {
   }
 
   get interval() {
-    return 1000 / PerkShopUpgrade.autoSpeed.effectOrDefault(1);
+    const tick = Lazy._tickCounter;
+    if (TimeDimensionAutobuyerState._intTick === tick) return TimeDimensionAutobuyerState._intVal;
+    const val = 1000 / PerkShopUpgrade.autoSpeed.effectOrDefault(1);
+    TimeDimensionAutobuyerState._intTick = tick;
+    TimeDimensionAutobuyerState._intVal = val;
+    return val;
   }
 
   get isUnlocked() {
-    if (LHC.voidRunning && NullUpgrade.limerick5.isBought) return true;
-    return !player.disablePostReality && RealityUpgrade(13).isBought && (!Pelle.isDoomed || PelleUpgrade.TDAutobuyers.canBeApplied || PelleRealityUpgrade.telemechanicalProcess.canBeApplied);
+    const tick = Lazy._tickCounter;
+    const bits = player.reality.upgradeBits;
+    const disablePR = Boolean(player.disablePostReality);
+    const doomed = Pelle.isDoomed;
+    if (TimeDimensionAutobuyerState._unlTick === tick &&
+      TimeDimensionAutobuyerState._unlBits === bits &&
+      TimeDimensionAutobuyerState._unlDisablePR === disablePR &&
+      TimeDimensionAutobuyerState._unlDoomed === doomed) {
+      return TimeDimensionAutobuyerState._unlVal;
+    }
+    const val = (LHC.voidRunning && NullUpgrade.limerick5.isBought) ||
+      (!disablePR && RealityUpgrade(13).isBought && (!doomed || PelleUpgrade.TDAutobuyers.canBeApplied || PelleRealityUpgrade.telemechanicalProcess.canBeApplied));
+    TimeDimensionAutobuyerState._unlTick = tick;
+    TimeDimensionAutobuyerState._unlBits = bits;
+    TimeDimensionAutobuyerState._unlDisablePR = disablePR;
+    TimeDimensionAutobuyerState._unlDoomed = doomed;
+    TimeDimensionAutobuyerState._unlVal = val;
+    return val;
   }
 
   get resetTickOn() {

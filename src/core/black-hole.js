@@ -401,6 +401,7 @@ export const BlackHoles = {
     if (player.blackHolePause) player.requirementChecks.reality.slowestBH = 1;
     player.blackHolePause = !player.blackHolePause;
     player.blackHolePauseTime = player.records.realTimePlayed;
+    if (GameCache.gameSpeedupFactor) GameCache.gameSpeedupFactor.invalidate();
     const blackHoleString = RealityUpgrade(20).isBought ? "黑洞" : "黑洞";
     // If black holes are going unpaused -> paused, use "inverted" or "paused" depending o
     // whether the player's using negative BH (i.e. BH inversion); if going paused -> unpaused,
@@ -430,20 +431,35 @@ export const BlackHoles = {
   },
 
   updatePhases(blackHoleDiff) {
-    if (!this.areUnlocked || this.arePaused) return;
+    if (!this.areUnlocked || this.arePaused) return false;
     // This code is intended to successfully update the black hole phases
     // even for very large values of blackHoleDiff.
     // With auto-pause settings, this code also has to take account of that.
     const rawSeconds = blackHoleDiff / 1000;
     const [autoPause, seconds] = this.autoPauseData(rawSeconds);
+    let anyNonPermanent = false;
+    for (const blackHole of this.list) {
+      if (!blackHole.isUnlocked) break;
+      if (!blackHole.isPermanent) {
+        anyNonPermanent = true;
+        break;
+      }
+    }
+    if (!anyNonPermanent && !autoPause) return false;
+    const prevAccel = this.unpauseAccelerationFactor;
+    let stateChanged = prevAccel < 1;
     const activePeriods = this.realTimePeriodsWithBlackHoleActive(seconds, true);
     for (const blackHole of this.list) {
       if (!blackHole.isUnlocked) break;
+      const wasActive = blackHole.isCharged;
       blackHole.updatePhase(activePeriods[blackHole.id - 1]);
+      if (blackHole.isCharged !== wasActive) stateChanged = true;
     }
     if (autoPause) {
       BlackHoles.togglePause(true);
+      stateChanged = true;
     }
+    return stateChanged;
   },
 
   /**
@@ -471,6 +487,10 @@ export const BlackHoles = {
    * of an issue).
    */
   calculateOfflineTick(totalRealTime, numberOfTicks, tolerance) {
+    if (this.arePermanent && player.blackHoleAutoPauseMode === BLACK_HOLE_PAUSE_MODE.NO_PAUSE) {
+      const maxId = BlackHole(2).isUnlocked ? 2 : 1;
+      return [totalRealTime / numberOfTicks, getOfflinePermanentBlackHoleSpeedup(maxId)];
+    }
     // Cache speedups, so calculateGameTimeFromRealTime doesn't recalculate them every time.
     const speedups = this.calculateSpeedups();
     const totalGameTime = this.calculateGameTimeFromRealTime(totalRealTime, speedups);
@@ -479,10 +499,6 @@ export const BlackHoles = {
     // I doubt that's possible but it seems worth handling just in case.
     if (numberOfTicks === 1) {
       return [totalRealTime, totalGameTime.div(totalRealTime)];
-    }
-    // 二分，不需要了
-    if (this.arePermanent && player.blackHoleAutoPauseMode === BLACK_HOLE_PAUSE_MODE.NO_PAUSE) {
-      return [totalRealTime / numberOfTicks, totalGameTime.div(totalRealTime)];
     }
     if (totalGameTime.layer >= 2 || totalGameTime.mag > 1e12) {
       let realTickTime = totalRealTime / numberOfTicks;

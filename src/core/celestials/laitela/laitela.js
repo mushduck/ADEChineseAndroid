@@ -24,6 +24,8 @@ export const Laitela = {
   },
   set difficultyTier(tier) {
     player.celestials.laitela.difficultyTier = tier;
+    DarkMatterDimensions.invalidateAll();
+    SingularityMilestones.invalidateEffectCache?.();
   },
   get maxAllowedDimension() {
     return 8 - this.difficultyTier;
@@ -90,11 +92,11 @@ export const Laitela = {
     const maxSpeed = (ExpansionPack.laitelaPack.isBought && !player.disablePostReality) ? 1000 : 100;
     const hadronizeBump = this.hadronizes > 0 ? 1e12 : 1;
     const extraHadronizeBoost = DC.D1.times(Hadrons.entropyFormulaBoost).times(
-      DivinityMilestone.firstDivine.isReached ? Decimal.log10(player.records.bestEndgame.galaxies.max(1)) : 1)
+      DivinityMilestone.firstDivine.isReached ? Decimal.log10(player.records.bestEndgame.galaxies.max(10)) : 1)
       .times(Accelerators.potency.effectValue2).times(
       DivinityMilestone.finalRebirth.isReached && !player.disablePostReality ? Time.thisEndgameRealTime.totalMinutes.pow(3).add(1) : 1)
       .timesEffectsOf(ResurgenceUpgrade.entropySurge, EndgameMastery(201), SingularityMilestone.continuumEntropyMult).pow(
-      Achievements.powerConv(EndgameMastery(201).effectOrDefault(1)));
+      Achievements.powerConv(EndgameMastery(201).effectOrDefault(1))).max(1);
     const hadronizeAntimatter = Decimal.pow(1000, this.hadronizes).times(hadronizeBump).times(1e11).div(extraHadronizeBoost);
     return Decimal.clamp(Decimal.pow(new Decimal(Currency.antimatter.value.add(1).log10()).div(
       hadronizeAntimatter), 2), 0, maxSpeed).div(200);
@@ -102,11 +104,11 @@ export const Laitela = {
   get antimatterNeededToDestabilize() {
     const hadrBump = this.hadronizes > 0 ? 1e12 : 1;
     const extraHadrBoost = DC.D1.times(Hadrons.entropyFormulaBoost).times(
-      DivinityMilestone.firstDivine.isReached ? Decimal.log10(player.records.bestEndgame.galaxies.max(1)) : 1)
+      DivinityMilestone.firstDivine.isReached ? Decimal.log10(player.records.bestEndgame.galaxies.max(10)) : 1)
       .times(Accelerators.potency.effectValue2).times(
       DivinityMilestone.finalRebirth.isReached && !player.disablePostReality ? Time.thisEndgameRealTime.totalMinutes.pow(3).add(1) : 1)
       .timesEffectsOf(ResurgenceUpgrade.entropySurge, EndgameMastery(201), SingularityMilestone.continuumEntropyMult).pow(
-      Achievements.powerConv(EndgameMastery(201).effectOrDefault(1)));
+      Achievements.powerConv(EndgameMastery(201).effectOrDefault(1))).max(1);
     const hadrAM = Decimal.pow(1000, this.hadronizes).times(hadrBump).times(1e11).div(extraHadrBoost);
     const currRoot = (this.maxAllowedDimension === 0 ? DC.BEMAX : 8 / this.maxAllowedDimension);
     return Decimal.pow10(hadrAM).pow(Decimal.sqrt(20/3)).pow(currRoot);
@@ -155,23 +157,26 @@ export const Laitela = {
     if (!force && !this.canAnnihilate) return false;
     this.celestial.darkMatterMult = this.celestial.darkMatterMult.add(this.darkMatterMultGain);
     if (force || !DivinityMilestone.hadronEmpowerment.isReached) DarkMatterDimensions.reset();
+    else DarkMatterDimensions.invalidateAll();
     Laitela.quotes.annihilation.show();
     Achievement(176).unlock();
     return true;
   },
   // Greedily buys the cheapest available upgrade until none are affordable
   maxAllDMDimensions(maxTier) {
+    if (!Laitela.isUnlocked || Currency.darkMatter.lte(0)) return;
     // Note that tier is 1-indexed
-    const unlockedDimensions = DarkMatterDimensions.all
-      .filter(d => d.isUnlocked && d.tier <= maxTier);
-    for (let i = 0; i < unlockedDimensions.length; i++) {
-      unlockedDimensions[i].buyManyInterval(Infinity);
+    for (let tier = 1; tier <= maxTier; tier++) {
+      const dim = DarkMatterDimension(tier);
+      if (dim.isUnlocked) dim.buyManyInterval(Infinity);
     }
-    for (let i = 0; i < unlockedDimensions.length; i++) {
-      unlockedDimensions[i].buyManyPowerDM(Infinity);
+    for (let tier = 1; tier <= maxTier; tier++) {
+      const dim = DarkMatterDimension(tier);
+      if (dim.isUnlocked) dim.buyManyPowerDM(Infinity);
     }
-    for (let i = 0; i < unlockedDimensions.length; i++) {
-      unlockedDimensions[i].buyManyPowerDE(Infinity);
+    for (let tier = 1; tier <= maxTier; tier++) {
+      const dim = DarkMatterDimension(tier);
+      if (dim.isUnlocked) dim.buyManyPowerDE(Infinity);
     }
   },
   hadronize() {
@@ -183,6 +188,8 @@ export const Laitela = {
     if (DualityUpgrade(15).isBought) this.celestial.hadrons.light += 1;
     if (DivinityMilestone.hadronEmpowerment.isReached) this.celestial.hadrons.dark += 1;
     this._matterFactorCache.invalidate();
+    DarkMatterDimensions.invalidateAll();
+    SingularityMilestones.invalidateEffectCache?.();
     return true;
   },
   reset() {
@@ -194,6 +201,7 @@ export const Laitela = {
     this.celestial.singularities = ExpansionPack.laitelaPack.isBought ? DC.E1 : DC.D0;
     this.celestial.singularityCapIncreases = DC.D0;
     this._matterFactorCache.invalidate();
+    DarkMatterDimensions.invalidateAll();
   },
   fullReset() {
     this.reset();

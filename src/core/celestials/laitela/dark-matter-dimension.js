@@ -20,6 +20,21 @@ export const POWER_DE_PER_ASCENSION = new Decimal(500);
 
 const COST_MULT_PER_TIER = 1200;
 
+const DM_SOFTCAP = Decimal.pow10(1.25e11);
+const DE_SOFTCAP = Decimal.pow10(1.25e9);
+const INV_INTERVAL_PER_UPGRADE = DC.D1.div(INTERVAL_PER_UPGRADE);
+const SUPERTIER = [1, 1, 1, 1, 1, 5, 12, 54, 252];
+const TIER_INTERVAL_FACTORS = Array.range(0, 9).map(t => (t === 0 ? DC.D1 : Decimal.pow(4, t - 1)));
+const TIER_DM_DIVISORS = Array.range(0, 9).map(t => (t === 0 ? DC.D1 : Decimal.pow(1e4, Math.sqrt(t - 1))));
+const TIER_DE_FACTORS = Array.range(0, 9).map(t => (t === 0 ? DC.D1 : Decimal.pow(15, (t - 1) * SUPERTIER[t]).div(1000)));
+const TIER_BASE_COSTS = [null, 0, 2, 5, 13, 108, 360, 1800, 9000]
+  .map(p => (p === null ? null : Decimal.pow(COST_MULT_PER_TIER, p).times(10)));
+const POWER_DE_COST_MULTS_DEC = POWER_DE_COST_MULTS.map(m => new Decimal(m));
+
+function isOneEffect(val) {
+  return val === 1 || (val instanceof Decimal && val.layer === 0 && val.sign === 1 && val.mag === 1);
+}
+
 export class DarkMatterDimensionState extends DimensionState {
   constructor(tier) {
     super(() => player.celestials.laitela.dimensions, tier);
@@ -59,18 +74,18 @@ export class DarkMatterDimensionState extends DimensionState {
       this._intervalCostCache = null;
       this._powerDMCostCache = null;
       this._powerDECostCache = null;
+      this._adjCostCache = null;
     }
   }
 
   get rawInterval() {
     this._ensureTickCache();
     if (this._rawIntervalCache !== null) return this._rawIntervalCache;
-    const perUpgrade = INTERVAL_PER_UPGRADE;
-    const tierFactor = Decimal.pow(4, this.tier - 1);
-    const intervalReduction = (ExpansionPack.laitelaPack.isBought && !player.disablePostReality) ? 200 : 0;
-    this._rawIntervalCache = DC.E3.mul(tierFactor).mul(Decimal.pow(perUpgrade, this.data.intervalUpgrades)).mul(
-      Decimal.pow(SingularityMilestone.ascensionIntervalScaling.effectOrDefault(new Decimal(1200)).sub(
-      intervalReduction), this.ascensions)).mul(SingularityMilestone.darkDimensionIntervalReduction.effectOrDefault(1));
+    const shared = DarkMatterDimensions._getSharedTick();
+    this._rawIntervalCache = DC.E3.mul(TIER_INTERVAL_FACTORS[this.tier])
+      .mul(Decimal.pow(INTERVAL_PER_UPGRADE, this.data.intervalUpgrades))
+      .mul(Decimal.pow(shared.intervalScale, this.ascensions))
+      .mul(shared.intervalReduction);
     return this._rawIntervalCache;
   }
 
@@ -96,67 +111,63 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   get powerDMPerAscension() {
-    return SingularityMilestone.improvedAscensionDM.effectOrDefault(DC.D0).add(POWER_DM_PER_ASCENSION);
+    return DarkMatterDimensions._getSharedTick().powerDMPerAsc;
   }
 
   get powerDEPerAscension() {
-    return Hadrons.darkEnergyAscensionBoost.add(POWER_DE_PER_ASCENSION);
+    return DarkMatterDimensions._getSharedTick().powerDEPerAsc;
   }
 
   get powerDM() {
     this._ensureTickCache();
     if (this._powerDMCache !== null) return this._powerDMCache;
     if (!this.isUnlocked) return DC.D0;
+    const shared = DarkMatterDimensions._getSharedTick();
     let multi = Decimal.pow(1.15, this.data.powerDMUpgrades).mul(2).add(1)
-      .times(Laitela.realityReward)
-      .times(Laitela.darkMatterMult)
-      .times(this.commonDarkMult)
-      .times(Decimal.pow(this.powerDMPerAscension, this.ascensions))
-      .timesEffectsOf(SingularityMilestone.darkMatterMult, SingularityMilestone.multFromInfinitied)
-      .times((ExpansionPack.laitelaPack.isBought && !player.disablePostReality) ? Decimal.max(Decimal.log10(Decimal.log10(player.antimatter.add(1)).add(1)), Decimal.log10(
-        player.reality.imaginaryMachines.add(1))) : 1)
-      .dividedBy(Decimal.pow(1e4, Decimal.pow(this.tier - 1, 0.5)));
-    multi = multi.min(Decimal.pow10(1.25e11)).times(Decimal.pow10(multi.div(Decimal.pow10(1.25e11)).max(1).log10().pow(0.9)));
-    this._powerDMCache = multi.powEffectsOf(SingularityMilestone.dmdSingPower, SingularityMilestone.annihilationDMDPower);
+      .times(shared.powerDMMult)
+      .times(Decimal.pow(shared.powerDMPerAsc, this.ascensions))
+      .dividedBy(TIER_DM_DIVISORS[this.tier]);
+    if (multi.gt(DM_SOFTCAP)) {
+      multi = DM_SOFTCAP.times(Decimal.pow10(multi.div(DM_SOFTCAP).log10().pow(0.9)));
+    }
+    if (!isOneEffect(shared.dmdSingPower)) multi = multi.pow(shared.dmdSingPower);
+    if (!isOneEffect(shared.annihilationDMDPower)) multi = multi.pow(shared.annihilationDMDPower);
+    this._powerDMCache = multi;
     return this._powerDMCache;
   }
 
   get powerDE() {
     this._ensureTickCache();
     if (this._powerDECache !== null) return this._powerDECache;
-    if (!this.isUnlocked || (Pelle.isDoomed && !PelleDestructionUpgrade.singularityMilestones.canBeApplied)) return DC.D0;
-    const supertier = [1, 1, 1, 1, 1, 5, 12, 54, 252];
-    const tierFactor = Decimal.pow(15, (this.tier - 1) * supertier[this.tier]);
-    const destabilizeBoost = Laitela.realityRewardDE;
+    const shared = DarkMatterDimensions._getSharedTick();
+    if (!this.isUnlocked || shared.isDoomedBlocked) return DC.D0;
     let multi = this.data.powerDEUpgrades.div(10).add(1)
-      .mul(Decimal.pow(1.005, this.data.powerDEUpgrades)).mul(tierFactor).div(1000)
-      .times(this.commonDarkMult)
-      .times(Decimal.pow(this.powerDEPerAscension, this.ascensions))
-      .times((ExpansionPack.laitelaPack.isBought && !player.disablePostReality) ? Decimal.pow(Decimal.log10(player.celestials.laitela.singularities.add(1)), 2) : 1)
-      .timesEffectsOf(
-        SingularityMilestone.darkEnergyMult,
-        SingularityMilestone.realityDEMultiplier,
-        SingularityMilestone.multFromInfinitied,
-        SingularityMilestone.darkEnergyBoost
-      ).mul(destabilizeBoost).times(player.disablePostReality ? 1 : AlphaUnlocks.timestudy192.effects.buff.effectOrDefault(1));
-    multi = multi.min(Decimal.pow10(1.25e9)).times(Decimal.pow10(multi.div(Decimal.pow10(1.25e9)).max(1).log10().pow(0.9)));
-    this._powerDECache = multi.pow((!player.disablePostReality && Alpha.currentStage >= 21 && ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality) ? ReplicantiMultipliers.dePow : 1)
-      .powEffectOf(SingularityMilestone.hadronDEPower);
+      .mul(Decimal.pow(1.005, this.data.powerDEUpgrades))
+      .mul(TIER_DE_FACTORS[this.tier])
+      .times(shared.powerDEMult)
+      .times(Decimal.pow(shared.powerDEPerAsc, this.ascensions));
+    if (multi.gt(DE_SOFTCAP)) {
+      multi = DE_SOFTCAP.times(Decimal.pow10(multi.div(DE_SOFTCAP).log10().pow(0.9)));
+    }
+    if (!isOneEffect(shared.dePow1)) multi = multi.pow(shared.dePow1);
+    if (!isOneEffect(shared.hadronDEPower)) multi = multi.pow(shared.hadronDEPower);
+    this._powerDECache = multi;
     return this._powerDECache;
   }
 
   get intervalAfterAscension() {
     const purchases = Decimal.affordGeometricSeries(Currency.darkMatter.value, this.rawIntervalCost,
       this.intervalCostIncrease, 0);
-    const intervalReduction = (ExpansionPack.laitelaPack.isBought && !player.disablePostReality) ? 200 : 0;
-    return Decimal.max(SingularityMilestone.ascensionIntervalScaling.effectOrDefault(new Decimal(1200).sub(intervalReduction))
+    const shared = DarkMatterDimensions._getSharedTick();
+    return Decimal.max(shared.intervalScale
       .times(this.rawInterval.times(Decimal.pow(INTERVAL_PER_UPGRADE, purchases))), this.intervalPurchaseCap);
   }
 
   get adjustedStartingCost() {
-    const tiers = [null, 0, 2, 5, 13, 108, 360, 1800, 9000];
-    return Decimal.pow(COST_MULT_PER_TIER, tiers[this.tier]).times(10).times(
-      SingularityMilestone.darkDimensionCostReduction.effectOrDefault(1));
+    this._ensureTickCache();
+    if (this._adjCostCache !== null) return this._adjCostCache;
+    this._adjCostCache = TIER_BASE_COSTS[this.tier].times(DarkMatterDimensions._getSharedTick().costReduction);
+    return this._adjCostCache;
   }
 
   get rawIntervalCost() {
@@ -173,7 +184,7 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   get intervalCostIncrease() {
-    return Decimal.pow(INTERVAL_COST_MULT, SingularityMilestone.intervalCostScalingReduction.effectOrDefault(1));
+    return DarkMatterDimensions._getSharedTick().intervalCostInc;
   }
 
   get rawPowerDMCost() {
@@ -207,7 +218,7 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   get powerDECostIncrease() {
-    return new Decimal(POWER_DE_COST_MULTS[this.tier - 1]);
+    return POWER_DE_COST_MULTS_DEC[this.tier - 1];
   }
 
   get timeSinceLastUpdate() {
@@ -236,56 +247,60 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   buyManyInterval(x) {
-    if (!this.canBuyInterval || Currency.darkMatter.lte(0)) return;
+    if (!this.isUnlocked || !this.canBuyInterval || Currency.darkMatter.lte(0)) return;
     const isBought = this.data.intervalUpgrades;
     const adjCost = this.adjustedStartingCost;
     const costInc = this.intervalCostIncrease;
     const canBuyTotal = Currency.darkMatter.value.div(INTERVAL_START_COST).div(adjCost).log(
       costInc).add(1).max(0).floor();
     const gained = new Decimal(x).min(canBuyTotal.sub(isBought)).max(0);
-    const cost = new Decimal(INTERVAL_START_COST).times(adjCost).times(
-      Decimal.pow(costInc, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
+    if (gained.lte(0)) return;
+    const cost = INTERVAL_START_COST.times(adjCost).times(
+      Decimal.pow(costInc, Decimal.max(isBought.add(gained).sub(1), isBought).max(0))).floor();
     if (Currency.darkMatter.gte(cost)) {
       Currency.unnerfedDarkMatter.purchase(cost);
       this.data.intervalUpgrades = this.data.intervalUpgrades.add(gained);
-      this._cTick = -1;
-      DarkMatterDimensions._totalDETick = -1;
+      this._rawIntervalCache = null;
+      this._intervalCostCache = null;
     }
   }
 
   buyManyPowerDM(x) {
-    if (!this.canBuyPowerDM || Currency.darkMatter.lte(0)) return;
+    if (!this.isUnlocked || !this.canBuyPowerDM || Currency.darkMatter.lte(0)) return;
     const isBought = this.data.powerDMUpgrades;
     const adjCost = this.adjustedStartingCost;
     const costInc = this.powerDMCostIncrease;
-    const canBuyTotal = Currency.darkMatter.value.div(POWER_DM_START_COST).div(adjCost).log(
-      costInc).add(1).max(0).floor();
+    const canBuyTotal = Currency.darkMatter.value.div(POWER_DM_START_COST).div(adjCost).log10()
+      .add(1).max(0).floor();
     const gained = new Decimal(x).min(canBuyTotal.sub(isBought)).max(0);
-    const cost = new Decimal(POWER_DM_START_COST).times(adjCost).times(
-      Decimal.pow(costInc, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
+    if (gained.lte(0)) return;
+    const cost = POWER_DM_START_COST.times(adjCost).times(
+      Decimal.pow(costInc, Decimal.max(isBought.add(gained).sub(1), isBought).max(0))).floor();
     if (Currency.darkMatter.gte(cost)) {
       Currency.unnerfedDarkMatter.purchase(cost);
       this.data.powerDMUpgrades = this.data.powerDMUpgrades.add(gained);
-      this._cTick = -1;
-      DarkMatterDimensions._totalDETick = -1;
+      this._powerDMCache = null;
+      this._powerDMCostCache = null;
     }
   }
 
   buyManyPowerDE(x) {
-    if (!this.canBuyPowerDE || Currency.darkMatter.lte(0)) return;
+    if (!this.isUnlocked || !this.canBuyPowerDE || Currency.darkMatter.lte(0)) return;
     const isBought = this.data.powerDEUpgrades;
     const adjCost = this.adjustedStartingCost;
     const costInc = this.powerDECostIncrease;
     const canBuyTotal = Currency.darkMatter.value.div(POWER_DE_START_COST).div(adjCost).log(
       costInc).add(1).max(0).floor();
     const gained = new Decimal(x).min(canBuyTotal.sub(isBought)).max(0);
-    const cost = new Decimal(POWER_DE_START_COST).times(adjCost).times(
-      Decimal.pow(costInc, Decimal.max(canBuyTotal.sub(1), isBought).max(0))).floor();
+    if (gained.lte(0)) return;
+    const cost = POWER_DE_START_COST.times(adjCost).times(
+      Decimal.pow(costInc, Decimal.max(isBought.add(gained).sub(1), isBought).max(0))).floor();
     if (Currency.darkMatter.gte(cost)) {
       Currency.unnerfedDarkMatter.purchase(cost);
       this.data.powerDEUpgrades = this.data.powerDEUpgrades.add(gained);
-      this._cTick = -1;
-      DarkMatterDimensions._totalDETick = -1;
+      this._powerDECache = null;
+      this._powerDECostCache = null;
+      DarkMatterDimensions._totalDECache = null;
     }
   }
 
@@ -302,19 +317,20 @@ export class DarkMatterDimensionState extends DimensionState {
   }
 
   get affordableAscensions() {
-    const intervalReduction = (ExpansionPack.laitelaPack.isBought && !player.disablePostReality) ? 200 : 0;
-    const intervalIncrease = SingularityMilestone.ascensionIntervalScaling.effectOrDefault(new Decimal(1200).sub(intervalReduction));
-    const purchasesToMax = Decimal.log(intervalIncrease, DC.D1.div(INTERVAL_PER_UPGRADE));
+    const shared = DarkMatterDimensions._getSharedTick();
     const intervalBeyondCap = this.intervalPurchaseCap.div(this.rawInterval);
-    const purchasesBeyondCap = Decimal.log(intervalBeyondCap, DC.D1.div(INTERVAL_PER_UPGRADE));
-    const rawAscensions = purchasesBeyondCap.div(purchasesToMax);
+    const purchasesBeyondCap = Decimal.log(intervalBeyondCap, INV_INTERVAL_PER_UPGRADE);
+    const rawAscensions = purchasesBeyondCap.div(shared.purchasesToMax);
     return rawAscensions.add(1).floor();
   }
 
   ascend() {
     if (this.interval.gt(this.intervalPurchaseCap)) return;
     this.data.ascensionCount = this.data.ascensionCount.add(this.affordableAscensions);
-    DarkMatterDimensions.invalidateAll();
+    this._rawIntervalCache = null;
+    this._powerDMCache = null;
+    this._powerDECache = null;
+    DarkMatterDimensions._totalDECache = null;
   }
 
   static get dimensionCount() { return 8; }
@@ -326,7 +342,8 @@ export class DarkMatterDimensionState extends DimensionState {
     this.data.powerDEUpgrades = DC.D0;
     this.data.timeSinceLastUpdate = 0;
     this.data.ascensionCount = DC.D0;
-    DarkMatterDimensions.invalidateAll();
+    this._cTick = -1;
+    DarkMatterDimensions._totalDECache = null;
   }
 }
 
@@ -339,12 +356,81 @@ export const DarkMatterDimension = DarkMatterDimensionState.createAccessor();
 
 export const DarkMatterDimensions = {
   _cacheEpoch: 0,
+  _sharedTick: -1,
+  _sharedEpoch: -1,
+  _sharedDpr: false,
+  _sharedCache: null,
   _totalDETick: -1,
   _totalDEEpoch: -1,
   _totalDECache: null,
   invalidateAll() {
     this._cacheEpoch++;
+    this._sharedCache = null;
     this._totalDECache = null;
+  },
+  _getSharedTick() {
+    const tick = Lazy._tickCounter;
+    const epoch = this._cacheEpoch;
+    const dpr = Boolean(player.disablePostReality);
+    if (this._sharedCache !== null && this._sharedTick === tick && this._sharedEpoch === epoch && this._sharedDpr === dpr) {
+      return this._sharedCache;
+    }
+    const laitelaPackActive = ExpansionPack.laitelaPack.isBought && !dpr;
+    const intervalReduction = laitelaPackActive ? 200 : 0;
+    const intervalScale = SingularityMilestone.ascensionIntervalScaling.effectOrDefault(new Decimal(1200)).sub(intervalReduction);
+    const intervalReductionMult = SingularityMilestone.darkDimensionIntervalReduction.effectOrDefault(1);
+    const intervalCostInc = Decimal.pow(INTERVAL_COST_MULT, SingularityMilestone.intervalCostScalingReduction.effectOrDefault(1));
+    const costReduction = SingularityMilestone.darkDimensionCostReduction.effectOrDefault(1);
+    const commonDarkMult = this._commonDarkMultCache.value;
+    const powerDMPerAsc = SingularityMilestone.improvedAscensionDM.effectOrDefault(DC.D0).add(POWER_DM_PER_ASCENSION);
+    const powerDEPerAsc = Hadrons.darkEnergyAscensionBoost.add(POWER_DE_PER_ASCENSION);
+    const laitelaPackDM = laitelaPackActive
+      ? Decimal.max(Decimal.log10(Decimal.log10(player.antimatter.add(1)).add(1)), Decimal.log10(player.reality.imaginaryMachines.add(1)))
+      : 1;
+    const powerDMMult = Laitela.realityReward
+      .times(Laitela.darkMatterMult)
+      .times(commonDarkMult)
+      .timesEffectsOf(SingularityMilestone.darkMatterMult, SingularityMilestone.multFromInfinitied)
+      .times(laitelaPackDM);
+    const dmdSingPower = SingularityMilestone.dmdSingPower.effectOrDefault(1);
+    const annihilationDMDPower = SingularityMilestone.annihilationDMDPower.effectOrDefault(1);
+    const laitelaPackDE = laitelaPackActive
+      ? Decimal.max(1, Decimal.pow(Decimal.log10(player.celestials.laitela.singularities.add(1)), 2))
+      : 1;
+    const powerDEMult = commonDarkMult
+      .times(laitelaPackDE)
+      .timesEffectsOf(
+        SingularityMilestone.darkEnergyMult,
+        SingularityMilestone.realityDEMultiplier,
+        SingularityMilestone.multFromInfinitied,
+        SingularityMilestone.darkEnergyBoost
+      )
+      .mul(Laitela.realityRewardDE)
+      .times(dpr ? 1 : AlphaUnlocks.timestudy192.effects.buff.effectOrDefault(1));
+    const dePow1 = (!dpr && Alpha.currentStage >= 21 && ResurgenceUpgrade.repSurge.isBought) ? ReplicantiMultipliers.dePow : 1;
+    const hadronDEPower = SingularityMilestone.hadronDEPower.effectOrDefault(1);
+    const isDoomedBlocked = Pelle.isDoomed && !PelleDestructionUpgrade.singularityMilestones.canBeApplied;
+    const purchasesToMax = Decimal.log(intervalScale, INV_INTERVAL_PER_UPGRADE);
+    this._sharedTick = tick;
+    this._sharedEpoch = epoch;
+    this._sharedDpr = dpr;
+    this._sharedCache = {
+      intervalScale,
+      intervalReduction: intervalReductionMult,
+      intervalCostInc,
+      costReduction,
+      powerDMPerAsc,
+      powerDEPerAsc,
+      powerDMMult,
+      dmdSingPower,
+      annihilationDMDPower,
+      powerDEMult,
+      dePow1,
+      hadronDEPower,
+      isDoomedBlocked,
+      purchasesToMax
+    };
+    return this._sharedCache;
   },
   _commonDarkMultCache: new Lazy(() => DarkMatterDimension(1)._calcCommonDarkMult())
     .invalidateEveryTick()
@@ -362,29 +448,43 @@ export const DarkMatterDimensions = {
 
   tick(realDiff) {
     if (!Laitela.isUnlocked) return;
+    const hasMultBooster = SingularityMilestone.dmdMultBooster.isUnlocked;
     for (let tier = 8; tier >= 1; tier--) {
       const dim = DarkMatterDimension(tier);
       if (!dim.isUnlocked) continue;
       dim.timeSinceLastUpdate += realDiff;
-      if (dim.interval.lt(dim.timeSinceLastUpdate)) {
-        const ticks = Decimal.floor(new Decimal(dim.timeSinceLastUpdate).div(dim.interval));
+      const interval = dim.interval;
+      if (interval.layer === 0 && interval.mag > 1e-100 && interval.mag < 1e300) {
+        const intervalNum = interval.mag;
+        if (intervalNum < dim.timeSinceLastUpdate) {
+          const ticksNum = Math.floor(dim.timeSinceLastUpdate / intervalNum);
+          const productionDM = dim.amount.times(ticksNum).times(dim.powerDM);
+          if (tier === 1) {
+            Currency.unnerfedDarkMatter.add(productionDM);
+          } else {
+            DarkMatterDimension(tier - 1).amount = DarkMatterDimension(tier - 1).amount.plus(productionDM);
+          }
+          if (!hasMultBooster) Currency.darkEnergy.add(dim.powerDE.mul(ticksNum));
+          dim.timeSinceLastUpdate -= intervalNum * ticksNum;
+        }
+      } else if (interval.lt(dim.timeSinceLastUpdate)) {
+        const ticks = Decimal.floor(new Decimal(dim.timeSinceLastUpdate).div(interval));
         const productionDM = dim.amount.times(ticks).times(dim.powerDM);
         if (tier === 1) {
           Currency.unnerfedDarkMatter.add(productionDM);
         } else {
           DarkMatterDimension(tier - 1).amount = DarkMatterDimension(tier - 1).amount.plus(productionDM);
         }
-        if (!SingularityMilestone.dmdMultBooster.isUnlocked) Currency.darkEnergy.add(ticks.mul(dim.powerDE));
-        dim.timeSinceLastUpdate -= dim.interval.times(ticks).toNumber();
+        if (!hasMultBooster) Currency.darkEnergy.add(ticks.mul(dim.powerDE));
+        dim.timeSinceLastUpdate -= interval.times(ticks).toNumber();
       }
     }
-    if (SingularityMilestone.dmdMultBooster.isUnlocked) Currency.darkEnergy.add(DarkMatterDimensions.totalPowerDE.times(realDiff / 1000));
+    if (hasMultBooster) Currency.darkEnergy.add(DarkMatterDimensions.totalPowerDE.times(realDiff / 1000));
     if (SingularityMilestone.dim4Generation.canBeApplied && Laitela.annihilationUnlocked) {
       const type = DarkMatterDimensions.highestUnlocked;
       DarkMatterDimension(type).amount = DarkMatterDimension(type).amount
         .plus(SingularityMilestone.dim4Generation.effectValue.times(realDiff / 1000));
     }
-    this.invalidateAll();
   },
 
   get totalPowerDE() {

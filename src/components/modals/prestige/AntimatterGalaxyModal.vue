@@ -30,8 +30,8 @@ export default {
     message() {
       const resetResouces = [];
       if (Pelle.isDoomed) resetResouces.push("反物质", "反物质维度", "计数频率");
-      if (!this.perkANRBought && this.isFlipped) resetResouces.push("反物质维度", "计数频率");
-      if (!this.perkANRBought && !this.isFlipped) resetResouces.push("正物质维度", "计数频率");
+      if (!this.perkANRBought && this.isFlipped) resetResouces.push("正物质维度", "计数频率");
+      if (!this.perkANRBought && !this.isFlipped) resetResouces.push("反物质维度", "计数频率");
       if (!this.keepDimBoost) resetResouces.push("维度提升");
       if (!this.keepAntimatter && !this.perkANRBought && this.isFlipped) resetResouces.push("正物质");
       if (!this.keepAntimatter && !this.perkANRBought && !this.isFlipped) resetResouces.push("反物质");
@@ -65,7 +65,7 @@ export default {
         const dim = AntimatterDimension(req.tier);
         const targetGalaxies = Galaxy.buyableGalaxies(Decimal.round(dim.totalAmount));
         if (targetGalaxies.gt(player.galaxies)) {
-          this.newGalaxies = targetGalaxies.sub(player.galaxies);
+          this.newGalaxies.copyFrom(targetGalaxies.sub(player.galaxies));
         }
       }
       this.keepAntimatter = Achievement(111).isUnlocked && (!player.disablePostReality || (Alpha.isRunning && Alpha.currentStage >= 12) ||

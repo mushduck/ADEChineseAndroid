@@ -1392,7 +1392,7 @@ export const celestialNavigation = {
     complete: () => {
       const upgrade = DarkMatterDimension(3).unlockUpgrade;
       if (upgrade.canBeBought || upgrade.isBought) return 1;
-      if (upgrade.isAvailableForPurchase) return upgrade.currency.value / upgrade.cost;
+      if (upgrade.isAvailableForPurchase) return upgrade.currency.value.div(upgrade.cost).toNumber();
       if (!player.auto.singularity.isActive) return 0.5;
       return Decimal.clampMax(0.999, Singularity.singularitiesGained.div(20)).toNumber();
     },
@@ -1416,7 +1416,7 @@ export const celestialNavigation = {
           if (upgrade.isAvailableForPurchase) return [
             dmdText,
             `虚幻机器
-            ${format(Math.min(upgrade.currency.value, upgrade.cost), upgrade.canBeBought ? 0 : 2)}
+            ${format(Decimal.min(upgrade.currency.value, upgrade.cost), upgrade.canBeBought ? 0 : 2)}
             / ${format(upgrade.cost)}`
           ];
           if (!player.auto.singularity.isActive) return [
@@ -1450,7 +1450,7 @@ export const celestialNavigation = {
     complete: () => {
       const upgrade = DarkMatterDimension(4).unlockUpgrade;
       if (upgrade.canBeBought || upgrade.isBought) return 1;
-      if (upgrade.isAvailableForPurchase) return upgrade.currency.value / upgrade.cost;
+      if (upgrade.isAvailableForPurchase) return upgrade.currency.value.div(upgrade.cost).toNumber();
       return actualBaseGalaxiesWithoutGeneration().div(80000).toNumber();
     },
     node: {
@@ -1473,7 +1473,7 @@ export const celestialNavigation = {
           if (upgrade.isAvailableForPurchase) return [
             dmdText,
             `虚幻机器
-            ${format(Math.min(upgrade.currency.value, upgrade.cost), upgrade.canBeBought ? 1 : 2)}
+            ${format(Decimal.min(upgrade.currency.value, upgrade.cost), upgrade.canBeBought ? 1 : 2)}
             / ${format(upgrade.cost, 1)}`
           ];
           const allGalaxies = actualBaseGalaxiesWithoutGeneration();
@@ -1497,7 +1497,7 @@ export const celestialNavigation = {
     complete: () => {
       const upgrade = ImaginaryUpgrade(19);
       if (upgrade.canBeBought || upgrade.isBought) return 1;
-      if (upgrade.isAvailableForPurchase) return Currency.imaginaryMachines.value.div(upgrade.cost);
+      if (upgrade.isAvailableForPurchase) return Currency.imaginaryMachines.value.div(upgrade.cost).toNumber();
       return upgrade.isPossible
         ? Tickspeed.continuumValue.div(3850000).toNumber()
         : 0;
@@ -1927,9 +1927,9 @@ export const celestialNavigation = {
       const riftCaps = PelleRifts.all.map(r => r.config.galaxyGeneratorThreshold);
       const brokenRifts = riftCaps.countWhere(n => GalaxyGenerator.generatedGalaxies.gte(n));
       if (brokenRifts === 5) return 1;
-      const prevRift = riftCaps.filter(n => GalaxyGenerator.generatedGalaxies.gte(n)).max();
-      const nextRift = riftCaps.filter(n => GalaxyGenerator.generatedGalaxies.ln(n)).min();
-      const currRiftProp = Decimal.sqrt((GalaxyGenerator.generatedGalaxies.sub(prevRift)).div(nextRift - prevRift)).toNumber();
+      const prevRift = riftCaps.filter(n => GalaxyGenerator.generatedGalaxies.gte(n)).max() || 0;
+      const nextRift = riftCaps.filter(n => GalaxyGenerator.generatedGalaxies.lt(n)).min();
+      const currRiftProp = Decimal.sqrt(Decimal.max(GalaxyGenerator.generatedGalaxies.sub(prevRift), 0).div(nextRift - prevRift)).toNumber();
       return (brokenRifts + currRiftProp) / 5;
     },
     connector: (function() {

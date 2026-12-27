@@ -49,6 +49,11 @@ window.EventHub = class EventHub {
     }
   }
 
+  hasHandlers(event) {
+    const handlers = this._handlers[event];
+    return handlers !== undefined && handlers.length > 0;
+  }
+
   dispatch(event, args) {
     const handlers = this._handlers[event];
     if (handlers === undefined) return;

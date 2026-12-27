@@ -16,22 +16,12 @@ export default {
     gradientColors() {
       return ["#b67f33", "#b341e0", "#2196f3", "#df5050", "#4980cc", "#00bcd4", "#8051ec", "#1256a3", "#673ab7"];
     },
-    currGrad() {
-      const color = this.gradientColors[this.config.id]
-      return `linear-gradient(90deg, ${color}, black, ${color}, black, ${color}, black, ${color})`;
-    },
     ascensionStyle() {
       return {
         position: "relative",
         "font-size": "3rem",
         "font-weight": "bold",
-        "background-image": this.currGrad,
-        "background-size": "300% 100%",
-        "-webkit-background-clip": "text",
-        "background-clip": "text",
-        animation: "a-ascension-shift 10s infinite",
-        color: "transparent",
-        "-webkit-text-fill-color": "transparent",
+        color: this.gradientColors[this.config.id],
       };
     },
     ascension() {
@@ -59,7 +49,10 @@ export default {
 </script>
 
 <template>
-  <div v-show="isUnlocked">
+  <div
+    v-if="isUnlocked"
+    class="l-ascension-row"
+  >
     <div
       :style="ascensionStyle"
     >
@@ -72,5 +65,7 @@ export default {
 </template>
 
 <style scoped>
-
+.l-ascension-row {
+  contain: layout style paint;
+}
 </style>

@@ -24,58 +24,20 @@ export default {
       overridden: false,
       destroyed: false,
       hasRealityStudy: false,
-      machinesGained: new Decimal(),
-      projectedRM: new Decimal(),
-      newIMCap: new Decimal(),
-      newDMCap: new Decimal(),
-      realityTime: 0,
-      glyphLevel: new Decimal(),
-      nextGlyphPercent: 0,
-      nextMachineEP: 0,
-      shardsGained: new Decimal(0),
-      currentShardsRate: new Decimal(0),
-      bestShardRate: new Decimal(0),
-      bestShardRateVal: new Decimal(0),
+      formatMachinesGained: "",
+      formatMachineStats: "",
+      formatGlyphLevel: "",
+      isHovered: false,
+      hasShards: false,
+      shardsGainedText: "",
+      currentShardsRateText: "",
+      bestShardRateText: "",
+      bestShardRateValText: "",
       ppGained: 0,
-      celestialRunText: ["", "", "", "", ""]
+      celestialRunText: [[false, "", ""]]
     };
   },
   computed: {
-    formatMachinesGained() {
-      if (this.machinesGained.gt(0)) return `获得的现实机器数量：${format(this.machinesGained, 2)}`;
-      return "现实机器已达上限";
-    },
-    formatMachineStats() {
-      if (!PlayerProgress.realityUnlocked() && this.nextMachineEP.gt("1e8000")) {
-        return `（已达到本次现实的上限！）`;
-      }
-      if (this.machinesGained.gt(0) && this.machinesGained.lt(100)) {
-        return `（下一个需 ${format(this.nextMachineEP, 2)} 永恒点数）`;
-      }
-      if (this.machinesGained.eq(0) && this.newIMCap.eq(0)) {
-        return `（预计获得 ${format(this.projectedRM, 2)} 现实机器）`;
-      }
-      if (this.newIMCap.neq(0) && this.newDMCap.eq(0)) {
-        return `（虚幻机器上限：${formatMachines(0, this.newIMCap)}）`;
-      }
-      if (this.newDMCap.neq(0)) {
-        return `（重构机器上限：${formatMachines(0, 0, this.newDMCap)}）`;
-      }
-      if (this.machinesGained.lt(Number.MAX_VALUE)) {
-        return `（${format(this.machinesGained.divide(this.realityTime), 2, 2)} 现实机器/分钟）`;
-      }
-      return "";
-    },
-    formatGlyphLevel() {
-      if (this.glyphLevel.gte(10000)) return `符文等级：${formatHybridLarge(this.glyphLevel, 3)}`;
-      return `符文等级：${formatHybridLarge(this.glyphLevel, 3)}（下一级进度：${this.nextGlyphPercent}）`;
-    },
-    showsRate() {
-      return this.currentsRate;
-    },
-    shardsGainedText() {
-      return quantify("遗迹碎片", this.shardsGained, 2);
-    },
     warpMessage() {
       return this.isWarping ? "诅咒你的现实" : "进入佩勒的领域";
     },
@@ -96,53 +58,96 @@ export default {
       const decimalPoints = level.gt(1000) ? 0 : 1;
       return `${formatDecimalPercents(Decimal.min(level.sub(Decimal.floor(level)), 0.999), decimalPoints)}`;
     },
+    onMouseEnter() {
+      if (GameUI.touchDevice) return;
+      this.isHovered = true;
+      this.update();
+    },
+    onMouseLeave() {
+      this.isHovered = false;
+    },
     update() {
       this.hasRealityStudy = TimeStudy.reality.isBought;
       this.canReality = isRealityAvailable();
-      this.showSpecialEffect = this.hasSpecialReward();
-      this.beatingAlpha = Alpha.isRunning && Currency.eternityPoints.value.add(1).log10().gt(4000);
       this.readyToWarp = CelestialEternityPlusUpgrade.oldStoneSlabAndSteelDrill.isBought;
       this.isWarping = player.celestials.slabdrill.isWarping;
       this.cursed = Slabdrill.isCursed;
       this.trapped = player.celestials.slabdrill.goodbyeTick >= 3000;
       this.overridden = player.records.totalRealityAntimatter.gte(DC.ENUMMAX);
       this.destroyed = Slabdrill.isDestroyed;
+      const teresaRewardNow = Teresa.isRunning ? Teresa.rewardMultiplier(Currency.antimatter.value) : null;
+      this.showSpecialEffect = this.hasSpecialReward(teresaRewardNow);
+      this.beatingAlpha = Alpha.isRunning && Currency.eternityPoints.value.gt(DC.E4000);
       if (!this.canReality) {
-        this.sGained = new Decimal(0);
+        this.hasShards = false;
+        return;
+      }
+      if (this.cursed || (this.readyToWarp && !this.destroyed)) {
         return;
       }
 
       const multiplier = simulatedRealityCount(false) + 1;
-      this.projectedRM.copyFrom(MachineHandler.gainedRealityMachines.times(multiplier)
-        .clampMax(MachineHandler.hardcapRM));
-      this.newIMCap.copyFrom(MachineHandler.projectedIMCap);
-      this.newDMCap.copyFrom(MachineHandler.projectedDMCap);
-      this.machinesGained.copyFrom(this.projectedRM.clampMax(MachineHandler.distanceToRMCap));
-      this.realityTime = Time.thisRealityRealTime.totalMinutes.toNumber();
-      this.glyphLevel.copyFrom(gainedGlyphLevel().actualLevel);
-      if (this.glyphLevel.lt(10000)) this.nextGlyphPercent = this.percentToNextGlyphLevelText(this.glyphLevel);
-      if (!PlayerProgress.realityUnlocked() || this.machinesGained.lt(100)) {
-        this.nextMachineEP = EPforRM(this.machinesGained.plus(1));
+      const projectedRM = MachineHandler.gainedRealityMachines.times(multiplier)
+        .clampMax(MachineHandler.hardcapRM);
+      const newIMCap = MachineHandler.projectedIMCap;
+      const newDMCap = MachineHandler.projectedDMCap;
+      const machinesGained = projectedRM.clampMax(MachineHandler.distanceToRMCap);
+
+      this.formatMachinesGained = machinesGained.gt(0)
+        ? `获得的现实机器数量：${format(machinesGained, 2)}`
+        : "现实机器已达上限";
+
+      const realityMinutes = Math.clampMin(0.0005, Time.thisRealityRealTime.totalMinutes.toNumber());
+      const realityUnlocked = PlayerProgress.realityUnlocked();
+      const nextMachineEP = (!realityUnlocked || machinesGained.lt(100)) ? EPforRM(machinesGained.plus(1)) : null;
+      if (!realityUnlocked && nextMachineEP.gt("1e8000")) {
+        this.formatMachineStats = "（已达到本次现实的上限！）";
+      } else if (machinesGained.gt(0) && machinesGained.lt(100)) {
+        this.formatMachineStats = `（下一个需 ${format(nextMachineEP, 2)} 永恒点数）`;
+      } else if (machinesGained.eq(0) && newIMCap.eq(0)) {
+        this.formatMachineStats = `（预计获得 ${format(projectedRM, 2)} 现实机器）`;
+      } else if (newIMCap.neq(0) && newDMCap.eq(0)) {
+        this.formatMachineStats = `（虚幻机器上限：${formatMachines(0, newIMCap)}）`;
+      } else if (newDMCap.neq(0)) {
+        this.formatMachineStats = `（重构机器上限：${formatMachines(0, 0, newDMCap)}）`;
+      } else if (machinesGained.lt(Number.MAX_VALUE)) {
+        this.formatMachineStats = `（${format(machinesGained.divide(realityMinutes), 2, 2)} 现实机器/分钟）`;
+      } else {
+        this.formatMachineStats = "";
       }
+
+      const glyphLevel = gainedGlyphLevel().actualLevel;
+      this.formatGlyphLevel = glyphLevel.gte(10000)
+        ? `符文等级：${formatHybridLarge(glyphLevel, 3)}`
+        : `符文等级：${formatHybridLarge(glyphLevel, 3)}（下一级进度：${this.percentToNextGlyphLevelText(glyphLevel)}）`;
+
+      // Tooltip stats are only visible on hover; skip per-frame shard rate updates while unhovered
+      if (!this.isHovered) return;
+
       this.ppGained = multiplier;
-      this.shardsGained.copyFrom(Effarig.shardsGained.times(multiplier));
-      if (this.shardsGained.neq(0)) {
-        this.currentShardsRate.copyFrom(this.shardsGained.div(Time.thisRealityRealTime.totalMinutes));
-        this.bestShardRate.copyFrom(player.records.thisReality.bestRSmin.times(multiplier));
-        this.bestShardRateVal.copyFrom(player.records.thisReality.bestRSminVal.times(multiplier));
+      const shardsGained = Effarig.shardsGained.times(multiplier);
+      const hasShards = shardsGained.neq(0);
+      this.hasShards = hasShards;
+      if (hasShards) {
+        this.shardsGainedText = quantify("遗迹碎片", shardsGained, 2);
+        this.currentShardsRateText = format(shardsGained.div(realityMinutes), 2);
+        this.bestShardRateText = format(player.records.thisReality.bestRSmin.times(multiplier), 2);
+        this.bestShardRateValText = format(player.records.thisReality.bestRSminVal.times(multiplier), 2);
       }
 
       if (Teresa.isRunning) {
         const teresaReward = this.formatScalingMultiplierText(
           "符文献祭",
           Teresa.runRewardMultiplier,
-          Decimal.max(Teresa.runRewardMultiplier, Teresa.rewardMultiplier(Currency.antimatter.value)));
+          Decimal.max(Teresa.runRewardMultiplier, teresaRewardNow));
         const teresaThreshold = this.formatThresholdText(
-          Teresa.rewardMultiplier(Currency.antimatter.value).gt(Teresa.runRewardMultiplier),
+          teresaRewardNow.gt(Teresa.runRewardMultiplier),
           player.celestials.teresa.bestRunAM,
           "反物质");
-        this.celestialRunText = [
-          [true, teresaReward, teresaThreshold]];
+        if (this.celestialRunText.length !== 1 || !this.celestialRunText[0][0] ||
+            this.celestialRunText[0][1] !== teresaReward || this.celestialRunText[0][2] !== teresaThreshold) {
+          this.celestialRunText = [[true, teresaReward, teresaThreshold]];
+        }
       } else if (this.celestialRunText.length !== 1 || this.celestialRunText[0][0]) {
         this.celestialRunText = [[false, "", ""]];
       }
@@ -169,12 +174,14 @@ export default {
       return `（${format(threshold, 2, 2)} ${resourceName} 以提升）`;
     },
     // Make the button have a visual animation if Realitying will give a reward
-    hasSpecialReward() {
-      if (Teresa.isRunning && Teresa.rewardMultiplier(Currency.antimatter.value).gt(Teresa.runRewardMultiplier)) {
+    hasSpecialReward(teresaRewardNow) {
+      if (Teresa.isRunning && teresaRewardNow.gt(Teresa.runRewardMultiplier)) {
         return true;
       }
-      return Currency.eternityPoints.value.add(1).log10().gt(4000) &&
-        ((Effarig.isRunning && !EffarigUnlock.reality.isUnlocked) || (Enslaved.isRunning && !Enslaved.isCompleted));
+      if ((!Effarig.isRunning || EffarigUnlock.reality.isUnlocked) && (!Enslaved.isRunning || Enslaved.isCompleted)) {
+        return false;
+      }
+      return Currency.eternityPoints.value.gt(DC.E4000);
     }
   }
 };
@@ -186,6 +193,8 @@ export default {
       class="c-reality-button infotooltip"
       :class="classObject"
       @click="handleClick"
+      @mouseenter="onMouseEnter"
+      @mouseleave="onMouseLeave"
     >
       <div class="l-reality-button__contents">
         <template v-if="cursed && canReality && overridden">
@@ -214,15 +223,15 @@ export default {
           <div>购买解锁现实的时间研究以解锁现实</div>
         </template>
         <div
-          v-if="canReality && (!readyToWarp || destroyed)"
+          v-if="isHovered && canReality && (!readyToWarp || destroyed)"
           class="infotooltiptext"
         >
           <div>获得的其他资源：</div>
           <div>{{ quantifyHybridLarge("复兴点数", ppGained) }}</div>
-          <div v-if="shardsGained.neq(0)">
-            {{ shardsGainedText }} ({{ format(currentShardsRate, 2) }}/分钟)
+          <div v-if="hasShards">
+            {{ shardsGainedText }} ({{ currentShardsRateText }}/分钟)
             <br>
-            在 {{ format(bestShardRateVal, 2) }} 遗迹碎片时达到峰值：{{ format(bestShardRate, 2) }}/分钟
+            在 {{ bestShardRateValText }} 遗迹碎片时达到峰值：{{ bestShardRateText }}/分钟
           </div>
           <div
             v-for="(celestialInfo, i) in celestialRunText"

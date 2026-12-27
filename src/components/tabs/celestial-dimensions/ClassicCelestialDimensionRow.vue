@@ -30,7 +30,7 @@ export default {
       isAvailableForPurchase: false,
       isCapped: false,
       capCP: new Decimal(0),
-      hardcap: CelestialDimensions.HARDCAP_PURCHASES,
+      hardcap: new Decimal(0),
       isAutobuyerUnlocked: false,
       isAutobuyerOn: false
     };

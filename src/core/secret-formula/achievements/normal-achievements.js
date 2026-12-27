@@ -390,7 +390,7 @@ export const normalAchievements = [
     checkRequirement: () => Time.thisInfinityRealTime.totalMinutes.toNumber() <= 10,
     checkEvent: GAME_EVENT.BIG_CRUNCH_BEFORE,
     get reward() { return `每次无限从 ${format(5e5)} ${player.universes.current === 2 ? "正物质" : "反物质"}开始。`; },
-    effect: () => player.disablePostReality ? 100 : 5e5,
+    effect: () => player.disablePostReality && !SlabdrillUnlocks.eternityChallengeTen.isUnlocked ? 100 : 5e5,
     progress: () => Achievement(54).isUnlocked ? DC.D1 : (Time.thisInfinityRealTime.totalMinutes.gt(10) ? DC.DM1 : Decimal.clamp(player.antimatter.max(1).log10().div(Decimal.log10(DC.NUMMAX)), 0, 1))
   },
   {
@@ -400,7 +400,7 @@ export const normalAchievements = [
     checkRequirement: () => Time.thisInfinityRealTime.totalMinutes.toNumber() <= 1,
     checkEvent: GAME_EVENT.BIG_CRUNCH_BEFORE,
     get reward() { return `每次无限从 ${format(5e10)} ${player.universes.current === 2 ? "正物质" : "反物质"}开始。`; },
-    effect: () => player.disablePostReality ? 100 : 5e10,
+    effect: () => player.disablePostReality && !SlabdrillUnlocks.eternityChallengeTen.isUnlocked ? 100 : 5e10,
     progress: () => Achievement(55).isUnlocked ? DC.D1 : (Time.thisInfinityRealTime.totalMinutes.gt(1) ? DC.DM1 : Decimal.clamp(player.antimatter.max(1).log10().div(Decimal.log10(DC.NUMMAX)), 0, 1))
   },
   {
@@ -569,7 +569,7 @@ export const normalAchievements = [
     checkEvent: GAME_EVENT.GAME_TICK_AFTER,
     get reward() { return `${player.universes.current === 2 ? "正物质" : "反物质"}维度获得基于当前${player.universes.current === 2 ? "正物质" : "反物质"}的倍率。`; },
     effect: () => Currency.antimatter.value.pow(0.00002).plus(1).clampMax(Decimal.pow(10, 1e30)).pow(
-      Decimal.max(Decimal.pow(2, Decimal.log10(Decimal.log10(Currency.antimatter.value.pow(0.00002).plus(1)).div(1e30))), 1)),
+      Decimal.max(Decimal.pow(2, Decimal.log10(Decimal.log10(Currency.antimatter.value.pow(0.00002).plus(1)).div(1e30).max(1))), 1)),
     formatEffect: value => `${formatX(value, 2, 2)}`,
     progress: () => Achievement(73).isUnlocked ? DC.D1 : Decimal.clamp(player.antimatter.max(1).log10().div(10000), 0, 1)
   },
@@ -668,7 +668,7 @@ export const normalAchievements = [
     checkEvent: GAME_EVENT.GAME_TICK_AFTER,
     get reward() { return `${player.universes.current === 2 ? "正物质" : "反物质"}维度获得基于未花费${player.universes.current === 2 ? "正物质" : "反物质"}的倍率。`; },
     effect: () => Currency.antimatter.value.pow(0.00002).plus(1).clampMax(Decimal.pow(10, 1e30)).pow(
-      Decimal.max(Decimal.pow(2, Decimal.log10(Decimal.log10(Currency.antimatter.value.pow(0.00002).plus(1)).div(1e30))), 1)),
+      Decimal.max(Decimal.pow(2, Decimal.log10(Decimal.log10(Currency.antimatter.value.pow(0.00002).plus(1)).div(1e30).max(1))), 1)),
     formatEffect: value => `${formatX(value, 2, 2)}`,
     progress: () => Achievement(84).isUnlocked ? DC.D1 : Decimal.clamp(player.antimatter.max(1).log10().div(35000), 0, 1)
   },

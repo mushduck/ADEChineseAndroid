@@ -1,6 +1,10 @@
 <script>
 import ExpandingControlBox from "@/components/ExpandingControlBox";
 
+const DEFAULT_MULT = [1, 1, 1];
+const DILATION_MULT_ACTIVE = [500, 10, 5];
+const MILESTONE_MULT_ACTIVE = [10000, 500, 25];
+
 export default {
   name: "RemnantGainFactor",
   components: {
@@ -38,9 +42,9 @@ export default {
       this.best.am.copyFrom(player.celestials.pelle.records.totalEndgameAntimatter);
       this.best.ip.copyFrom(player.celestials.pelle.records.totalInfinityPoints);
       this.best.ep.copyFrom(player.celestials.pelle.records.totalEternityPoints);
-      this.dilationMult = PelleStrikes.dilation.hasStrike ? [500, 10, 5] : [1, 1, 1];
-      this.milestoneMult = (EndgameMastery(61).isBought && !player.disablePostReality) ? [10000, 500, 25] : [1, 1, 1];
+      this.dilationMult = PelleStrikes.dilation.hasStrike ? DILATION_MULT_ACTIVE : DEFAULT_MULT;
       this.hasMilestone = (EndgameMastery(61).isBought && !player.disablePostReality);
+      this.milestoneMult = this.hasMilestone ? MILESTONE_MULT_ACTIVE : DEFAULT_MULT;
       this.isBuffed = false;
       this.remnants.copyFrom(Pelle.cel.remnants);
       this.remnantsGain.copyFrom(Pelle.remnantsGain);

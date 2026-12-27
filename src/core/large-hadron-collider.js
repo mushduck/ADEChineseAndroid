@@ -54,7 +54,7 @@ class AcceleratorState extends GameMechanicState {
   }
 
   get isUnlocked() {
-    return (this.fillCurrency.value.gte(this.config.unlockReq()) || this.percentage > 0) &&
+    return (this.percentage > 0 || this.fillCurrency.value.gte(this.config.unlockReq())) &&
       (Accelerators.all[this.config.id - 2] ? Accelerators.all[this.config.id - 2].isUnlocked : true);
   }
 
@@ -117,8 +117,10 @@ class AcceleratorState extends GameMechanicState {
 
   get effectValue1() {
     const p = this.percentage * 100;
-    if (this._eff1Pct !== p) {
+    const dpr = Boolean(player.disablePostReality);
+    if (this._eff1Pct !== p || this._eff1Dpr !== dpr) {
       this._eff1Pct = p;
+      this._eff1Dpr = dpr;
       this._eff1Val = this.config.effects.alpha(p);
     }
     return this._eff1Val;
@@ -126,8 +128,10 @@ class AcceleratorState extends GameMechanicState {
 
   get effectValue2() {
     const p = this.percentage * 100;
-    if (this._eff2Pct !== p) {
+    const dpr = Boolean(player.disablePostReality);
+    if (this._eff2Pct !== p || this._eff2Dpr !== dpr) {
       this._eff2Pct = p;
+      this._eff2Dpr = dpr;
       this._eff2Val = this.config.effects.beta(p);
     }
     return this._eff2Val;
@@ -135,8 +139,10 @@ class AcceleratorState extends GameMechanicState {
 
   get effectValue3() {
     const p = this.percentage * 100;
-    if (this._eff3Pct !== p) {
+    const dpr = Boolean(player.disablePostReality);
+    if (this._eff3Pct !== p || this._eff3Dpr !== dpr) {
       this._eff3Pct = p;
+      this._eff3Dpr = dpr;
       this._eff3Val = this.config.effects.gamma(p);
     }
     return this._eff3Val;
@@ -210,8 +216,13 @@ export const LHC = {
 
   get breakingPoint() {
     if (Slabdrill.isCursed) return DC.ENUMMAX;
-    return Decimal.pow10(Decimal.pow10(225 + Accelerators.potency._milestones[1].effectOrDefault(0) +
-      Accelerators.emptiness._milestones[2].effectOrDefault(0) + Accelerators.cosmic._milestones[2].effectOrDefault(0)));
+    const exp = 225 + Accelerators.potency._milestones[1].effectOrDefault(0) +
+      Accelerators.emptiness._milestones[2].effectOrDefault(0) + Accelerators.cosmic._milestones[2].effectOrDefault(0);
+    if (this._bpExp !== exp) {
+      this._bpExp = exp;
+      this._bpVal = Decimal.pow10(Decimal.pow10(exp));
+    }
+    return this._bpVal;
   },
 
   get voidRunning() {
@@ -246,16 +257,21 @@ export const CMilestones = {
   },
 
   antimatterEqualizer(mults, tick) {
+    const prod = mults.times(tick);
+    if (prod.sign <= 0) return DC.D0;
     const effectiveC = Math.clamp((this.c - 0.7) * 10/3, 0, 1);
-    if (mults.times(tick).lte(0)) return DC.D0;
+    if (effectiveC === 0) return prod;
+    const logProd = prod.log10();
+    const safeLogProd = prod.gte(1) ? logProd : DC.D0;
     return Decimal.pow(dilateMultiplier(
-      Decimal.pow(mults, tick.max(1).log10()).root(
-      mults.times(tick).max(1).log10()), effectiveC).max(10), mults.times(tick).log10());
+      Decimal.pow(mults, tick.max(1).log10()).root(safeLogProd), effectiveC).max(10), logProd);
   },
 
   tickspeedEqualizer(bought, free) {
+    const sum = bought.add(free);
     const effectiveC = Math.clamp((this.c - 0.85) * 20/3, 0, 1);
-    return Decimal.pow(bought.max(1).times(free.max(1)).div(bought.add(free).max(1)), effectiveC).times(bought.add(free));
+    if (effectiveC === 0) return sum;
+    return Decimal.pow(bought.max(1).times(free.max(1)).div(sum.max(1)), effectiveC).times(sum);
   },
 
   bhImprovement(mult) {
@@ -355,7 +371,6 @@ export function enterTheVoid() {
   AutomatorBackend.stop();
   clearCelestialRuns();
   player.endgame.largeHadronCollider.void.isRunning = true;
-  for (let tier = 1; tier <= 8; tier++) InfinityDimension(tier).isUnlocked = true;
   syncPostRealityLock();
   recalculateAllGlyphs();
   Tab.dimensions.antimatter.show(false);
@@ -399,7 +414,6 @@ export function enterNullifiedVoid() {
   if (GameEnd.creditsEverClosed) return;
   Endgame.resetNoReward();
   player.endgame.largeHadronCollider.void.isRunning = true;
-  for (let tier = 1; tier <= 8; tier++) InfinityDimension(tier).isUnlocked = true;
   syncPostRealityLock();
 };
 
@@ -444,6 +458,14 @@ class RebuyableNullUpgradeState extends RebuyableMechanicState {
 
   set boughtAmount(value) {
     player.endgame.largeHadronCollider.void.rebuyables[this.id] = value;
+  }
+
+  get cost() {
+    const bought = this.boughtAmount;
+    if (this._costCache !== undefined && this._costBought === bought) return this._costCache;
+    this._costBought = bought;
+    this._costCache = this.config.cost();
+    return this._costCache;
   }
 
   get isCapped() {

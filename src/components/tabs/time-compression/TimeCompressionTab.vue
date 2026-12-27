@@ -72,10 +72,9 @@ export default {
     update() {
       this.hawkingRadiation.copyFrom(Currency.hawkingRadiation);
       this.thermalRadiation.copyFrom(Currency.thermalRadiation);
-      const rawTRGain = getThermalRadiationGainPerSecond();
-      this.waveTimeEstimate = getThermalRadiationTimeEstimate(this.waveThreshold);
-      this.thermalRadiationIncome = rawTRGain;
+      this.thermalRadiationIncome.copyFrom(getThermalRadiationGainPerSecond());
       this.waveThreshold.copyFrom(player.compression.nextThreshold);
+      this.waveTimeEstimate = getThermalRadiationTimeEstimate(this.waveThreshold);
       this.baseWaves.copyFrom(player.compression.baseElectromagneticWaves);
       this.totalWaves.copyFrom(player.compression.totalElectromagneticWaves);
       if (CompressionUpgrade.doubleWaves.isBought) {
@@ -85,7 +84,7 @@ export default {
       }
     },
     numSpaces(curr) {
-      return new Decimal(curr).lt(10) ? 3 : (new Decimal(curr).lt(100) ? 2 : 1);
+      return curr.lt(10) ? 3 : (curr.lt(100) ? 2 : 1);
     },
     onHoverStart() {
       if (!GameUI.touchDevice && window.innerWidth > 768) this.isHovering = true;

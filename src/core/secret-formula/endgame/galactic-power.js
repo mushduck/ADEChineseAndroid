@@ -83,21 +83,21 @@ export const galacticPowerRewards = {
     id: 13,
     galacticPower: new Decimal("1e40000"),
     reward: () => `降低${player.universes.current === 2 ? "正物质" : "反物质"}星系的第八维度需求增长`,
-    effect: () => player.disablePostReality ? 1 : Decimal.pow(0.9, Decimal.log10(Decimal.log10(Currency.galacticPower.value.add(1)).div(40000)).add(1).pow(2).sub(1)).pow(GalacticPowers.galaxyEmpowerment2.isUnlocked ? GalacticPowers.galaxyEmpowerment2.reward : 1).toNumber(),
+    effect: () => player.disablePostReality ? 1 : Decimal.pow(0.9, Decimal.log10(Decimal.log10(Currency.galacticPower.value.add(1)).div(40000).max(1)).add(1).pow(2).sub(1)).pow(GalacticPowers.galaxyEmpowerment2.isUnlocked ? GalacticPowers.galaxyEmpowerment2.reward : 1).toNumber(),
     formatEffect: value => `${player.universes.current === 2 ? "正物质" : "反物质"}星系的第八维度需求降低 ${formatPercents(1 - value, 2, 2)}`
   },
   galaxyGenerationEmpowerment: {
     id: 14,
     galacticPower: new Decimal("1e66000"),
     reward: "为星系产量提供指数加成",
-    effect: () => player.disablePostReality ? 1 : Decimal.log10(Decimal.log10(Currency.galacticPower.value.add(1)).div(66000)).add(1).pow(GalacticPowers.galaxyEmpowerment2.isUnlocked ? GalacticPowers.galaxyEmpowerment2.reward : 1).toNumber(),
+    effect: () => player.disablePostReality ? 1 : Decimal.log10(Decimal.log10(Currency.galacticPower.value.add(1)).div(66000).max(1)).add(1).pow(GalacticPowers.galaxyEmpowerment2.isUnlocked ? GalacticPowers.galaxyEmpowerment2.reward : 1).toNumber(),
     formatEffect: value => `星系产量 ${formatPow(value, 2, 3)}`
   },
   galaxyEmpowerment2: {
     id: 15,
     galacticPower: new Decimal("1e100000"),
     reward: "为上面的星系之力升级提供指数增益",
-    effect: () => player.disablePostReality ? 1 : Decimal.log10(Decimal.log10(Currency.galacticPower.value.add(1)).div(100000)).add(1).toNumber(),
+    effect: () => player.disablePostReality ? 1 : Decimal.log10(Decimal.log10(Currency.galacticPower.value.add(1)).div(100000).max(1)).add(1).toNumber(),
     formatEffect: value => `提高以上星系之力升级效力 ${value >= 11 ? formatX(value, 2, 2) : formatPercents(value - 1, 2, 2)}`
   },
   stelliferousUniverse: {

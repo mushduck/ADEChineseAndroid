@@ -4,14 +4,23 @@ export default {
   data() {
     return {
       isDoomed: false,
-      currencyValue: new Decimal(),
+      currencyValue: "",
       currencyName: "",
     };
   },
+  computed: {
+    resourceClass() {
+      return {
+        "c-reality-tab__reality-machines": true,
+        "c-shard-color": this.isDoomed
+      };
+    }
+  },
   methods: {
     update() {
-      this.isDoomed = Pelle.isDoomed;
-      if (this.isDoomed) {
+      const doomed = Pelle.isDoomed;
+      this.isDoomed = doomed;
+      if (doomed) {
         const shards = Currency.realityShards.value;
         this.currencyValue = format(shards, 2, 2);
         this.currencyName = pluralize("现实碎片", shards);
@@ -20,12 +29,6 @@ export default {
         this.currencyValue = formatMachines(rm, Currency.imaginaryMachines.value, Currency.dualMachines.value);
         this.currencyName = pluralize("现实机器", rm);
       }
-    },
-    resourceClass() {
-      return {
-        "c-reality-tab__reality-machines": true,
-        "c-shard-color": this.isDoomed
-      };
     }
   }
 };
@@ -34,7 +37,7 @@ export default {
 <template>
   <div class="c-reality-currency">
     你拥有
-    <b :class="resourceClass()">
+    <b :class="resourceClass">
       {{ currencyValue }}
     </b>
     <span class="c-currency-unit">{{ currencyName }}。</span>

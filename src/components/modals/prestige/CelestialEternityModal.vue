@@ -30,9 +30,9 @@ export default {
   },
   methods: {
     update() {
-      this.startingCIP = Currency.celestialInfinityPoints.startingValue;
-      this.gainedCelestialEternityPoints = gainedCelestialEternityPoints();
-      this.gainedCelestialEternities = gainedCelestialEternities();
+      this.startingCIP.copyFrom(Currency.celestialInfinityPoints.startingValue);
+      this.gainedCelestialEternityPoints.copyFrom(gainedCelestialEternityPoints());
+      this.gainedCelestialEternities.copyFrom(gainedCelestialEternities());
     },
     handleYesClick() {
       celestialEternity();
@@ -44,7 +44,7 @@ export default {
 
 <template>
   <ResetModal
-    :header="你将要进行一次天界永恒"
+    header="你将要进行一次天界永恒"
     :message="message"
     :gained-resources="gainedCEPOnCelestialEternity"
     :starting-resources="startWithCIP"

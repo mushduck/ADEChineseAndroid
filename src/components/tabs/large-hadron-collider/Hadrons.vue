@@ -12,6 +12,7 @@ export default {
       dcount: 0,
       ecount: 0,
       initialized: false,
+      isMobileViewport: false,
       sizeEpoch: 0,
       bounds: {
         x: 0,
@@ -41,14 +42,24 @@ export default {
   },
   methods: {
     update() {
-      this.lcount = Math.min(Math.floor(Math.min(player.celestials.laitela.hadrons.totalLight, 100) *
-        Math.max(Math.log10(player.celestials.laitela.hadrons.light) / 2, 1)), 500);
-      this.dcount = Math.min(Math.floor(Math.min(player.celestials.laitela.hadrons.totalDark, 100) *
-        Math.max(Math.log10(player.celestials.laitela.hadrons.dark) / 2, 1)), 500);
-      this.ecount = Math.min(Math.floor(Math.min(player.celestials.laitela.hadrons.totalExotic, 100) *
-        Math.max(Math.log10(player.celestials.laitela.hadrons.exotic) / 2, 1)), 500);
+      const mobile = window.innerWidth <= 768;
+      this.isMobileViewport = mobile;
+      if (mobile) {
+        this.lcount = 0;
+        this.dcount = 0;
+        this.ecount = 0;
+        return;
+      }
+      const maxPerType = 12;
+      const hadrons = player.celestials.laitela.hadrons;
+      this.lcount = Math.min(Math.floor(Math.min(hadrons.totalLight, 100) *
+        Math.max(Math.log10(hadrons.light) / 2, 1)), maxPerType);
+      this.dcount = Math.min(Math.floor(Math.min(hadrons.totalDark, 100) *
+        Math.max(Math.log10(hadrons.dark) / 2, 1)), maxPerType);
+      this.ecount = Math.min(Math.floor(Math.min(hadrons.totalExotic, 100) *
+        Math.max(Math.log10(hadrons.exotic) / 2, 1)), maxPerType);
       this.isBlob = Theme.currentName() === "S11";
-      this.updateSize();
+      if (this.bounds.x === 0 || this.bounds.y === 0) this.updateSize();
     },
     updateSize() {
       const host = (this.$el && this.$el.nodeType === 1) ? this.$el : this.$el?.parentElement;
@@ -71,7 +82,7 @@ export default {
 
 <template>
   <svg
-    v-if="initialized"
+    v-if="initialized && !isMobileViewport"
     :key="sizeEpoch"
     class="c-tachyon-particle-container"
   >
@@ -100,5 +111,8 @@ export default {
 </template>
 
 <style scoped>
-
+.c-tachyon-particle-container {
+  contain: strict;
+  pointer-events: none;
+}
 </style>

@@ -98,8 +98,8 @@ export default {
 
 <template>
   <div
-    class="c-mobile-drawer-root"
-    :class="{ 'c-mobile-drawer-root--open': open }"
+    v-if="open"
+    class="c-mobile-drawer-root c-mobile-drawer-root--open"
   >
     <div
       class="c-mobile-drawer-backdrop"

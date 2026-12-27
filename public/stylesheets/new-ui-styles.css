@@ -254,7 +254,7 @@ body.t-s12 {
   opacity: 0;
   padding: 0.5rem;
   padding-left: 0;
-  transition: pointer-events 0s linear 0s, all 0.15s linear 0.2s;
+  transition: opacity 0.15s linear 0.2s;
   pointer-events: none;
 }
 
@@ -5042,7 +5042,6 @@ body.t-s12 {
   .l-endgame-masteries-tab__tree {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
-    will-change: transform !important;
     contain: layout style !important;
   }
 
@@ -5074,7 +5073,6 @@ body.t-s12 {
     -webkit-overflow-scrolling: touch !important;
     touch-action: pan-x pan-y !important;
     overscroll-behavior: contain !important;
-    will-change: scroll-position !important;
   }
 }
 
@@ -13573,12 +13571,19 @@ body.t-s5 .c-modern-sidebar .subtabs {
   }
 
   .l-antimatter-dim-tab .c-progress-bar .c-progress-bar__fill {
-    background-color: #025a10 !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
     height: 100% !important;
+    transform-origin: left center !important;
+    background-color: #025a10 !important;
   }
 
   .l-antimatter-dim-tab .c-progress-bar .c-progress-bar__percents {
-    position: static !important;
+    position: relative !important;
+    z-index: 1 !important;
+    display: block !important;
+    text-align: center !important;
     color: #ffffff !important;
     font-weight: 700 !important;
     font-size: clamp(10.5px, 2.9vw, 12px) !important;
@@ -14968,5 +14973,79 @@ body.t-s5 .c-modern-sidebar .subtabs {
     margin: 0 auto !important;
     box-sizing: border-box !important;
     overflow: auto !important;
+  }
+}
+
+/* === ROUND 5 MOBILE RENDER/LAYOUT/PAINT OPTIMIZATIONS === */
+.c-dimension-row,
+.c-autobuyer-box-row,
+.l-autobuyer-box,
+.c-challenge-box,
+.l-challenge-box,
+.l-achievement-grid__row {
+  contain: layout style;
+}
+
+.o-achievement__indicator,
+.o-achievement__reward {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  /* Disable transition churn on hot updating mobile controls */
+  .o-primary-btn,
+  .o-prestige-button,
+  .c-dimension-row,
+  .c-progress-bar__fill,
+  .o-tab-btn--subtab,
+  .c-autobuyer-box-row,
+  .o-challenge-btn,
+  .c-challenge-box,
+  .c-glyph-sacrifice-options__option,
+  .o-dark-matter-dimension-button {
+    transition: none !important;
+  }
+
+  /* Stop invisible sidebar & heavy glow animations on mobile */
+  .o-tab-btn--universes::after,
+  .o-tab-btn--universes__transient::after,
+  .o-tab-btn--universes__tangible::after,
+  .o-star-red,
+  .o-star-orange,
+  .o-star-yellow,
+  .o-star-green,
+  .o-star-blue,
+  .o-star-purple,
+  .o-star-white,
+  .o-star-black,
+  .o-star-gray,
+  .c-current-glyph-effects__header,
+  .o-laitela-run-button__icon,
+  .o-power-core-upgrade,
+  .o-power-core-upgrade--available,
+  .o-dark-matter-dimension-button--ascend,
+  [style*="a-reality-glyph"] {
+    animation: none !important;
+  }
+
+  /* Flat native-Android (ADXML) GPU relief on dense cards & grids */
+  .c-mobile-prestige-matrix,
+  .o-achievement {
+    contain: layout style;
+  }
+
+  .c-glyph-component,
+  .l-glyph-component,
+  .o-glyph-inventory-slot,
+  .c-ra-pet-upgrade-btn,
+  .o-ra-upgrade-icon,
+  .c-ra-pet-container,
+  .c-laitela-milestone,
+  .c-autobuyer-box-row,
+  .c-challenge-box,
+  .o-prestige-button {
+    box-shadow: none !important;
   }
 }

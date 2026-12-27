@@ -41,7 +41,7 @@ export default {
       if (this.hasEffarig) uniqueGlyphs.push(
         `<span style="color: ${GlyphAppearanceHandler.getBorderColor("effarig")};">鹿颈长</span>`);
       if (this.hasReality) uniqueGlyphs.push(
-        `<span style="animation: a-reality-glyph-description-cycle 10s infinite;">现实</span>`);
+        `<span style="color: var(--color-reality-light); font-weight: bold;">现实</span>`);
       return `你不能${uniqueGlyphs.length > 1 ? "分别" : ""}装备超过 ${formatInt(this.maxSpecialGlyphs)} 个 ${uniqueGlyphs.join(" 或 ")} 符文。`;
     },
     noEffects() {
@@ -149,5 +149,7 @@ export default {
 </template>
 
 <style scoped>
-
+.l-current-glyph-effects {
+  contain: layout style paint;
+}
 </style>

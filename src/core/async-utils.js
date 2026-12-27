@@ -25,6 +25,16 @@ window.Async = {
     return 0;
   },
   sleepPromise: ms => new Promise(resolve => setTimeout(resolve, ms)),
+  _yieldMacrotask() {
+    if (typeof MessageChannel === "function") {
+      return new Promise(resolve => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve();
+        channel.port2.postMessage(null);
+      });
+    }
+    return new Promise(resolve => setTimeout(resolve, 0));
+  },
   /**
    * Asynchronously run the specified function maxIter times, letting the event
    * loop run periodically. The function is run in chunks of config.batchSize;
@@ -71,11 +81,22 @@ window.Async = {
     // (e.g. someone speeding up offline progress)
     config.progress.maxIter = maxIter;
     config.progress.remaining = this.runForTime(fun, config.progress.maxIter, config);
-    const sleepTime = config.sleepTime || 1;
+    const sleepTime = config.sleepTime ?? 1;
     if (!config.progress.remaining) return;
     if (config.asyncEntry) config.asyncEntry(config.progress.maxIter - config.progress.remaining);
+    let lastPaint = Date.now();
     do {
-      await this.sleepPromise(sleepTime);
+      if (sleepTime <= 0) {
+        const now = Date.now();
+        if (config.asyncProgress && now - lastPaint >= 150) {
+          lastPaint = now;
+          await this.sleepPromise(0);
+        } else {
+          await this._yieldMacrotask();
+        }
+      } else {
+        await this.sleepPromise(sleepTime);
+      }
       config.progress.remaining = this.runForTime(fun, config.progress.remaining, config);
       if (config.asyncProgress) config.asyncProgress(config.progress.maxIter - config.progress.remaining);
     } while (config.progress.remaining > 0);

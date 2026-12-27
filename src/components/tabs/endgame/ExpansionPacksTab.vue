@@ -12,8 +12,12 @@ export default {
     return {
       isUnlocked: false,
       isUnlockAffordable: false,
-      unlockCost: new Decimal(),
-      nextPack: 0
+      unlockCost: Decimal.pow(2, 64),
+      nextPack: 0,
+      isDoomed: false,
+      isCursed: false,
+      hasHadronEmpowerment: false,
+      hasSerpentPower: false,
     };
   },
   computed: {
@@ -51,16 +55,16 @@ export default {
     nextAtDisplay() {
       const first = this.nextPack?.id === "teresaPack";
       const next = ExpansionPacks.nextPackUnlockAM;
-      const alpha = DivinityMilestone.hadronEmpowerment.isReached && this.nextPack?.id === "alphaPack";
-      const alphaLock = !DivinityMilestone.hadronEmpowerment.isReached && this.nextPack?.id === "alphaPack";
-      const slab = DivinityMilestone.serpentPower.isReached && this.nextPack?.id === "slabPack";
-      const slabLock = !DivinityMilestone.serpentPower.isReached && this.nextPack?.id === "slabPack";
+      const alpha = this.hasHadronEmpowerment && this.nextPack?.id === "alphaPack";
+      const alphaLock = !this.hasHadronEmpowerment && this.nextPack?.id === "alphaPack";
+      const slab = this.hasSerpentPower && this.nextPack?.id === "slabPack";
+      const slabLock = !this.hasSerpentPower && this.nextPack?.id === "slabPack";
 
       if (first) return `第一个天神扩展包于 ${format(next)} 反物质解锁。`;
-      if (slab && !Pelle.isDoomed && !Slabdrill.isCursed) return `达到 ${format(next)} 反物质以解锁下一个天神扩展包。`;
-      if (slab && (Pelle.isDoomed || Slabdrill.isCursed)) return `下一个天神扩展包必须在被毁灭或被诅咒的现实外购买。`;
-      if (alpha && !Pelle.isDoomed) return `达到 ${format(next)} 反物质以解锁下一个天神扩展包。`;
-      if (alpha && Pelle.isDoomed) return `下一个天神扩展包必须在被毁灭的现实外购买。`;
+      if (slab && !this.isDoomed && !this.isCursed) return `达到 ${format(next)} 反物质以解锁下一个天神扩展包。`;
+      if (slab && (this.isDoomed || this.isCursed)) return `下一个天神扩展包必须在被毁灭或被诅咒的现实外购买。`;
+      if (alpha && !this.isDoomed) return `达到 ${format(next)} 反物质以解锁下一个天神扩展包。`;
+      if (alpha && this.isDoomed) return `下一个天神扩展包必须在被毁灭的现实外购买。`;
       return (next === undefined || alphaLock || slabLock)
         ? "已解锁全部天神扩展包"
         : `达到 ${format(next)} 反物质以解锁下一个天神扩展包。`;
@@ -77,12 +81,15 @@ export default {
   methods: {
     update() {
       this.isUnlocked = ExpansionPacks.areUnlocked;
-      this.unlockCost.copyFrom(Decimal.pow(2, 64));
       if (!this.isUnlocked) {
         this.isUnlockAffordable = player.galaxies.add(GalaxyGenerator.galaxies).gte(this.unlockCost);
         return;
       }
       this.nextPack = ExpansionPacks.nextPack;
+      this.isDoomed = Pelle.isDoomed;
+      this.isCursed = Slabdrill.isCursed;
+      this.hasHadronEmpowerment = DivinityMilestone.hadronEmpowerment.isReached;
+      this.hasSerpentPower = DivinityMilestone.serpentPower.isReached;
     }
   },
 };

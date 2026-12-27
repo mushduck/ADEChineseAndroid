@@ -4,35 +4,24 @@ export default {
   data() {
     return {
       type: GALAXY_TYPE.NORMAL,
-      galaxies: {
-        normal: new Decimal(),
-        replicanti: new Decimal(),
-        dilation: new Decimal(),
-        free: new Decimal(),
-        unstable: new Decimal()
-      },
-      requirement: {
-        tier: 1,
-        amount: new Decimal(0)
-      },
+      sumPrefix: "",
+      sumInstability: "",
+      sumSuffix: "",
+      reqTier: 1,
+      reqAmountText: "",
       canBeBought: false,
       distantStart: 0,
       remoteStart: 0,
       lockText: null,
       canBulkBuy: false,
       creditsClosed: false,
-      scalingText: {
-        distant: null,
-        remote: null,
-      },
       hasTutorial: false,
       isFlipped: false
     };
   },
   computed: {
-    isDoomed: () => Pelle.isDoomed,
     dimName() {
-      return AntimatterDimension(this.requirement.tier).shortDisplayName;
+      return AntimatterDimension(this.reqTier).shortDisplayName;
     },
     buttonText() {
       if (this.lockText !== null) return this.lockText;
@@ -47,21 +36,6 @@ export default {
       return reset.length === 0
         ? `增强计数频率升级的效果`
         : `重置${makeEnumeration(reset)}的数量，增强计数频率升级的效果`;
-    },
-    sumParts() {
-      const parts = [Decimal.max(this.galaxies.normal, GalacticPowers.galacticAscension.isUnlocked ? 1 : 0)];
-      if (this.galaxies.replicanti.gt(0)) parts.push(this.galaxies.replicanti);
-      if (this.galaxies.dilation.gt(0)) parts.push(this.galaxies.dilation);
-      if (this.galaxies.free.gt(0)) parts.push(this.galaxies.free);
-      const isMult = GalacticPowers.galacticAscension.isUnlocked;
-      const prefix = parts.map(this.formatGalaxies).join(isMult ? " × " : " + ");
-      let suffix = "";
-      if (parts.length >= 2) {
-        const total = isMult ? parts.reduce(Decimal.prodReducer) : parts.decimalSum();
-        suffix = ` = ${this.formatGalaxies(total.div(this.galaxies.unstable))}`;
-      }
-      const instability = this.galaxies.unstable.gt(1) ? ` / ${this.formatGalaxies(this.galaxies.unstable)}` : "";
-      return { prefix, instability, suffix };
     },
     typeName() {
       switch (this.type) {
@@ -102,14 +76,27 @@ export default {
   methods: {
     update() {
       this.type = Galaxy.type;
-      this.galaxies.normal.copyFrom(player.galaxies.add(GalaxyGenerator.galaxies));
-      this.galaxies.replicanti.copyFrom(Replicanti.galaxies.total);
-      this.galaxies.dilation.copyFrom(player.dilation.totalTachyonGalaxies);
-      this.galaxies.free.copyFrom(GalacticPower.freeGalaxies);
-      this.galaxies.unstable.copyFrom(galacticInstability());
+      const normal = player.galaxies.add(GalaxyGenerator.galaxies);
+      const rep = Replicanti.galaxies.total;
+      const dil = player.dilation.totalTachyonGalaxies;
+      const free = GalacticPower.freeGalaxies;
+      const unstable = galacticInstability();
+      const isMult = GalacticPowers.galacticAscension.isUnlocked;
+      const parts = [isMult && normal.lt(1) ? DC.D1 : normal];
+      if (rep.gt(0)) parts.push(rep);
+      if (dil.gt(0)) parts.push(dil);
+      if (free.gt(0)) parts.push(free);
+      this.sumPrefix = parts.map(this.formatGalaxies).join(isMult ? " × " : " + ");
+      if (parts.length >= 2) {
+        const total = isMult ? parts.reduce(Decimal.prodReducer) : parts.decimalSum();
+        this.sumSuffix = ` = ${this.formatGalaxies(total.div(unstable))}`;
+      } else {
+        this.sumSuffix = "";
+      }
+      this.sumInstability = unstable.gt(1) ? ` / ${this.formatGalaxies(unstable)}` : "";
       const requirement = Galaxy.requirement;
-      this.requirement.amount.copyFrom(requirement.amount);
-      this.requirement.tier = requirement.tier;
+      this.reqAmountText = formatHybridLarge(requirement.amount, 3);
+      this.reqTier = requirement.tier;
       this.canBeBought = requirement.isSatisfied && Galaxy.canBeBought;
       this.distantStart = EternityChallenge(5).isRunning ? 0 : Galaxy.costScalingStart;
       this.remoteStart = Galaxy.remoteStart;
@@ -124,7 +111,8 @@ export default {
       manualRequestGalaxyReset(this.canBulkBuy && bulk);
     },
     formatGalaxies(num) {
-      return new Decimal(num).gt(1e8) ? format(num, 2) : formatInt(num);
+      if (num instanceof Decimal) return num.gt(1e8) ? format(num, 2) : formatInt(num);
+      return num > 1e8 ? format(num, 2) : formatInt(num);
     },
   }
 };
@@ -132,8 +120,8 @@ export default {
 
 <template>
   <div class="reset-container galaxy">
-    <h4>{{ typeName }} ({{ sumParts.prefix }}<span v-if="sumParts.instability" style="color: red">{{ sumParts.instability }}</span>{{ sumParts.suffix }})</h4>
-    <span>需要：{{ formatHybridLarge(requirement.amount, 3) }} {{ dimName }} {{ isFlipped ? "正物质" : "反物质" }}维度</span>
+    <h4>{{ typeName }} ({{ sumPrefix }}<span v-if="sumInstability" style="color: red">{{ sumInstability }}</span>{{ sumSuffix }})</h4>
+    <span>需要：{{ reqAmountText }} {{ dimName }} {{ isFlipped ? "正物质" : "反物质" }}维度</span>
     <button
       :class="classObject"
       @click.exact="buyGalaxy(true)"

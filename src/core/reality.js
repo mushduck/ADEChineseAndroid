@@ -274,6 +274,9 @@ export function getRealityProps(isReset, alreadyGotGlyph = false) {
   if (isReset) return Object.assign(defaults, {
     reset: true,
   });
+  if (Achievement(165).isUnlocked && player.celestials.effarig.autoAdjustGlyphWeights) {
+    autoAdjustGlyphWeights();
+  }
   return Object.assign(defaults, {
     reset: false,
     gainedRM: MachineHandler.gainedRealityMachines,
@@ -424,34 +427,37 @@ export function beginProcessReality(realityProps) {
     sampleStats: generatedTypes.map(t => ({
       type: t,
       count: 0,
-      totalSacrifice: 0,
+      totalSacrifice: DC.D0,
       // This is (variance * sample count), which is used to get standard deviation later on and makes the math nicer
-      varProdSacrifice: 0,
+      varProdSacrifice: DC.D0,
     })),
     totalStats: {
       count: 0,
-      totalSacrifice: 0,
-      varProdSacrifice: 0,
+      totalSacrifice: DC.D0,
+      varProdSacrifice: DC.D0,
     },
   };
 
   // Incrementally calculate mean and variance in a way that doesn't require storing a list of entries
   // See https://datagenetics.com/blog/november22017/index.html for derivation
   const addToStats = (stats, value) => {
-    const oldMean = stats.totalSacrifice / stats.count;
-    stats.totalSacrifice += value;
+    const val = new Decimal(value);
+    const oldMean = stats.count === 0 ? DC.D0 : stats.totalSacrifice.div(stats.count);
+    stats.totalSacrifice = stats.totalSacrifice.add(val);
     stats.count++;
-    const newMean = stats.totalSacrifice / stats.count;
-    // Mathematically this is zero on the first iteration, but oldMean is NaN due to division by zero
-    if (stats.count !== 1) stats.varProdSacrifice += (value - oldMean) * (value - newMean);
+    const newMean = stats.totalSacrifice.div(stats.count);
+    if (stats.count !== 1) {
+      stats.varProdSacrifice = stats.varProdSacrifice.add(val.sub(oldMean).times(val.sub(newMean)));
+    }
   };
 
   // Helper function for pulling a random sacrifice value from the sample we gathered
   const sampleFromStats = (stats, glyphsToGenerate) => {
-    if (stats.count === 0) return 0;
-    const mean = stats.totalSacrifice / stats.count;
-    const stdev = Math.sqrt(stats.varProdSacrifice / stats.count);
-    return normalDistribution(mean * glyphsToGenerate, stdev * Math.sqrt(glyphsToGenerate));
+    if (stats.count === 0 || glyphsToGenerate <= 0) return DC.D0;
+    const mean = stats.totalSacrifice.div(stats.count);
+    const stdev = stats.varProdSacrifice.div(stats.count).max(0).sqrt();
+    const z = normalDistribution(0, 1);
+    return mean.times(glyphsToGenerate).add(stdev.times(Math.sqrt(glyphsToGenerate) * z)).max(0);
   };
 
   // The function we run in the Async loop is either the expected "generate and filter all glyphs normally"
@@ -490,20 +496,14 @@ export function beginProcessReality(realityProps) {
       asyncEntry: doneSoFar => {
         GameIntervals.stop();
         ui.$viewModel.modal.progressBar = {
-          label: "Simulating Amplified Reality",
-          info: () => `The game is currently calculating all the resources you would gain from repeating the
-            Reality you just completed ${formatInt(glyphsToProcess)} more times. Pressing "Quick Glyphs" with
-            more than ${formatInt(glyphsToSample)} Glyphs remaining will speed up the calculation by automatically
-            sacrificing all the remaining Glyphs you would get. Pressing "Skip Glyphs" will ignore all resources
-            related to Glyphs and stop the simulation after giving all other resources.
-            ${Ra.unlocks.unlockGlyphAlchemy.canBeApplied ? `Pressing either button to speed up
-            simulation will not update any resources within Glyph Alchemy.` : ""}`,
+          label: "模拟扩增现实",
+          info: () => `游戏正在计算你额外重复 ${formatInt(glyphsToProcess)} 次当前现实可获得的全部资源。当剩余符文超过 ${formatInt(glyphsToSample)} 个时，点击"快速符文"将自动献祭所有剩余符文以加速计算；点击"跳过符文"则忽略符文相关资源，仅发放其他资源后停止模拟。${Ra.unlocks.unlockGlyphAlchemy.canBeApplied ? `点击任一加速按钮均不会更新符文炼金内的资源。` : ""}`,
           progressName: "Realities",
           current: doneSoFar,
           max: glyphsToProcess,
           startTime: Date.now(),
           buttons: [{
-            text: "Quick Glyphs",
+            text: "快速符文",
             condition: (current, max) => max - current > glyphsToSample,
             click: () => {
               // This changes the simulating function to one that just takes a representative sample of 10000 random
@@ -519,7 +519,7 @@ export function beginProcessReality(realityProps) {
             }
           },
           {
-            text: "Skip Glyphs",
+            text: "跳过符文",
             condition: () => true,
             click: () => {
               // Shortcut to the end since we're ignoring all glyph-related resources
@@ -554,27 +554,27 @@ export function beginProcessReality(realityProps) {
             // Incrementing sacrifice totals without regard to glyph type and reassigning the final values in the same
             // ascending order as the starting order makes the code simpler to work with, so we do that
             const generatable = generatedTypes.filter(x => EffarigUnlock.reality.isUnlocked || x !== "effarig");
-            const sacArray = generatable.map(x => player.reality.glyphs.sac[x]).sort((a, b) => a - b);
+            const sacArray = generatable.map(x => new Decimal(player.reality.glyphs.sac[x])).sort(Decimal.compare);
             const typeMap = [];
-            for (const type of generatable) typeMap.push({ type, value: player.reality.glyphs.sac[type] });
-            const sortedSacTotals = Object.values(typeMap).sort((a, b) => a.value - b.value);
+            for (const type of generatable) typeMap.push({ type, value: new Decimal(player.reality.glyphs.sac[type]) });
+            const sortedSacTotals = Object.values(typeMap).sort((a, b) => Decimal.compare(a.value, b.value));
 
             // Attempt to fill up all the lowest sacrifice totals up to the next highest, stopping early if there isn't
             // enough left to use for filling. The filling process causes the array to progress something like
             // [1,3,4,7,9] => [3,3,4,7,9] => [4,4,4,7,9] => ...
             for (let toFill = 0; toFill < sacArray.length - 1; toFill++) {
               // Calculate how much we need to fully fill
-              let needed = 0;
-              for (let filling = 0; filling <= toFill; filling++) needed += sacArray[toFill + 1] - sacArray[filling];
+              let needed = DC.D0;
+              for (let filling = 0; filling <= toFill; filling++) needed = needed.add(sacArray[toFill + 1].sub(sacArray[filling]));
 
               // Fill up the lower indices, but only up to a maximum of what we have available
-              const usedToFill = Math.clampMax(needed, totalSac);
-              totalSac -= usedToFill;
-              for (let filling = 0; filling <= toFill; filling++) sacArray[filling] += usedToFill / (toFill + 1);
-              if (totalSac === 0) break;
+              const usedToFill = Decimal.clampMax(needed, totalSac);
+              totalSac = totalSac.sub(usedToFill);
+              for (let filling = 0; filling <= toFill; filling++) sacArray[filling] = sacArray[filling].add(usedToFill.div(toFill + 1));
+              if (totalSac.lte(0)) break;
             }
             // We have some left over, fill all of them equally
-            for (let fill = 0; fill < sacArray.length; fill++) sacArray[fill] += totalSac / sacArray.length;
+            for (let fill = 0; fill < sacArray.length; fill++) sacArray[fill] = sacArray[fill].add(totalSac.div(sacArray.length));
 
             // Assign the values in increasing order as specified by the original sacrifice totals
             for (let index = 0; index < sacArray.length; index++) {
@@ -584,9 +584,10 @@ export function beginProcessReality(realityProps) {
             // Give sacrifice values proportionally according to what we found in the sampling stats
             for (const stats of glyphSample.sampleStats) {
               const toGenerate = glyphSample.toGenerate * stats.count / glyphsToSample;
-              player.reality.glyphs.sac[stats.type] += sampleFromStats(stats, toGenerate);
+              player.reality.glyphs.sac[stats.type] = player.reality.glyphs.sac[stats.type].add(sampleFromStats(stats, toGenerate));
             }
           }
+          GameCache.logTotalGlyphSacrifice.invalidate();
         }
       },
       progress

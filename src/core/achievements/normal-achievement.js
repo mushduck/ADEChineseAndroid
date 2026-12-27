@@ -60,6 +60,7 @@ class AchievementState extends GameMechanicState {
 
   lock() {
     player.achievementBits[this.row - 1] &= this._inverseBitmask;
+    Achievements._power.invalidate();
   }
 
   unlock(auto) {
@@ -115,15 +116,18 @@ export const Achievements = {
    * @type {AchievementState[]}
    */
   get prePelle() {
-    return Achievements.all.filter(ach => ach.isPrePelle);
+    if (!Achievements._prePelle) Achievements._prePelle = Achievements.all.filter(ach => ach.isPrePelle);
+    return Achievements._prePelle;
   },
 
   get preEndgame() {
-    return Achievements.all.filter(ach => ach.isPreEndgame);
+    if (!Achievements._preEndgame) Achievements._preEndgame = Achievements.all.filter(ach => ach.isPreEndgame);
+    return Achievements._preEndgame;
   },
 
   get postEndgame() {
-    return Achievements.all.filter(ach => ach.isPostEndgame);
+    if (!Achievements._postEndgame) Achievements._postEndgame = Achievements.all.filter(ach => ach.isPostEndgame);
+    return Achievements._postEndgame;
   },
 
   get allRows() {
@@ -135,23 +139,35 @@ export const Achievements = {
   },
 
   get preRealityRows() {
-    const count = Achievements.preReality.map(a => a.row).max();
-    return Achievements.rows(1, count);
+    if (!Achievements._preRealityRows) {
+      const count = Achievements.preReality.map(a => a.row).max();
+      Achievements._preRealityRows = Achievements.rows(1, count);
+    }
+    return Achievements._preRealityRows;
   },
 
   get prePelleRows() {
-    const count = Achievements.prePelle.map(a => a.row).max();
-    return Achievements.rows(1, count);
+    if (!Achievements._prePelleRows) {
+      const count = Achievements.prePelle.map(a => a.row).max();
+      Achievements._prePelleRows = Achievements.rows(1, count);
+    }
+    return Achievements._prePelleRows;
   },
 
   get preEndgameRows() {
-    const count = Achievements.preEndgame.map(a => a.row).max();
-    return Achievements.rows(1, count);
+    if (!Achievements._preEndgameRows) {
+      const count = Achievements.preEndgame.map(a => a.row).max();
+      Achievements._preEndgameRows = Achievements.rows(1, count);
+    }
+    return Achievements._preEndgameRows;
   },
 
   get postEndgameRows() {
-    const count = Achievements.postEndgame.map(a => a.row).max();
-    return Achievements.rows(1, count);
+    if (!Achievements._postEndgameRows) {
+      const count = Achievements.postEndgame.map(a => a.row).max();
+      Achievements._postEndgameRows = Achievements.rows(1, count);
+    }
+    return Achievements._postEndgameRows;
   },
 
   rows: (start, count) => Array.range(start, count).map(Achievements.row),
@@ -159,8 +175,17 @@ export const Achievements = {
   row: row => Array.range(row * 10 + 1, 8).map(Achievement),
 
   get effectiveCount() {
-    const unlockedAchievements = Achievements.all.countWhere(a => a.isUnlocked);
-    return unlockedAchievements;
+    const bits = player.achievementBits;
+    const rowCount = Achievements.allRows.length;
+    let count = 0;
+    for (let r = 0; r < rowCount; r++) {
+      let b = bits[r] & 255;
+      while (b) {
+        b &= b - 1;
+        count++;
+      }
+    }
+    return count;
   },
 
   get period() {
@@ -173,7 +198,15 @@ export const Achievements = {
       player.reality.achTimer = Decimal.clampMax(player.reality.achTimer.plus(diff), this.period);
       return;
     }
-    if (Achievements.preReality.every(a => a.isUnlocked)) return;
+    const bits = player.achievementBits;
+    let allPreRealityDone = true;
+    for (let r = 0; r < 13; r++) {
+      if ((bits[r] & 255) !== 255) {
+        allPreRealityDone = false;
+        break;
+      }
+    }
+    if (allPreRealityDone) return;
 
     player.reality.achTimer = player.reality.achTimer.add(diff);
     if (player.reality.achTimer.lt(this.period)) return;
@@ -194,13 +227,36 @@ export const Achievements = {
   },
 
   _power: new Lazy(() => {
-    const unlockedRows = Achievements.allRows
-      .countWhere(row => row.every(ach => ach.isUnlocked));
-    const basePower = Math.pow(1.35, unlockedRows) * Math.pow(1.05, Achievements.effectiveCount);
+    const bits = player.achievementBits;
+    const rowCount = Achievements.allRows.length;
+    let unlockedRows = 0;
+    let unlockedCount = 0;
+    for (let r = 0; r < rowCount; r++) {
+      let b = bits[r] & 255;
+      if (b === 255) {
+        unlockedRows++;
+        unlockedCount += 8;
+      } else {
+        while (b) {
+          b &= b - 1;
+          unlockedCount++;
+        }
+      }
+    }
+    const basePower = Math.pow(1.35, unlockedRows) * Math.pow(1.05, unlockedCount);
     const exponent = getAdjustedGlyphEffect("effarigachievement") * Ra.unlocks.achievementPower.effectOrDefault(1) *
       Ra.unlocks.achievementMultPower.effectOrDefault(1) * Ra.unlocks.spaceTheoremAchPower.effectOrDefault(1);
     return Decimal.pow(basePower, exponent);
-  }),
+  }).invalidateOn(
+    GAME_EVENT.ACHIEVEMENT_UNLOCKED,
+    GAME_EVENT.GLYPHS_CHANGED,
+    GAME_EVENT.GLYPHS_EQUIPPED_CHANGED,
+    GAME_EVENT.REALITY_RESET_AFTER,
+    GAME_EVENT.ENDGAME_RESET_AFTER,
+    GAME_EVENT.DOOM_REALITY_AFTER,
+    GAME_EVENT.ARMAGEDDON_AFTER,
+    GAME_EVENT.GAME_LOAD
+  ),
 
   get power() {
     if ((Pelle.isDisabled("achievementMult") && !PelleDestructionUpgrade.achievementMultiplier.canBeApplied) || player.disablePostReality) return DC.D1;
@@ -208,7 +264,7 @@ export const Achievements = {
   },
 
   powerConv(power) {
-    return Decimal.log10(Decimal.log10(power).add(1)).div(20).add(1).toNumber();
+    return Decimal.log10(Decimal.log10(Decimal.max(power, 1)).add(1)).div(20).add(1).toNumber();
   },
 
   updateSteamStatus() {

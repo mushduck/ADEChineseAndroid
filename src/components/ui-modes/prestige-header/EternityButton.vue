@@ -5,23 +5,23 @@ export default {
     return {
       isVisible: false,
       type: EP_BUTTON_DISPLAY_TYPE.FIRST_TIME,
-      gainedEP: new Decimal(0),
-      currentEP: new Decimal(0),
-      currentEPRate: new Decimal(0),
-      peakEPRateVal: new Decimal(0),
-      peakEPRate: new Decimal(0),
-      currentTachyons: new Decimal(0),
-      gainedTachyons: new Decimal(0),
-      challengeCompletions: 0,
+      gainedEPText: "",
+      gainedEPNewText: "",
+      currentEPRateText: "",
+      peakEPRateValText: "",
+      peakEPRateText: "",
+      gainedTachyonsText: "",
+      amountColor: "",
+      amountTransition: "0s",
+      tachyonColor: "",
       gainedCompletions: 0,
       fullyCompleted: false,
       failedRestriction: undefined,
       hasMoreCompletions: false,
-      nextGoalAt: new Decimal(0),
+      nextGoalAtText: "",
       canEternity: false,
-      eternityGoal: new Decimal(0),
+      eternityGoalText: "",
       hover: false,
-      headerTextColored: true,
       creditsClosed: false,
       showEPRate: false,
       isDilation: false,
@@ -37,54 +37,32 @@ export default {
         "o-pelle-disabled-pointer": this.creditsClosed,
       };
     },
-    // Show EP/min below this threshold, color the EP number above it (1e40 is roughly when TS181 is attainable)
     rateThreshold: () => 1e40,
     amountStyle() {
-      return Theme.interpolatedAmountStyle(
-        this.gainedEP,
-        this.currentEP,
-        this.hover,
-        this.headerTextColored,
-        this.rateThreshold
-      );
+      return this.amountColor
+        ? { color: this.amountColor, "transition-duration": this.amountTransition }
+        : { "transition-duration": this.amountTransition };
     },
     tachyonAmountStyle() {
-      // Hovering over the button makes all the text on the button black; this text inherits that
-      // without us needing to specify a color.
-      if (!this.headerTextColored || this.hover) return {
-        "transition-duration": "0s"
-      };
-      // Note that Infinity and 0 can show up here. We have a special case for
-      // this.currentTachyons being 0 because dividing a Decimal by 0 returns 0.
-      let ratio;
-      if (this.currentTachyons.eq(0)) {
-        // In this case, make it always red or green.
-        // (Is it possible to gain 0 tachyons? Probably somehow it is.)
-        ratio = this.gainedTachyons.eq(0) ? 0 : Infinity;
-      } else {
-        ratio = this.gainedTachyons.div(this.currentTachyons).toNumber();
-      }
-
-      const rgb = [
-        Math.round(Math.clampMax(1 / ratio, 1) * 255),
-        Math.round(Math.clampMax(ratio, 1) * 255),
-        Math.round(Math.clampMax(ratio, 1 / ratio) * 255),
-      ];
-      return { color: `rgb(${rgb.join(",")})` };
+      return this.tachyonColor
+        ? { color: this.tachyonColor }
+        : { "transition-duration": "0s" };
     }
   },
   methods: {
     update() {
       this.isVisible = Player.canEternity ||
         EternityMilestone.autoUnlockID.isReached || InfinityDimension(8).isUnlocked;
+      this.penteractAffordable = Penteracts.canBuyPenteract;
       this.isDilation = player.dilation.active;
-      if (!this.isVisible) return;
-      this.canEternity = Player.canEternity;
-      this.eternityGoal.copyFrom(Player.eternityGoal);
-      this.headerTextColored = player.options.headerTextColored;
+      if (!this.isVisible || this.penteractAffordable) return;
+      const canEternity = Player.canEternity;
+      this.canEternity = canEternity;
+      this.creditsClosed = GameEnd.creditsEverClosed;
 
-      if (!this.canEternity) {
+      if (!canEternity) {
         this.type = EP_BUTTON_DISPLAY_TYPE.CANNOT_ETERNITY;
+        this.eternityGoalText = format(Player.eternityGoal, 2, 2);
         return;
       }
 
@@ -103,33 +81,54 @@ export default {
         return;
       }
 
-      const gainedEP = gainedEternityPoints();
-      this.currentEP.copyFrom(Currency.eternityPoints);
-      this.gainedEP.copyFrom(gainedEP);
+      const headerTextColored = player.options.headerTextColored;
       const hasNewContent = !PlayerProgress.realityUnlocked() &&
-        Currency.eternityPoints.value.add(1).log10().gte(4000) &&
+        Currency.eternityPoints.value.gte(DC.E4000) &&
         !TimeStudy.reality.isBought;
       if (this.isDilation) {
         this.type = hasNewContent
           ? EP_BUTTON_DISPLAY_TYPE.DILATION_EXPLORE_NEW_CONTENT
           : EP_BUTTON_DISPLAY_TYPE.DILATION;
-        this.currentTachyons.copyFrom(Currency.tachyonParticles);
-        this.gainedTachyons.copyFrom(getTachyonGain(true));
+        const currentTP = Currency.tachyonParticles.value;
+        const gainedTP = getTachyonGain(true);
+        this.gainedTachyonsText = format(gainedTP, 2, 1);
+        if (!headerTextColored || this.hover) {
+          this.tachyonColor = "";
+        } else {
+          const ratio = currentTP.eq(0) ? (gainedTP.eq(0) ? 0 : Infinity) : gainedTP.div(currentTP).toNumber();
+          this.tachyonColor = `rgb(${Math.round(Math.clampMax(1 / ratio, 1) * 255)},${Math.round(Math.clampMax(ratio, 1) * 255)},${Math.round(Math.clampMax(ratio, 1 / ratio) * 255)})`;
+        }
         return;
       }
 
-      this.type = hasNewContent
-        ? EP_BUTTON_DISPLAY_TYPE.NORMAL_EXPLORE_NEW_CONTENT
-        : EP_BUTTON_DISPLAY_TYPE.NORMAL;
-      this.peakEPRate.copyFrom(player.records.thisEternity.bestEPmin);
-      this.showEPRate = this.peakEPRate.lte(this.rateThreshold);
-      if (this.showEPRate) {
-        this.currentEPRate.copyFrom(gainedEP.dividedBy(
-          TimeSpan.fromMilliseconds(new Decimal(player.records.thisEternity.realTime)).totalMinutes));
-        this.peakEPRateVal.copyFrom(player.records.thisEternity.bestEPminVal);
+      const gainedEP = gainedEternityPoints();
+      const style = Theme.interpolatedAmountStyle(
+        gainedEP,
+        Currency.eternityPoints.value,
+        this.hover,
+        headerTextColored,
+        this.rateThreshold
+      );
+      this.amountColor = style.color || "";
+      this.amountTransition = style["transition-duration"] || "0s";
+
+      if (hasNewContent) {
+        this.type = EP_BUTTON_DISPLAY_TYPE.NORMAL_EXPLORE_NEW_CONTENT;
+        this.gainedEPNewText = format(gainedEP, 2, 2);
+        return;
       }
-      this.creditsClosed = GameEnd.creditsEverClosed;
-      this.penteractAffordable = Penteracts.canBuyPenteract;
+
+      this.type = EP_BUTTON_DISPLAY_TYPE.NORMAL;
+      this.gainedEPText = format(gainedEP, 2);
+      const peakEPRate = player.records.thisEternity.bestEPmin;
+      const showEPRate = peakEPRate.lte(this.rateThreshold);
+      this.showEPRate = showEPRate;
+      if (showEPRate) {
+        this.currentEPRateText = format(gainedEP.dividedBy(
+          Math.clampMin(0.0005, Time.thisEternityRealTime.totalMinutes.toNumber())), 2, 2);
+        this.peakEPRateText = format(peakEPRate, 2, 2);
+        this.peakEPRateValText = format(player.records.thisEternity.bestEPminVal, 2, 2);
+      }
     },
     updateChallengeWithRUPG() {
       const ec = EternityChallenge.current;
@@ -139,7 +138,9 @@ export default {
       this.gainedCompletions = status.gainedCompletions;
       this.failedRestriction = status.failedRestriction;
       this.hasMoreCompletions = status.hasMoreCompletions;
-      this.nextGoalAt.copyFrom(status.nextGoalAt);
+      if (status.hasMoreCompletions && !status.failedRestriction) {
+        this.nextGoalAtText = format(status.nextGoalAt);
+      }
     },
     switchToHypercubes() {
       Tab.endgame.hypercubes.show(true);
@@ -170,7 +171,7 @@ const EP_BUTTON_DISPLAY_TYPE = {
   >
     <!-- Cannot Eternity -->
     <template v-if="type === -1">
-      达到 {{ format(eternityGoal, 2, 2) }}
+      达到 {{ eternityGoalText }}
       <br>
       无限点数
     </template>
@@ -184,13 +185,12 @@ const EP_BUTTON_DISPLAY_TYPE = {
     <template v-else-if="type === 1">
       <div class="c-prestige-gain-line">
         获得
-        <span :style="amountStyle">{{ format(gainedEP, 2) }}</span>
-        <span v-if="showEPRate"> 永恒点数</span>
-        <span v-else> 永恒{{ pluralize("点数", gainedEP) }}</span>
+        <span :style="amountStyle">{{ gainedEPText }}</span>
+        <span> 永恒点数</span>
       </div>
       <template v-if="showEPRate">
-        <div class="c-prestige-rate-line">当前 {{ format(currentEPRate, 2, 2) }}/分</div>
-        <div class="c-prestige-rate-line">峰值 {{ format(peakEPRate, 2, 2) }}/分 ({{ format(peakEPRateVal, 2, 2) }})</div>
+        <div class="c-prestige-rate-line">当前 {{ currentEPRateText }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ peakEPRateText }}/分 ({{ peakEPRateValText }})</div>
       </template>
     </template>
 
@@ -201,17 +201,17 @@ const EP_BUTTON_DISPLAY_TYPE = {
 
     <!-- Dilation -->
     <template v-else-if="type === 3">
-      获得 <span :style="tachyonAmountStyle">{{ format(gainedTachyons, 2, 1) }}</span>
-      {{ pluralize("超光速粒子", gainedTachyons) }}
+      获得 <span :style="tachyonAmountStyle">{{ gainedTachyonsText }}</span>
+      超光速粒子
     </template>
 
     <!-- New content available -->
     <template v-else-if="type === 4 || type === 5">
       <div v-if="type === 4" class="c-prestige-gain-line">
-        获得 <span :style="amountStyle">{{ format(gainedEP, 2, 2) }}</span> 永恒点数
+        获得 <span :style="amountStyle">{{ gainedEPNewText }}</span> 永恒点数
       </div>
       <div v-else class="c-prestige-gain-line">
-        获得 <span :style="tachyonAmountStyle">{{ format(gainedTachyons, 2, 1) }}</span> 超光速粒子
+        获得 <span :style="tachyonAmountStyle">{{ gainedTachyonsText }}</span> 超光速粒子
       </div>
       <div>在点击前，你该到处看看新内容！</div>
     </template>
@@ -232,7 +232,7 @@ const EP_BUTTON_DISPLAY_TYPE = {
         </template>
         <template v-else-if="hasMoreCompletions">
           <br>
-          下一个目标：{{ format(nextGoalAt) }} 无限点数
+          下一个目标：{{ nextGoalAtText }} 无限点数
         </template>
       </template>
     </template>

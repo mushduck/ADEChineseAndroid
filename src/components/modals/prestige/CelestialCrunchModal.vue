@@ -11,13 +11,13 @@ export default {
       gainedCelestialInfinities: new Decimal(),
       gainedCelestialInfinityPoints: new Decimal(),
       startingBoosts: new Decimal(0),
-      startingCM: 0,
+      startingCM: new Decimal(0),
       willStartWithGalaxy: false
     };
   },
   computed: {
     isFirstCelInfinity() {
-      return !player.endgame.celDimExpansion.celestialInfinities;
+      return player.endgame.celDimExpansion.celestialInfinities.eq(0);
     },
     message() {
       const info = this.isFirstCelInfinity ? this.firstCelInfinityInfo : ``;
@@ -42,10 +42,10 @@ export default {
   },
   methods: {
     update() {
-      this.gainedCelestialInfinities = gainedCelestialInfinities().round();
-      this.gainedCelestialInfinityPoints = gainedCelestialInfinityPoints().round();
+      this.gainedCelestialInfinities.copyFrom(gainedCelestialInfinities().round());
+      this.gainedCelestialInfinityPoints.copyFrom(gainedCelestialInfinityPoints().round());
       this.startingBoosts.copyFrom(CelestialDimBoost.startingDimensionBoosts);
-      this.startingCM = Currency.celestialMatter.startingValue;
+      this.startingCM.copyFrom(Currency.celestialMatter.startingValue);
       this.willStartWithGalaxy = false;
     },
     handleYesClick() {

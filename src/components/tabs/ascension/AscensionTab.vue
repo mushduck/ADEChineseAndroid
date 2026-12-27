@@ -3,6 +3,8 @@ import AscensionRow from "./AscensionRow";
 
 import PrimaryButton from "@/components/PrimaryButton";
 
+const MAXIMUM_ENERGY = [null, 9, 6, 32, 62];
+
 export default {
   name: "AscensionTab",
   components: {
@@ -23,7 +25,7 @@ export default {
       eternalEnergy: 0,
       complexEnergy: 0,
       temporalEnergy: 0,
-      maximumEnergy: [],
+      maximumEnergy: MAXIMUM_ENERGY,
       highestUnlockedLevel: 1,
       currentLevel: 1,
       pending: 0,
@@ -33,6 +35,9 @@ export default {
   computed: {
     ascensions() {
       return Ascensions.all;
+    },
+    ascensionGetters() {
+      return this.ascensions.map(a => () => a);
     },
     rows() {
       return Math.ceil(this.ascensions.length);
@@ -47,7 +52,8 @@ export default {
         : `你将在 ${TimeSpan.fromMilliseconds(this.timeToNextAscension)} 后达到下一次扬升`;
     },
     nextHintDisplay() {
-      return `下一次扬升将解锁${this.nextAscension?.config.name}。`;
+      if (!this.nextAscension) return "";
+      return `下一次扬升将解锁${this.nextAscension.config.name}。`;
     },
     runButtonOuterClass() {
       return {
@@ -94,7 +100,9 @@ export default {
       this.divineEnergyPerSecond.copyFrom(DivineDimensions.energyPerSecond);
       this.ascension = player.endgame.ascension;
       this.nextAscension = Ascension.nextAscension;
-      this.timeToNextAscension.copyFrom(Ascension.nextAscension?.timeRemaining ?? new Decimal(Infinity));
+      if (this.nextAscension) {
+        this.timeToNextAscension.copyFrom(this.nextAscension.timeRemaining);
+      }
       this.hasOvercharge = Ascensions.ocA.isUnlocked;
       this.isRunning = player.endgame.overcharge.isRunning;
       this.isDoomed = Pelle.isDoomed;
@@ -103,12 +111,18 @@ export default {
       this.eternalEnergy = energy.eter;
       this.complexEnergy = energy.chall;
       this.temporalEnergy = energy.ts;
-      this.maximumEnergy = [null, 9, 6, 32, 62];
       this.highestUnlockedLevel = player.endgame.ascension - 5;
       this.currentLevel = player.endgame.overcharge.level;
-      this.pending = Decimal.clamp(Currency.eternityPoints.value.log10().div(4000).log(1.1).add(1).sub(
-        this.currEnergy).floor(), 0, this.maximumEnergy[this.currentLevel] - this.currEnergy).toNumber();
-      this.nextAt.copyFrom(Decimal.pow10(Decimal.pow(1.1, this.currEnergy + this.pending).times(4000)));
+      const epLog = Currency.eternityPoints.value.max(1).log10();
+      const maxE = MAXIMUM_ENERGY[this.currentLevel] ?? 0;
+      this.pending = epLog.gte(4000)
+        ? Decimal.clamp(epLog.div(4000).log(1.1).add(1).sub(this.currEnergy).floor(), 0, Math.max(0, maxE - this.currEnergy)).toNumber()
+        : 0;
+      const nextAtExp = this.currEnergy + this.pending;
+      if (this._lastNextAtExp !== nextAtExp) {
+        this._lastNextAtExp = nextAtExp;
+        this.nextAt.copyFrom(Decimal.pow10(Decimal.pow(1.1, nextAtExp).times(4000)));
+      }
     },
     getAscension(row, column) {
       return () => this.ascensions[(row - 1) + column - 1];
@@ -161,7 +175,7 @@ export default {
         <AscensionRow
           v-for="column in 1"
           :key="row + column"
-          :get-ascension="getAscension(row, column)"
+          :get-ascension="ascensionGetters[row - 1]"
           class="l-endgame-milestone-grid__cell"
         />
       </div>
@@ -229,30 +243,7 @@ export default {
 .c-ascension-description-text {
   font-size: 1.5rem;
   font-weight: bold;
-  background: linear-gradient(90deg,
-    var(--color-pelle--secondary), var(--color-pelle--base),
-    var(--color-pelle--secondary), var(--color-pelle--base),
-    var(--color-pelle--secondary), var(--color-pelle--base),
-    var(--color-pelle--secondary), var(--color-pelle--base),
-    var(--color-pelle--secondary), var(--color-pelle--base)
-  );
-  background-size: 300% 100%;
-  background-clip: text;
-  animation: a-ascension-description-cycle 5s linear infinite;
-
-  -webkit-text-fill-color: transparent;
-}
-
-@keyframes a-ascension-description-cycle {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 50% 50%;
-  }
-  100% {
-    background-position: 100% 50%;
-  }
+  color: var(--color-pelle--base);
 }
 
 .c-ascension-basic-text {
@@ -266,5 +257,17 @@ export default {
   flex-direction: row;
   align-items: center;
   justify-content: center;
+}
+
+.l-ascension-tab {
+  contain: layout style paint;
+}
+
+.c-overcharge-run-button--not-running,
+.c-overcharge-run-button--running,
+.c-overcharge-run-button--running-top,
+.c-overcharge-run-button__inner--running {
+  animation: none !important;
+  filter: none !important;
 }
 </style>

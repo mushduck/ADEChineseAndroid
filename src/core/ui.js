@@ -9,7 +9,7 @@ import { state } from "./ui.init";
 import GameUIComponent from "@/components/GameUIComponent";
 
 const DEFAULT_UPDATE_PERIODS = {
-  ModernTabButton: 4, ModernSidebar: 4,
+  ModernTabButton: 4, ModernSidebar: 4, NewsTicker: 4,
   MobileToolbar: 6, MobileNavDrawer: 6, MobileBottomNav: 6, MobileUpgradeNotification: 6,
   TimeStudyButton: 4, TimeStudySaveLoadButton: 6, DilationTimeStudy: 4,
   EndgameMasteryButton: 4, EffectDisplay: 4, DescriptionDisplay: 4,
@@ -192,7 +192,9 @@ export const GameUI = {
     window.navigator.maxTouchPoints > 0 || window.navigator.msMaxTouchPoints > 0 ||
     (window.DocumentTouch && document instanceof DocumentTouch)),
   dispatch(event, args) {
+    if (this.suppressUpdates && event !== GAME_EVENT.GAME_LOAD) return;
     if (event !== GAME_EVENT.UPDATE) {
+      if (!EventHub.ui.hasHandlers(event)) return;
       const index = this.events.findIndex(e => e[0] === event);
       if (index !== -1) {
         this.events.splice(index, 1);
@@ -200,8 +202,10 @@ export const GameUI = {
       this.events.push([event, args]);
     }
     if (this.suppressUpdates) return;
-    if (this.events.length === 0 && typeof requestAnimationFrame === "function" &&
-        document.visibilityState !== "hidden") {
+    const useRaf = event !== GAME_EVENT.GAME_LOAD &&
+      typeof requestAnimationFrame === "function" &&
+      document.visibilityState !== "hidden";
+    if (useRaf) {
       if (this.flushPromise || this._flushRafId !== undefined) return;
       this._flushRafId = requestAnimationFrame(() => {
         this._flushRafId = undefined;
@@ -221,14 +225,16 @@ export const GameUI = {
     this.flushPromise = undefined;
     this._flushRafId = undefined;
     if (this.suppressUpdates) return;
+    const queuedEvents = this.events;
+    this.events = [];
     if (DEV) {
       if (PerformanceStats.isOn && PerformanceStats.currentBlocks.length > 0) {
         Vue.nextTick(() => PerformanceStats.start("Vue Render"));
         PerformanceStats.start("Vue Update");
       }
     }
-    for (const event of this.events) {
-      EventHub.ui.dispatch(event[0], event[1]);
+    for (let i = 0; i < queuedEvents.length; i++) {
+      EventHub.ui.dispatch(queuedEvents[i][0], queuedEvents[i][1]);
     }
     this._uiTick++;
     EventHub.ui.dispatch(GAME_EVENT.UPDATE);
@@ -243,7 +249,6 @@ export const GameUI = {
         });
       }
     }
-    this.events = [];
   },
   suppressUpdates: false,
   update() {
@@ -257,11 +262,11 @@ export const UIID = (function() {
   return { next: () => id++ };
 }());
 
+Vue.use(VTooltip);
 VTooltip.options.defaultClass = "general-tooltip";
 VTooltip.options.popover.defaultBaseClass = "general-tooltip";
 VTooltip.options.defaultTemplate =
   '<div role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>';
-Vue.use(VTooltip);
 
 (function() {
   const methodStrategy = Vue.config.optionMergeStrategies.methods;

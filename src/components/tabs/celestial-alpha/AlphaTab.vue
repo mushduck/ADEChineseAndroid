@@ -11,7 +11,8 @@ export default {
       stage: 0,
       quote: "",
       isRunning: false,
-      isDestroyed: false
+      isDestroyed: false,
+      isDoomed: false
     };
   },
   computed: {
@@ -19,12 +20,15 @@ export default {
       return Alpha.symbol;
     },
     layers() {
+      void this.stage;
       return AlphaDescriptions.layerRow;
     },
     nerfs() {
+      void this.stage;
       return AlphaDescriptions.nerfRow;
     },
     buffs() {
+      void this.stage;
       return AlphaDescriptions.buffRow;
     },
     runButtonOuterClass() {
@@ -45,7 +49,6 @@ export default {
       return `${GameDatabase.celestials.descriptions[7].effects()}\n
       ${GameDatabase.celestials.descriptions[7].description()}`;
     },
-    isDoomed: () => Pelle.isDoomed,
   },
   watch: {
     isRunning() {
@@ -54,13 +57,14 @@ export default {
   },
   methods: {
     update() {
+      this.isDoomed = Pelle.isDoomed;
       this.stage = Alpha.currentStage;
       this.quote = Alpha.quote;
       this.isRunning = Alpha.isRunning;
       this.isDestroyed = Alpha.isDestroyedForDisplay;
     },
     startRun() {
-      if (this.isDoomed || this.isRunning) return;
+      if (this.isDoomed || this.isRunning || this.isDestroyed) return;
       Modal.celestials.show({ name: "阿尔法", number: 7 });
     }
   }

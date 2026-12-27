@@ -26,7 +26,7 @@ export default {
       starBoost: new Decimal(),
       nextGeneration: new Decimal(),
       allGenerationsUnlocked: false,
-      starGen: []
+      starGen: Array.range(0, 9).map(() => new Decimal(0))
     };
   },
   computed: {
@@ -66,7 +66,8 @@ export default {
       return `下一种星辰需要达到 ${format(this.nextStarReq, 2, 2)} 重构机器`;
     },
     etherealPowerTimeEstimate() {
-      return TimeSpan.fromSeconds(Decimal.sub(this.nextSectorAt, this.etherealPower)
+      if (this.etherealPowerPerSecond.lte(0)) return "∞";
+      return TimeSpan.fromSeconds(Decimal.max(Decimal.sub(this.nextSectorAt, this.etherealPower), 0)
         .div(this.etherealPowerPerSecond)).toTimeEstimate();
     },
     starPowerReqText() {
@@ -81,10 +82,10 @@ export default {
       return `达到 ${format(this.nextGeneration, 2, 2)} 星流之力以解锁下一个效果`;
     },
     starTexts() {
-      let arr = [];
-      let starName = ["绯红", "橘焰", "缃黄", "苍绿", "蔚蓝", "绛紫", "皎白", "漆黑", "湮灰"];
+      const arr = [];
+      const starName = ["绯红", "橘焰", "缃黄", "苍绿", "蔚蓝", "绛紫", "皎白", "漆黑", "湮灰"];
       for (let t = 0; t < 9; t++) {
-        if (Ethereal.starGeneration(t).neq(0)) {
+        if (this.starGen[t].neq(0)) {
           arr.push(`星流之力现每秒生成凝聚时所能得到的${starName[t]}之星的 ${formatDecimalPercents(this.starGen[t], 2)}。`);
         }
       }
@@ -106,14 +107,15 @@ export default {
       this.allStarsUnlocked = !this.nextStarReq;
       this.isStarPowerUnlocked = Ethereal.isStarPowerUnlocked;
       this.canUnlockStarPower = this.stellarProd.gte(DC.NUMMAX);
-      this.starPower.copyFrom(Ethereal.starPower);
-      this.starPowerPerSecond.copyFrom(getStarPowerGainPerSecond());
-      this.starBoost.copyFrom(Ethereal.allStarBoost);
-      this.nextGeneration.copyFrom(!Ethereal.nextGeneration ? new Decimal(Infinity) : Ethereal.nextGeneration);
-      this.allGenerationsUnlocked = this.nextGeneration.eq(Infinity);
-      this.starGen = [];
-      for (let t = 0; t < 9; t++) {
-        this.starGen.push(Ethereal.starGeneration(t));
+      if (this.isStarPowerUnlocked) {
+        this.starPower.copyFrom(Ethereal.starPower);
+        this.starPowerPerSecond.copyFrom(getStarPowerGainPerSecond());
+        this.starBoost.copyFrom(Ethereal.allStarBoost);
+        this.nextGeneration.copyFrom(!Ethereal.nextGeneration ? Decimal.dInf : Ethereal.nextGeneration);
+        this.allGenerationsUnlocked = this.nextGeneration.eq(Decimal.dInf);
+        for (let t = 0; t < 9; t++) {
+          this.starGen[t].copyFrom(Ethereal.starGeneration(t));
+        }
       }
     },
     extendEthereal() {

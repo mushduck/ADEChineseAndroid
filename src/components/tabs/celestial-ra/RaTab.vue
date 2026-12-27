@@ -36,7 +36,7 @@ export default {
       },
       {
         pet: Ra.pets.effarig,
-        scalingUpgradeVisible: () => AlchemyResources.all.filter(r => r.isUnlocked).length > 0,
+        scalingUpgradeVisible: () => AlchemyResources.all.some(r => r.isUnlocked),
         scalingUpgradeText: () => {
           const resources = AlchemyResources.all.filter(r => r.isUnlocked).length;
           return `你已解锁 ${quantifyInt("个炼金资源。", resources)}`;
@@ -203,3 +203,17 @@ export default {
     </div>
   </div>
 </template>
+
+<style scoped>
+.l-ra-celestial-tab {
+  contain: layout style paint;
+}
+
+.c-ra-run-button__icon--running {
+  box-shadow: none !important;
+}
+
+.c-ra-run-button__icon--running .c-ra-run-button__icon__sigil {
+  animation: none !important;
+}
+</style>

@@ -63,47 +63,95 @@ export function toggleAllTimeDims() {
   }
 }
 
+const _tdCalcConstCache = Array.range(0, 10).map(() => [null, null]);
+
+function getTDCalcConstants(tier, paradox) {
+  const idx = paradox ? 1 : 0;
+  let cached = _tdCalcConstCache[tier][idx];
+  if (cached !== null) return cached;
+  const dim = TimeDimension(tier);
+  let logBase = dim._baseCost.max(1).log10();
+  const logMult = Decimal.log10(dim._costMultiplier);
+  if (paradox) logBase = logBase.sub(2250);
+  const logMultE6000 = Decimal.log10(Decimal.max(dim._costMultiplier * (tier <= 4 ? 2.2 : 1), 1));
+  const preIncE6000 = Decimal.floor(Decimal.log10(DC.E6000).sub(logBase).div(logMultE6000)).add(1);
+  // Compute nextCost(preIncE6000).log10() directly for this exact paradox flag
+  let nextCostE6000;
+  if (tier > 4 && preIncE6000.lt(dim.e6000ScalingAmount)) {
+    nextCostE6000 = Decimal.pow(dim.costMultiplier, preIncE6000).times(dim.baseCost);
+    if (paradox) nextCostE6000 = nextCostE6000.div("1e2250").pow(0.5);
+  } else {
+    const costMultIncreases = [1, 1.5, 2.2];
+    for (let i = 0; i < dim._costIncreaseThresholds.length; i++) {
+      const c = Decimal.pow(dim.costMultiplier * costMultIncreases[i], preIncE6000).times(dim.baseCost);
+      if (c.lt(dim._costIncreaseThresholds[i])) {
+        nextCostE6000 = c;
+        break;
+      }
+    }
+    if (!nextCostE6000) {
+      let base = dim.costMultiplier;
+      if (tier <= 4) base *= 2.2;
+      const exponent = preIncE6000.sub(dim.e6000ScalingAmount).mul(TimeDimensions.scalingPast1e6000).add(dim.e6000ScalingAmount);
+      nextCostE6000 = Decimal.pow(base, exponent).times(dim.baseCost);
+      if (paradox) nextCostE6000 = nextCostE6000.div("1e2250").pow(0.5);
+    }
+  }
+  const logNextCostE6000 = nextCostE6000.log10();
+  const logMult15 = Decimal.log10(Decimal.max(dim._costMultiplier * 1.5, 1));
+  const logMult22 = Decimal.log10(Decimal.max(dim._costMultiplier * 2.2, 1));
+  const preIncNumMax = Decimal.floor(Decimal.log10(DC.NUMMAX).sub(logBase).div(logMult)).add(1);
+  const preIncE1300 = Decimal.floor(Decimal.log10(DC.E1300).sub(logBase).div(logMult15)).add(1);
+  cached = {
+    logBase,
+    logMult,
+    logMultE6000,
+    logMultE6000TimesScale: logMultE6000.times(TimeDimensions.scalingPast1e6000),
+    preIncE6000,
+    logNextCostE6000,
+    logMult15,
+    logMult22,
+    preIncNumMax,
+    preIncNumMaxBase: preIncNumMax.times(logMult15).add(logBase),
+    preIncE1300,
+    preIncE1300Base: preIncE1300.times(logMult22).add(logBase)
+  };
+  _tdCalcConstCache[tier][idx] = cached;
+  return cached;
+}
+
 export function calcHighestPurchaseableTD(tier, currency) {
   let logC = currency.max(1).log10();
-  let logBase = TimeDimension(tier)._baseCost.max(1).log10();
-  let logMult = Decimal.log10(TimeDimension(tier)._costMultiplier);
+  const paradox = PelleRifts.paradox.milestones[0].canBeApplied && tier > 4;
+  const c = getTDCalcConstants(tier, paradox);
 
-  if (PelleRifts.paradox.milestones[0].canBeApplied && tier > 4) {
+  if (paradox) {
     logC = logC.mul(2);
-    logBase = logBase.sub(2250);
   }
 
   if (tier > 4 && currency.lt(DC.E6000)) {
-    return Decimal.floor(Decimal.max(0, (logC.sub(logBase)).div(logMult).add(1)));
+    return Decimal.floor(Decimal.max(0, (logC.sub(c.logBase)).div(c.logMult).add(1)));
   }
 
   if (currency.gte(DC.E6000)) {
-    logMult = Decimal.log10(Decimal.max(TimeDimension(tier)._costMultiplier * (tier <= 4 ? 2.2 : 1), 1));
-    const preInc = Decimal.floor(Decimal.log10(DC.E6000).sub(logBase).div(logMult)).add(1);
-    const postInc = Decimal.floor(Decimal.clampMin(((logC.sub(TimeDimension(tier).nextCost(preInc).log10())).div(logMult)).div(
-      TimeDimensions.scalingPast1e6000), -1)).add(1);
-    return Decimal.floor(postInc.add(preInc));
+    const postInc = Decimal.floor(Decimal.clampMin((logC.sub(c.logNextCostE6000)).div(c.logMultE6000TimesScale), -1)).add(1);
+    return Decimal.floor(postInc.add(c.preIncE6000));
   }
 
   if (currency.lt(DC.NUMMAX)) {
-    return Decimal.floor(Decimal.max(0, (logC.sub(logBase)).div(logMult).add(1)));
+    return Decimal.floor(Decimal.max(0, (logC.sub(c.logBase)).div(c.logMult).add(1)));
   }
 
   if (currency.lt(DC.E1300)) {
-    const preInc = Decimal.floor((Decimal.log10(DC.NUMMAX).sub(logBase)).div(logMult)).add(1);
-    logMult = Decimal.log10(Decimal.max(TimeDimension(tier)._costMultiplier * 1.5, 1));
-    const decCur = logC.sub(preInc.times(logMult).add(logBase));
-    const postInc = Decimal.floor(Decimal.clampMin(decCur.div(logMult), -1)).add(1);
-    return preInc.add(postInc);
+    const decCur = logC.sub(c.preIncNumMaxBase);
+    const postInc = Decimal.floor(Decimal.clampMin(decCur.div(c.logMult15), -1)).add(1);
+    return c.preIncNumMax.add(postInc);
   }
 
   if (currency.lt(DC.E6000)) {
-    logMult = Decimal.log10(Decimal.max(TimeDimension(tier)._costMultiplier * 1.5, 1));
-    const preInc = Decimal.floor((Decimal.log10(DC.E1300).sub(logBase)).div(logMult)).add(1);
-    logMult = Decimal.log10(Decimal.max(TimeDimension(tier)._costMultiplier * 2.2, 1));
-    const decCur = logC.sub(preInc.times(logMult).add(logBase));
-    const postInc = Decimal.floor(Decimal.clampMin(decCur.div(logMult), -1)).add(1);
-    return preInc.add(postInc);
+    const decCur = logC.sub(c.preIncE1300Base);
+    const postInc = Decimal.floor(Decimal.clampMin(decCur.div(c.logMult22), -1)).add(1);
+    return c.preIncE1300.add(postInc);
   }
   throw new Error("calcHighestPurchasableTD reached too far in code");
 }
@@ -290,58 +338,48 @@ class TimeDimensionState extends DimensionState {
 
   getMultiplierUncached() {
     const tier = this._tier;
+    const overflow = TimeDimensions._overflowCache.value;
 
-    if (EternityChallenge(11).isRunning) return DC.D1;
-    let mult = GameCache.timeDimensionCommonMultiplier.value
-      .timesEffectsOf(
-        tier === 1 ? TimeStudy(11) : null,
-        (tier === 3 && !Ascensions.sacA.isUnlocked) ? TimeStudy(73) : null,
-        tier === 4 ? TimeStudy(227) : null
-      );
+    if (overflow.ec11Running) return DC.D1;
+    let mult = GameCache.timeDimensionCommonMultiplier.value;
+    if (tier === 1) mult = mult.timesEffectOf(TimeStudy(11));
+    else if (tier === 3 && !overflow.sacA) mult = mult.timesEffectOf(TimeStudy(73));
+    else if (tier === 4) mult = mult.timesEffectOf(TimeStudy(227));
 
-    let bought;
-    const dim = TimeDimension(tier);
-    if (Laitela.continuumActive && Alpha.currentStage >= 17 && !player.disablePostReality) {
-      bought = TimeDimension(tier).continuumValue;
-    } else {
-      bought = new Decimal(dim.bought);
+    let bought = overflow.continuumOn ? this.continuumValue : this.bought;
+
+    if (tier === 8 && overflow.capTier8Bought) {
+      bought = Decimal.clampMax(bought, 1e8).times(overflow.matterFactor);
     }
-
-    bought = (tier === 8 && (player.disablePostReality || Alpha.currentStage < 12)) ? Decimal.clampMax(bought, 1e8).times(Laitela.matterExtraPurchaseFactor) : bought;
-    mult = mult.times(Decimal.pow(dim.powerMultiplier, bought));
+    mult = mult.times(Decimal.pow(this.powerMultiplier, bought));
 
     mult = Effects.applyPow(mult, TimeDimensions._commonPreDilationPowCache.value);
 
-    if (player.dilation.active || (PelleStrikes.dilation.hasStrike && !PelleStrikes.dilation.isDestroyed())) {
+    if (overflow.isDilated) {
       mult = dilatedValueOf(mult);
     }
 
-    if (Effarig.isRunning) {
+    if (overflow.effarigRunning) {
       mult = Effarig.multiplier(mult);
-    } else if (V.isRunning) {
+    } else if (overflow.vRunning) {
       mult = mult.pow(0.5);
     }
 
     let postPow = TimeDimensions._commonPostDilationPowCache.value;
-    if (tier === 3 && Ascensions.sacA.isUnlocked && TimeStudy(73).canBeApplied) {
-      postPow = Effects.mulFactor(postPow, TimeStudy(73).effectValue);
+    if (tier === 3 && overflow.ts73Pow !== 1) {
+      postPow = Effects.mulFactor(postPow, overflow.ts73Pow);
     }
-    if (tier === 8 && !player.disablePostReality) {
-      postPow = Effects.mulFactor(postPow, AlphaUnlocks.timeDimension8.effects.buff.effectOrDefault(1));
+    if (tier === 8 && overflow.alphaTD8Buff !== 1) {
+      postPow = Effects.mulFactor(postPow, overflow.alphaTD8Buff);
     }
     mult = Effects.applyPow(mult, postPow);
 
-    mult = dilateMultiplier(mult, EtherealStars.purple.reward);
+    mult = dilateMultiplier(mult, overflow.combinedDilate);
 
-    if (player.endgame.overcharge.isRunning) {
-      mult = dilateMultiplier(mult, Ascension.overchargePenalty);
-    }
-
-    if (player.compression.active) {
+    if (overflow.compressionActive) {
       mult = compressedMultiplier(mult);
     }
 
-    const overflow = TimeDimensions._overflowCache.value;
     if (mult.gte(overflow.overflow)) {
       mult = Decimal.pow(10, Decimal.pow(mult.log10().div(overflow.logOverflow), overflow.invMag).times(overflow.logOverflow));
     }
@@ -392,7 +430,7 @@ class TimeDimensionState extends DimensionState {
   get rateOfChange() {
     const now = performance.now();
     const elapsedMs = this._prevRateTime === undefined
-      ? Time.unscaledDeltaTime._ms
+      ? Decimal.max(1, Time.unscaledDeltaTime._ms)
       : Math.max(1, now - this._prevRateTime);
     this._prevRateTime = now;
     const currentAmount = this.amount;
@@ -428,7 +466,7 @@ class TimeDimensionState extends DimensionState {
   }
 
   get continuumValue() {
-    if (!this.isUnlocked || Currency.eternityPoints.lt(this.baseCost)) return DC.D0;
+    if (!this.isAvailableForPurchase) return DC.D0;
     // Nameless limits dim purchases to 1 only
     // Continuum should be no different
     if (Enslaved.isRunning) return DC.D1;
@@ -484,9 +522,9 @@ class TimeDimensionState extends DimensionState {
   }
 
   get powerMultiplier() {
-    return this.basePowerMultiplier
-      .timesEffectsOf(this._tier === 8 ? GlyphSacrifice.time : null)
-      .powEffectsOf(ImaginaryUpgrade(14), SingularityMilestone.perPurchaseDimMult);
+    return this._tier === 8
+      ? TimeDimensions._tier8PowerMultCache.value
+      : TimeDimensions._basePowerMultCache.value;
   }
 
   get e6000ScalingAmount() {
@@ -545,9 +583,9 @@ export const TimeDimensions = {
   },
 
   tick(diff) {
-    const subDiff = new Decimal(diff).div(10);
+    const subDiffSec = diff instanceof Decimal ? diff.div(10000) : diff / 10000;
     for (let tier = 8; tier > 1; tier--) {
-      TimeDimension(tier).produceDimensions(TimeDimension(tier - 1), subDiff);
+      TimeDimension(tier).produceDimensionsSec(TimeDimension(tier - 1), subDiffSec);
     }
 
     if (EternityChallenge(7).isRunning) {
@@ -572,7 +610,23 @@ export const TimeDimensions = {
     this._commonPreDilationPowCache.invalidate();
     this._commonPostDilationPowCache.invalidate();
     this._overflowCache.invalidate();
+    this._basePowerMultCache.invalidate();
+    this._tier8PowerMultCache.invalidate();
   },
+
+  _basePowerMultCache: new Lazy(() => {
+    let base = DC.D4;
+    if (Alpha.isRunning) base = new Decimal(AlphaUnlocks.eternity.effects.nerf.effectOrDefault(4));
+    else if (!player.disablePostReality) base = new Decimal(AlphaUnlocks.timeDimension4.effects.buff.effectOrDefault(4));
+    return base.powEffectsOf(ImaginaryUpgrade(14), SingularityMilestone.perPurchaseDimMult);
+  }),
+
+  _tier8PowerMultCache: new Lazy(() => {
+    let base = DC.D4;
+    if (Alpha.isRunning) base = new Decimal(AlphaUnlocks.eternity.effects.nerf.effectOrDefault(4));
+    else if (!player.disablePostReality) base = new Decimal(AlphaUnlocks.timeDimension4.effects.buff.effectOrDefault(4));
+    return base.timesEffectOf(GlyphSacrifice.time).powEffectsOf(ImaginaryUpgrade(14), SingularityMilestone.perPurchaseDimMult);
+  }),
 
   _multiplierCaches: Array.range(0, 10)
     .map(tier => new Lazy(() => TimeDimension(tier).getMultiplierUncached())),
@@ -590,7 +644,7 @@ export const TimeDimensions = {
       )
     );
     if (ExpansionPack.pellePack.isBought && !player.disablePostReality) {
-      exp = Effects.mulFactor(exp, Decimal.pow(Decimal.log10(player.records.bestEndgame.galaxies).div(100), 1.5).add(1));
+      exp = Effects.mulFactor(exp, Decimal.pow(Decimal.log10(player.records.bestEndgame.galaxies.max(1)).div(100), 1.5).add(1));
     }
     return exp;
   }),
@@ -618,7 +672,27 @@ export const TimeDimensions = {
   _overflowCache: new Lazy(() => {
     const overflow = TimeDimensions.OVERFLOW;
     const overflow2 = TimeDimensions.OVERFLOW_SQUARED;
+    const sacA = Ascensions.sacA.isUnlocked;
+    const disablePR = Boolean(player.disablePostReality);
+    const alphaStage = Alpha.currentStage;
+    const capTier8Bought = disablePR || alphaStage < 12;
+    let combinedDilate = EtherealStars.purple.reward;
+    if (player.endgame.overcharge.isRunning) {
+      combinedDilate = Effects.mulFactor(combinedDilate, Ascension.overchargePenalty);
+    }
     return {
+      ec11Running: EternityChallenge(11).isRunning,
+      sacA,
+      continuumOn: Laitela.continuumActive && alphaStage >= 17 && !disablePR,
+      capTier8Bought,
+      matterFactor: capTier8Bought ? Laitela.matterExtraPurchaseFactor : 1,
+      isDilated: player.dilation.active || (PelleStrikes.dilation.hasStrike && !PelleStrikes.dilation.isDestroyed()),
+      effarigRunning: Effarig.isRunning,
+      vRunning: V.isRunning,
+      ts73Pow: (sacA && TimeStudy(73).canBeApplied) ? TimeStudy(73).effectValue : 1,
+      alphaTD8Buff: !disablePR ? AlphaUnlocks.timeDimension8.effects.buff.effectOrDefault(1) : 1,
+      combinedDilate,
+      compressionActive: player.compression.active,
       overflow,
       logOverflow: Decimal.log10(overflow),
       invMag: 1 / TimeDimensions.compressionMagnitude,

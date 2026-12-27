@@ -51,6 +51,7 @@ class AlchemyResourceState extends GameMechanicState {
   }
 
   get fillFraction() {
+    if (this.cap <= 0) return 0;
     return Math.clamp(this.amount / this.cap, 0, 1);
   }
 
@@ -161,6 +162,7 @@ class AlchemyReaction {
 
   // Check each reagent for if a full reaction would drop it below the product amount.  If so, reduce reaction yield
   get actualYield() {
+    if (this.reactionYield <= 0) return 0;
     // Assume a full reaction to see what the maximum possible product is
     const maxFromReaction = this.baseProduction * this.reactionYield * this.reactionEfficiency;
     const prodBefore = this._product.amount;
@@ -171,7 +173,10 @@ class AlchemyReaction {
       const reagentAfter = reagent.resource.amount - this.reactionYield * reagent.cost;
       const diffBefore = reagentBefore - prodBefore;
       const diffAfter = reagentAfter - prodAfter;
-      cappedYield = Math.min(cappedYield, this.reactionYield * diffBefore / (diffBefore - diffAfter));
+      const denom = diffBefore - diffAfter;
+      if (denom !== 0) {
+        cappedYield = Math.min(cappedYield, this.reactionYield * diffBefore / denom);
+      }
     }
     return Math.clampMin(cappedYield, 0);
   }

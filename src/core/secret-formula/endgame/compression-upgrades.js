@@ -65,7 +65,7 @@ export const compressionUpgrades = {
     cost: 1e9,
     description: () => `基于log₂(log₂(复制器倍率))为空间之理获取量提供加成`,
     effect: () => {
-      return replicantiMult().max(4).log2().log2();
+      return player.disablePostReality ? DC.D1 : replicantiMult().max(4).log2().log2();
     },
     formatEffect: value => formatX(value, 2, 1)
   },

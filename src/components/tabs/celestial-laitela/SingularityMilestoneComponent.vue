@@ -31,6 +31,7 @@ export default {
     autoCondenseDelay: new Decimal(),
     lastCheckedMilestones: new Decimal(),
     autoSingActive: false,
+    isMetro: false,
   }),
   computed: {
     // The bar is a mask that inverts colors for any element with a lower z-index (including text).
@@ -145,12 +146,16 @@ export default {
 </template>
 
 <style scoped>
+.c-laitela-milestone {
+  contain: layout style paint;
+}
+
 .o-laitela-milestone--glow {
   font-weight: bold;
   color: var(--color-laitela--base);
   background: var(--color-laitela--accent);
   border-color: var(--color-laitela--accent);
-  box-shadow: 0 0 0.5rem 0.1rem inset, 0 0 0.3rem 0;
-  animation: 3s a-laitela-flash infinite;
+  box-shadow: none;
+  animation: none;
 }
 </style>

@@ -68,13 +68,13 @@ export const endgameUpgrades = [
     name: "策源新生",
     id: 6,
     cost: new Decimal(1e45),
-    requirement: () => `在未购买星系生成器第六升级时到达 ${format(DC.E280)} 现实碎片`,
+    requirement: () => `在未购买第六星系生成器升级时到达 ${format(DC.E280)} 现实碎片`,
     hasFailed: () => GalaxyGeneratorUpgrades.RSMult.boughtAmount > 0,
     checkRequirement: () => GalaxyGeneratorUpgrades.RSMult.boughtAmount === 0 && Currency.realityShards.gte(DC.E280) && 
       player.endgames >= 10,
     checkEvent: GAME_EVENT.GAME_TICK_AFTER,
     canLock: true,
-    lockEvent: "purchase the 6th Galaxy Generator Upgrade",
+    lockEvent: "购买第六星系生成器升级",
     description: () =>
       `开始终局时拥有 ${format(1e7)} 复兴点数，${formatInt(1000)} 现实次数，${format(1e12)} 遗迹碎片和所有无名氏升级`
   },
@@ -175,13 +175,13 @@ export const endgameUpgrades = [
     name: "星辉灌注",
     id: 14,
     cost: new Decimal(1e84),
-    requirement: () => `不购买星系生成器第六升级时达到 ${format(1e40)} 星系`,
+    requirement: () => `不购买第六星系生成器升级时达到 ${format(1e40)} 星系`,
     hasFailed: () => GalaxyGeneratorUpgrades.RSMult.boughtAmount > 0,
     checkRequirement: () => GalaxyGeneratorUpgrades.RSMult.boughtAmount === 0 && GalaxyGenerator.galaxies.gte(1e40) && 
       player.endgames >= 10,
     checkEvent: GAME_EVENT.GAME_TICK_AFTER,
     canLock: true,
-    lockEvent: "purchase the 6th Galaxy Generator Upgrade",
+    lockEvent: "购买第六星系生成器升级",
     description: () => `星系生成器第二不稳定性降低${formatPercents(0.1)}`,
     effect: () => player.disablePostReality ? 1 : 0.9
   },
@@ -271,7 +271,7 @@ export const endgameUpgrades = [
     checkRequirement: () => BreakEternityUpgrade.tgThresholdUncap.isBought,
     checkEvent: GAME_EVENT.GAME_TICK_AFTER,
     description: () => `基于终局次数给超光速星系阈值升级提供指数加成`,
-    effect: () => player.disablePostReality ? 1 : 1 / Math.log10(player.endgames + 1),
+    effect: () => (player.disablePostReality || player.endgames <= 0) ? 1 : 1 / Math.log10(player.endgames + 1),
     formatEffect: value => formatPow(value, 2, 3)
   },
   {

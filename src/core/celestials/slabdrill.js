@@ -122,10 +122,7 @@ export const Slabdrill = {
     player.endgame.overcharge.allowComplex = false;
     AutomatorBackend.stop();
     finishProcessReality({ reset: true });
-    let cache = Object.keys(GameCache);
-    for (let c = 0; c < cache.length; c++) {
-        GameCache[cache[c]].invalidate();
-    }
+    Lazy.invalidateAll();
     player.celestials.slabdrill.core.isActive = true;
     player.break = true;
     syncPostRealityLock();
@@ -138,14 +135,11 @@ export const Slabdrill = {
     GameStorage.loadPlayerObject(player);
     for (let a = 0; a < 8; a++) {
       if (player.auto.antimatterDims.all[a].isUnlocked) {
-        Currency.antimatter.add(Autobuyer.antimatterDimension(a+1).cost);
-        Autobuyer.antimatterDimension(a+1).purchase();
+        Currency.antimatter.add(new Decimal(Autobuyer.antimatterDimension(a + 1).cost));
+        Autobuyer.antimatterDimension(a + 1).purchase();
       }
     }
-    let cache = Object.keys(GameCache);
-    for (let c = 0; c < cache.length; c++) {
-        GameCache[cache[c]].invalidate();
-    }
+    Lazy.invalidateAll();
   },
   get layerReqs() {
     return ["进行维度提升", "创造一个星系", "达到无限", "打破无限", "完成无限挑战 4",

@@ -381,7 +381,7 @@ export const endgameMasteries = [
     requirement: [211],
     reqType: EM_REQUIREMENT_TYPE.AT_LEAST_ONE,
     description: "基于强子数量提高神性能量获取量",
-    effect: () => player.disablePostReality ? DC.D1 : Decimal.pow10(new Decimal(player.celestials.laitela.hadrons.total).pow(1.25))
+    effect: () => player.disablePostReality ? DC.D1 : Decimal.pow10(new Decimal(player.celestials.laitela.hadrons.trueTotal).pow(1.25))
   },
   {
     id: 222,

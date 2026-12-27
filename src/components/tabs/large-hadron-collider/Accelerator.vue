@@ -28,10 +28,14 @@ export default {
       this.isUnlocked = this.accelerator.isUnlocked;
       if (!this.isUnlocked) return;
       const accelerator = this.accelerator;
-      this.effects = this.accelerator.totalEffects;
+      const nextEffects = accelerator.totalEffects;
+      if (this.effects.length !== nextEffects.length ||
+        nextEffects.some((e, i) => e !== this.effects[i])) {
+        this.effects = nextEffects;
+      }
       this.isActive = accelerator.isActive;
       this.isMaxed = accelerator.isMaxed;
-      this.totalFill = accelerator.totalFill;
+      this.setValue("totalFill", accelerator.totalFill);
       this.setValue("amountFilled", accelerator.amountFilled);
       this.setValue("resource", accelerator.fillCurrency.value);
     },
@@ -96,7 +100,7 @@ export default {
                 当前数量：{{ formatAccelerator(resource) }}
               </template>
               <br>
-              已填充：{{ formatAccelerator(accelerator.totalFill) }}
+              已填充：{{ formatAccelerator(totalFill) }}
             </div>
           </div>
         </div>
@@ -118,11 +122,9 @@ export default {
   align-items: center;
   border: var(--var-border-width, 0.2rem) solid var(--color-alpha--base);
   border-radius: var(--var-border-radius, 0.5rem);
-
-  /* transparent #00ea00 */
-  box-shadow: inset 0 0 1rem 0.1rem rgba(0, 234, 0, 45%), 0 0 1rem 0.1rem rgba(0, 234, 0, 45%);
   margin-top: 1.2rem;
   padding: 0.5rem;
+  contain: layout style paint;
 }
 
 .t-s1 .c-accelerator {

@@ -1,4 +1,6 @@
 <script>
+const DEFAULT_ASCENSION_BUMP = new Decimal(1200);
+
 export default {
   name: "DarkMatterDimensionRow",
   props: {
@@ -25,7 +27,7 @@ export default {
       canBuyPowerDE: false,
       isIntervalCapped: false,
       timer: 0,
-      timerPercent: new Decimal(0),
+      timerPercent: 0,
       intervalAscensionBump: new Decimal(10000),
       intervalAfterAscension: new Decimal(0),
       darkEnergyPerSecond: new Decimal(0),
@@ -121,20 +123,23 @@ export default {
       this.canBuyPowerDM = dmVal.gte(dmCost);
       this.canBuyPowerDE = dmVal.gte(deCost);
       this.isIntervalCapped = interval.lte(dim.intervalPurchaseCap);
-      this.timer = dim.timeSinceLastUpdate;
       if (interval.gt(200)) {
+        this.timer = dim.timeSinceLastUpdate;
         this.timerPercent = this.timer / interval.toNumber();
       }
       if (this.isIntervalCapped) {
-        this.intervalAscensionBump.copyFrom(SingularityMilestone.ascensionIntervalScaling.effectOrDefault(new Decimal(1200)));
+        this.intervalAscensionBump.copyFrom(SingularityMilestone.ascensionIntervalScaling.effectOrDefault(DEFAULT_ASCENSION_BUMP));
         this.intervalAfterAscension.copyFrom(dim.intervalAfterAscension);
       } else {
         this.hoverOverAscension = false;
       }
       this.darkEnergyPerSecond.copyFrom(powerDE.mul(DC.E3.div(interval)));
-      this.portionDE = this.darkEnergyPerSecond.div(Currency.darkEnergy.productionPerSecond).toNumber();
+      const totalDE = Currency.darkEnergy.productionPerSecond;
+      this.portionDE = totalDE.gt(0) ? this.darkEnergyPerSecond.div(totalDE).toNumber() : 0;
       this.productionPerSecond.copyFrom(this.dimensionProduction(this.tier));
-      this.percentPerSecond = Decimal.divide(this.productionPerSecond, this.amount).clampMax(1).toNumber();
+      this.percentPerSecond = this.amount.gt(0)
+        ? Decimal.divide(this.productionPerSecond, this.amount).clampMax(1).toNumber()
+        : 0;
     },
     handleIntervalClick() {
       if (this.isIntervalCapped) DarkMatterDimension(this.tier).ascend();
@@ -153,8 +158,8 @@ export default {
       return (cost.gt(Laitela.darkMatterCap) && !Alpha.isDestroyed) ? /* Notations.current.infinite */ "无限" : format(cost, 2);
     },
     dimensionProduction(tier) {
-      if (tier === 8 && DarkMatterDimensions.highestUnlocked !== 8) return new Decimal(0);
-      if (tier === DarkMatterDimensions.highestUnlocked) return SingularityMilestone.dim4Generation.effectOrDefault(new Decimal(0));
+      if (tier === 8 && DarkMatterDimensions.highestUnlocked !== 8) return DC.D0;
+      if (tier === DarkMatterDimensions.highestUnlocked) return SingularityMilestone.dim4Generation.effectOrDefault(DC.D0);
       const prodDim = DarkMatterDimension(tier + 1);
       return prodDim.amount.times(prodDim.powerDM).divide(prodDim.interval).times(1000);
     },
@@ -240,6 +245,16 @@ export default {
 </template>
 
 <style scoped>
+.c-dark-matter-dimension-container {
+  contain: layout style paint;
+}
+
+.o-dark-matter-dimension-button--available,
+.o-dark-matter-dimension-button--ascend {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
 .l-dmd-interval-small-text {
   vertical-align: middle;
   font-size: 0.9rem;

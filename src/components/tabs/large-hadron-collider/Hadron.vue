@@ -106,5 +106,9 @@ export default {
 </template>
 
 <style scoped>
-
+.o-hadron-light,
+.o-hadron-dark,
+.o-hadron-exotic {
+  filter: none !important;
+}
 </style>

@@ -27,7 +27,7 @@ export default {
       return `该槽位中无符文预设`;
     },
     pageCount() {
-      return 10;
+      return Math.max(1, Math.ceil(this.glyphSets.length / 7));
     },
     currentGlyphSets() {
       const start = this.page * 7;
@@ -78,8 +78,9 @@ export default {
       return `符文配置 #${id + 1}${name}`;
     },
     saveGlyphSet(id) {
-      if (!this.hasEquipped || player.reality.glyphs.sets[id].glyphs.length) return;
-      player.reality.glyphs.sets[id].glyphs = Glyphs.active.compact();
+      const target = player.reality.glyphs.sets[id];
+      if (!target || !this.hasEquipped || target.glyphs.length) return;
+      target.glyphs = Glyphs.active.compact();
       this.refreshGlyphSets();
       EventHub.dispatch(GAME_EVENT.GLYPH_SET_SAVE_CHANGE);
     },
@@ -87,17 +88,20 @@ export default {
       Glyphs.loadPreset(id);
     },
     deleteGlyphSet(id) {
-      if (!player.reality.glyphs.sets[id].glyphs.length) return;
+      const target = player.reality.glyphs.sets[id];
+      if (!target || !target.glyphs.length) return;
       if (player.options.confirmations.deleteGlyphSetSave) Modal.glyphSetSaveDelete.show({ glyphSetId: id });
       else {
-        player.reality.glyphs.sets[id].glyphs = [];
+        target.glyphs = [];
         this.refreshGlyphSets();
         EventHub.dispatch(GAME_EVENT.GLYPH_SET_SAVE_CHANGE);
       }
     },
-    nicknameBlur(event) {
-      player.reality.glyphs.sets[event.target.id].name = event.target.value.slice(0, 20);
-      this.names[event.target.id] = player.reality.glyphs.sets[event.target.id].name;
+    nicknameBlur(id, event) {
+      const target = player.reality.glyphs.sets[id];
+      if (!target) return;
+      target.name = event.target.value.slice(0, 20);
+      this.$set(this.names, id, target.name);
       this.refreshGlyphSets();
     },
     setLengthValid(set) {
@@ -195,14 +199,13 @@ export default {
       <div class="c-glyph-single-set-save-flexbox">
         <div ach-tooltip="设置自定义名称（最多 20 个字符）">
           <input
-            :id="id"
             type="text"
             size="20"
             maxlength="20"
             placeholder="自定义预设名称"
             class="c-glyph-sets-save-name__input"
             :value="names[id]"
-            @blur="nicknameBlur"
+            @blur="nicknameBlur(id, $event)"
           >
         </div>
         <div class="c-glyph-single-set-save-flexbox-buttons">

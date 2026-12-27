@@ -450,8 +450,9 @@ Currency.tachyonParticles = new class extends DecimalCurrency {
 Currency.dilatedTime = new class extends DecimalCurrency {
   get value() { return player.dilation.dilatedTime; }
   set value(value) {
-    player.dilation.dilatedTime = value;
-    player.records.thisReality.maxDT = player.records.thisReality.maxDT.max(value);
+    const clamped = Decimal.min(value, DC.BEMAX);
+    player.dilation.dilatedTime = clamped;
+    player.records.thisReality.maxDT = player.records.thisReality.maxDT.max(clamped);
   }
 }();
 

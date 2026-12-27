@@ -48,10 +48,10 @@ export default {
     },
     currentLine: {
       get() {
-        return this.index;
+        return Math.clamp(this.index, 0, Math.max(0, this.totalLines - 1));
       },
       set(x) {
-        this.index = Math.clamp(x, 0, this.totalLines - 1);
+        this.index = Math.clamp(x, 0, Math.max(0, this.totalLines - 1));
       }
     },
     isQuoteStart() {
@@ -60,6 +60,11 @@ export default {
     isQuoteEnd() {
       return this.currentLine === this.totalLines - 1;
     },
+  },
+  watch: {
+    quote() {
+      this.index = 0;
+    }
   },
   created() {
     this.$nextTick(() => {

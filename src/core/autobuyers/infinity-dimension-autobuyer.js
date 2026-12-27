@@ -22,9 +22,18 @@ export class InfinityDimensionAutobuyerState extends IntervaledAutobuyerState {
   }
 
   get interval() {
-    return player.disablePostReality
+    const tick = Lazy._tickCounter;
+    const disablePR = Boolean(player.disablePostReality);
+    if (InfinityDimensionAutobuyerState._intTick === tick && InfinityDimensionAutobuyerState._intDisablePR === disablePR) {
+      return InfinityDimensionAutobuyerState._intVal;
+    }
+    const val = disablePR
       ? 1000
       : 1000 * Perk.autobuyerFasterID.effectOrDefault(1) / PerkShopUpgrade.autoSpeed.effectOrDefault(1);
+    InfinityDimensionAutobuyerState._intTick = tick;
+    InfinityDimensionAutobuyerState._intDisablePR = disablePR;
+    InfinityDimensionAutobuyerState._intVal = val;
+    return val;
   }
 
   get isUnlocked() {

@@ -35,7 +35,9 @@ export default {
       STCost: 0,
       eternityChallengeRunning: false,
       longPressTimer: null,
+      longPressResetTimer: null,
       longPressTriggered: false,
+      lastTouchTime: 0,
       touchStartPos: { x: 0, y: 0 },
       isCompleteEC: false,
     };
@@ -135,10 +137,17 @@ export default {
       return this.study.type === TIME_STUDY_TYPE.DILATION && this.study.id === 6 && Pelle.isDoomed;
     }
   },
+  beforeDestroy() {
+    this.clearLongPress();
+    if (this.longPressResetTimer) {
+      clearTimeout(this.longPressResetTimer);
+      this.longPressResetTimer = null;
+    }
+  },
   methods: {
     update() {
       const study = this.study;
-      this.isUseless = Pelle.uselessTimeStudies.includes(this.study.id) && Pelle.isDoomed;
+      this.isUseless = Pelle.isDoomed && Pelle.uselessTimeStudiesSet.has(study.id);
       this.isBought = study.isBought;
       this.eternityChallengeRunning = study.type === TIME_STUDY_TYPE.ETERNITY_CHALLENGE &&
         EternityChallenge.current?.id === study.id;
@@ -158,7 +167,12 @@ export default {
       else this.specialClick();
     },
     onBtnTouchStart(e) {
+      this.lastTouchTime = Date.now();
       this.longPressTriggered = false;
+      if (this.longPressResetTimer) {
+        clearTimeout(this.longPressResetTimer);
+        this.longPressResetTimer = null;
+      }
       if (e.touches.length !== 1) {
         this.clearLongPress();
         return;
@@ -183,6 +197,21 @@ export default {
       if (Math.hypot(dx, dy) > 8) {
         this.clearLongPress();
       }
+    },
+    onBtnTouchEnd() {
+      this.lastTouchTime = Date.now();
+      this.clearLongPress();
+      if (this.longPressTriggered) {
+        if (this.longPressResetTimer) clearTimeout(this.longPressResetTimer);
+        this.longPressResetTimer = setTimeout(() => {
+          this.longPressResetTimer = null;
+          this.longPressTriggered = false;
+        }, 300);
+      }
+    },
+    onContextMenu() {
+      if (this.longPressTriggered || Date.now() - this.lastTouchTime < 800) return;
+      this.shiftClick();
     },
     clearLongPress() {
       if (this.longPressTimer) {
@@ -223,11 +252,11 @@ export class TimeStudySetup {
     :style="styleObject"
     @click.exact="handleClick"
     @click.shift.exact="shiftClick"
-    @contextmenu.prevent="shiftClick"
+    @contextmenu.prevent="onContextMenu"
     @touchstart.passive="onBtnTouchStart"
     @touchmove.passive="onBtnTouchMove"
-    @touchend="clearLongPress"
-    @touchcancel="clearLongPress"
+    @touchend="onBtnTouchEnd"
+    @touchcancel="onBtnTouchEnd"
   >
     <slot />
     <CostDisplay

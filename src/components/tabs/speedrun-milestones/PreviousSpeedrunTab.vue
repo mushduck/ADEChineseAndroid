@@ -64,7 +64,19 @@ export default {
   },
   methods: {
     update() {
-      this.milestoneTimes = [...player.speedrun.records];
+      const records = player.speedrun.records;
+      let changed = this.milestoneTimes.length !== records.length;
+      if (!changed) {
+        for (let i = 0; i < records.length; i++) {
+          if (this.milestoneTimes[i] !== records[i]) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      if (changed) {
+        this.milestoneTimes = [...records];
+      }
       this.isSpectating = GameEnd.endState > END_STATE_MARKERS.SPECTATE_GAME;
     },
     selectRun(index) {

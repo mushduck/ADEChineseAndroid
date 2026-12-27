@@ -28,35 +28,57 @@ export default {
       this.activeSubtabKey = ui.view.subtab;
 
       const tabsOut = [];
+      let tabsChanged = false;
       for (const tab of Tabs.newUI) {
         if (tab.isHidden || !tab.isAvailable) continue;
+        const idx = tabsOut.length;
+        const prev = this.visibleTabs[idx];
+        const hasNotification = tab.hasNotification;
+        const isOpen = tab.isOpen;
+        if (!prev || prev.key !== tab.key || prev.name !== tab.name ||
+            prev.hasNotification !== hasNotification || prev.isOpen !== isOpen) {
+          tabsChanged = true;
+        }
         tabsOut.push({
           key: tab.key,
           name: tab.name,
-          meta: getMobileTabMeta(tab.key),
-          hasNotification: tab.hasNotification,
-          isOpen: tab.isOpen,
+          meta: prev && prev.key === tab.key ? prev.meta : getMobileTabMeta(tab.key),
+          hasNotification,
+          isOpen,
           ref: tab
         });
       }
-      this.visibleTabs = tabsOut;
+      if (tabsChanged || tabsOut.length !== this.visibleTabs.length) {
+        this.visibleTabs = tabsOut;
+      }
 
       const currentTab = Tabs.current;
       const subsOut = [];
+      let subsChanged = false;
       if (currentTab) {
         for (const sub of currentTab.subtabs) {
           if (!sub.isAvailable) continue;
+          const idx = subsOut.length;
+          const prev = this.visibleSubtabs[idx];
+          const hasNotification = sub.hasNotification;
+          const isOpen = sub.isOpen;
+          if (!prev || prev.key !== sub.key || prev.name !== sub.name ||
+              prev.symbol !== sub.symbol || prev.hasNotification !== hasNotification || prev.isOpen !== isOpen) {
+            subsChanged = true;
+          }
           subsOut.push({
             key: sub.key,
             name: sub.name,
             symbol: sub.symbol,
-            hasNotification: sub.hasNotification,
-            isOpen: sub.isOpen,
+            hasNotification,
+            isOpen,
             ref: sub
           });
         }
       }
-      this.visibleSubtabs = subsOut;
+      if (subsChanged || subsOut.length !== this.visibleSubtabs.length) {
+        this.visibleSubtabs = subsOut;
+      }
     },
     selectTab(tabEntry) {
       tabEntry.ref.show(true);

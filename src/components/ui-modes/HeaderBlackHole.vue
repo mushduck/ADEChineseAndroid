@@ -18,7 +18,7 @@ export default {
       pauseText: "",
       canCharge: false,
       isCharging: false,
-      storedTime: new Decimal(0),
+      dischargeText: "",
       canAutoRelease: false,
       isAutoReleasing: false,
       isEndgameUnlocked: false,
@@ -29,12 +29,15 @@ export default {
     id() {
       return this.blackHole.id;
     },
-    dischargeText() {
-      return `释放: ${timeDisplayShort(new Decimal(this.storedTime))}`;
-    },
     hasLongText() {
       return this.dischargeText.length > 15;
     },
+    chargingClassObject() {
+      return {
+        "o-primary-btn--buy-max c-primary-btn--black-hole-header": true,
+        "o-bh-charge-disabled": this.isAutoReleasing
+      };
+    }
   },
   watch: {
     isAutoReleasing(newValue) {
@@ -45,16 +48,20 @@ export default {
     update() {
       // Technically not entirely accurate (you can still invert within Laitela), but it's cleaner to just hide it all
       // because Laitela disables everything else and it technically still displays as pulsing even if it isn't
-      this.canModifyBlackHoles = BlackHoles.areUnlocked && !Laitela.isRunning && !Slabdrill.isCursed;
+      const isCursed = Slabdrill.isCursed;
+      this.isEndgameUnlocked = PlayerProgress.endgameUnlocked() && !isCursed;
+      this.canModifyBlackHoles = BlackHoles.areUnlocked && !Laitela.isRunning && !isCursed;
+      if (!this.canModifyBlackHoles) return;
       this.displaySingle = BlackHoles.arePermanent;
       if (this.displaySingle) this.singleState = BlackHole(1).displayState;
       this.pauseText = this.pauseButtonText();
-      this.canCharge = Enslaved.isUnlocked && !Slabdrill.isCursed;
-      this.isCharging = Enslaved.isStoringGameTime;
-      this.storedTime.copyFrom(player.celestials.enslaved.stored);
-      this.canAutoRelease = Ra.unlocks.autoPulseTime.canBeApplied && !player.disablePostReality && !Slabdrill.isCursed;
-      this.isAutoReleasing = player.celestials.enslaved.isAutoReleasing;
-      this.isEndgameUnlocked = PlayerProgress.endgameUnlocked() && !Slabdrill.isCursed;
+      this.canCharge = Enslaved.isUnlocked;
+      if (this.canCharge) {
+        this.isCharging = Enslaved.isStoringGameTime;
+        this.dischargeText = `释放: ${timeDisplayShort(player.celestials.enslaved.stored)}`;
+      }
+      this.canAutoRelease = Ra.unlocks.autoPulseTime.canBeApplied && !player.disablePostReality;
+      if (this.canAutoRelease) this.isAutoReleasing = player.celestials.enslaved.isAutoReleasing;
     },
     pauseButtonText() {
       if (BlackHoles.arePaused && player.blackHoleNegative < 1) return "恢复黑洞";
@@ -66,12 +73,6 @@ export default {
     },
     timeDisplayShort(ms) {
       return timeDisplayShort(ms);
-    },
-    chargingClassObject() {
-      return {
-        "o-primary-btn--buy-max c-primary-btn--black-hole-header": true,
-        "o-bh-charge-disabled": this.isAutoReleasing
-      };
     },
     toggleCelestialMatterMultiplier() {
       toggleCelestialMatter();
@@ -97,7 +98,7 @@ export default {
       </PrimaryButton>
       <span v-if="canCharge">
         <PrimaryButton
-          :class="chargingClassObject()"
+          :class="chargingClassObject"
           onclick="Enslaved.toggleStoreBlackHole()"
         >
           <span v-if="isCharging">

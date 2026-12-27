@@ -64,23 +64,56 @@ export default {
         "o-glyph-color-checkbox--inactive": !this.glyphTextColors,
       };
     },
+    glyphColorPosition() {
+      return this.sacrificeUnlocked ? "l-glyph-color-position__low" : "l-glyph-color-position__top";
+    },
+    glyphInfoBorderClass() {
+      return {
+        "c-current-glyph-effects-with-top-border": !this.sacrificeUnlocked
+      };
+    },
+    buttonGroupClass() {
+      return {
+        "l-half-width": this.canAmplify
+      };
+    },
   },
   methods: {
     update() {
       this.resetRealityDisplayed = PlayerProgress.realityUnlocked();
-      this.showInstability = player.records.bestReality.glyphLevel.gt(800) || player.records.bestEndgame.glyphLevel.gt(800);
-      this.showHigherInstability = player.records.bestEndgame.glyphLevel.gt(60000);
-      this.showMoreHigherInstability = player.records.bestEndgame.glyphLevel.gt(160000);
-      this.showEvenMoreHigherInstability = player.records.bestEndgame.glyphLevel.gt(800000);
-      this.showStillEvenMoreHigherInstability = player.records.bestEndgame.glyphLevel.gt(2000000);
-      this.showHighestInstability = player.records.bestEndgame.glyphLevel.gt(8000000);
-      this.instabilityThreshold.copyFrom(Decimal.floor(Glyphs.instabilityThreshold.times(Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff))));
-      this.hyperInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.hyperInstabilityThreshold.times(Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff))));
-      this.extremeInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.extremeInstabilityThreshold.times(Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff))));
-      this.immenseInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.immenseInstabilityThreshold.times(Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff))));
-      this.extensiveInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.extensiveInstabilityThreshold.times(Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff))));
-      this.prodigiousInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.prodigiousInstabilityThreshold.times(Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff))));
-      this.ultimateInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.ultimateInstabilityThreshold.times(Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff))));
+      const bestEndgameGL = player.records.bestEndgame.glyphLevel;
+      this.showInstability = player.records.bestReality.glyphLevel.gt(800) || bestEndgameGL.gt(800);
+      if (this.showInstability) {
+        const buff = Effects.product(EndgameUpgrade(25), Ra.unlocks.glyphLevelBuff);
+        this.instabilityThreshold.copyFrom(Decimal.floor(Glyphs.instabilityThreshold.times(buff)));
+        this.hyperInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.hyperInstabilityThreshold.times(buff)));
+        this.showHigherInstability = bestEndgameGL.gt(60000);
+        if (this.showHigherInstability) {
+          this.extremeInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.extremeInstabilityThreshold.times(buff)));
+        }
+        this.showMoreHigherInstability = bestEndgameGL.gt(160000);
+        if (this.showMoreHigherInstability) {
+          this.immenseInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.immenseInstabilityThreshold.times(buff)));
+        }
+        this.showEvenMoreHigherInstability = bestEndgameGL.gt(800000);
+        if (this.showEvenMoreHigherInstability) {
+          this.extensiveInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.extensiveInstabilityThreshold.times(buff)));
+        }
+        this.showStillEvenMoreHigherInstability = bestEndgameGL.gt(2000000);
+        if (this.showStillEvenMoreHigherInstability) {
+          this.prodigiousInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.prodigiousInstabilityThreshold.times(buff)));
+        }
+        this.showHighestInstability = bestEndgameGL.gt(8000000);
+        if (this.showHighestInstability) {
+          this.ultimateInstabilityThreshold.copyFrom(Decimal.floor(Glyphs.ultimateInstabilityThreshold.times(buff)));
+        }
+      } else {
+        this.showHigherInstability = false;
+        this.showMoreHigherInstability = false;
+        this.showEvenMoreHigherInstability = false;
+        this.showStillEvenMoreHigherInstability = false;
+        this.showHighestInstability = false;
+      }
       this.isInCelestialReality = isInCelestialReality();
       this.canAmplify = Enslaved.isUnlocked && !this.isInCelestialReality;
       this.autoRestartCelestialRuns = player.options.retryCelestial;
@@ -110,19 +143,6 @@ export default {
     },
     setInfoState(state) {
       player.reality.showGlyphSacrifice = state;
-    },
-    glyphColorPosition() {
-      return this.sacrificeUnlocked ? "l-glyph-color-position__low" : "l-glyph-color-position__top";
-    },
-    glyphInfoBorderClass() {
-      return {
-        "c-current-glyph-effects-with-top-border": !this.sacrificeUnlocked
-      };
-    },
-    buttonGroupClass() {
-      return {
-        "l-half-width": this.canAmplify
-      };
     }
   }
 };
@@ -140,9 +160,9 @@ export default {
         >
           <RealityAmplifyButton
             v-if="!isInCelestialReality"
-            :class="buttonGroupClass()"
+            :class="buttonGroupClass"
           />
-          <ResetRealityButton :class="buttonGroupClass()" />
+          <ResetRealityButton :class="buttonGroupClass" />
         </div>
 
         <div
@@ -214,8 +234,9 @@ export default {
         <div
           v-if="showEnslavedHint"
           class="o-teresa-quotes"
-          v-html="enslavedHint"
-        />
+        >
+          {{ enslavedHint }}
+        </div>
         <div class="l-equipped-glyphs-and-effects-container">
           <EquippedGlyphs />
           <div class="l-glyph-info-wrapper">
@@ -223,7 +244,7 @@ export default {
               class="l-glyph-color-box"
               @click="toggleGlyphTextColors"
             >
-              <div :class="glyphColorPosition()">
+              <div :class="glyphColorPosition">
                 <label
                   :class="glyphColorState"
                 >
@@ -251,7 +272,7 @@ export default {
             <SacrificedGlyphs v-if="sacrificeUnlocked && sacrificeDisplayed" />
             <CurrentGlyphEffects
               v-else
-              :class="glyphInfoBorderClass()"
+              :class="glyphInfoBorderClass"
             />
           </div>
         </div>
@@ -262,6 +283,10 @@ export default {
 </template>
 
 <style scoped>
+.l-glyphs-tab {
+  contain: layout style paint;
+}
+
 .l-glyph-level-factors {
   margin: 2rem;
 }

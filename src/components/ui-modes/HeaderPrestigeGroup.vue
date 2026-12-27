@@ -4,6 +4,10 @@ import HeaderEternityContainer from "./prestige-header/HeaderEternityContainer";
 import HeaderInfinityContainer from "./prestige-header/HeaderInfinityContainer";
 import DivinityContainer from "./prestige-header/DivinityContainer";
 
+const mobileHeaderMq = typeof window !== "undefined" && window.matchMedia
+  ? window.matchMedia("(max-width: 768px)")
+  : null;
+
 export default {
   name: "HeaderPrestigeGroup",
   components: {
@@ -16,57 +20,79 @@ export default {
     return {
       isDestroyed: false,
       isDivine: false,
+      hasInfinity: false,
+      hasEternity: false,
+      hasCelestialInf: false,
+      hasCelestialEt: false,
+      showEndgame: false,
       hasRealityButton: false,
-      amount: new Decimal(0),
-      antimatterPerSec: new Decimal(0),
-      antimatterPerSecBeforeAlter: new Decimal(0),
-      antimatterPerSecAfterAlter: new Decimal(0),
+      antimatterPerSecText: "",
+      beforeAlterText: "",
+      afterAlterText: "",
       hasSeenAlterations: false,
       inCursedCore: false,
-      isMobile: window.innerWidth <= 768,
+      isMobile: mobileHeaderMq ? mobileHeaderMq.matches : window.innerWidth <= 768,
       isFlipped: false
     };
   },
   mounted() {
-    this._onResize = () => {
-      this.isMobile = window.innerWidth <= 768;
-    };
-    window.addEventListener("resize", this._onResize);
+    if (mobileHeaderMq) {
+      this._onMqChange = e => {
+        this.isMobile = e.matches;
+      };
+      mobileHeaderMq.addEventListener?.("change", this._onMqChange);
+    }
   },
   beforeDestroy() {
-    if (this._onResize) window.removeEventListener("resize", this._onResize);
+    if (mobileHeaderMq && this._onMqChange) {
+      mobileHeaderMq.removeEventListener?.("change", this._onMqChange);
+    }
   },
   computed: {
     alterText() {
       if (!this.hasSeenAlterations) return "在任何";
       return `在任何${this.isFlipped ? "正物质" : "反物质"}产量修改和`;
+    },
+    classObject() {
+      return {
+        "c-prestige-info-blocks": true,
+        "c-prestige-info-blocks--tall": this.isDestroyed && !this.isDivine && !this.inCursedCore,
+        "c-prestige-info-blocks--taller": this.isDivine && !this.inCursedCore
+      };
     }
   },
   methods: {
     update() {
       this.isDestroyed = Alpha.isDestroyedForDisplay;
       this.isDivine = DivinityMilestone.divineDimensions.isReached;
+      this.hasInfinity = player.break || PlayerProgress.infinityUnlocked();
+      this.hasEternity = player.break || PlayerProgress.eternityUnlocked();
+      const cursed = Slabdrill.isCursed;
+      this.hasCelestialInf = this.hasInfinity && PlayerProgress.celestialInfinityUnlocked() && !cursed;
+      this.hasCelestialEt = this.hasEternity && (PlayerProgress.celestialEternityUnlocked() ||
+        player.endgame.celDimExpansion.celestialInfinityPoints.gte(DC.NUMMAX)) && !cursed;
+      this.showEndgame = PlayerProgress.endgameUnlocked();
       this.hasRealityButton = PlayerProgress.realityUnlocked() || TimeStudy.reality.isBought;
-      this.hasSeenAlterations = EffarigUnlock.reality.isUnlocked || PlayerProgress.endgameUnlocked();
+      this.hasSeenAlterations = EffarigUnlock.reality.isUnlocked || this.showEndgame;
       this.inCursedCore = player.celestials.slabdrill.core.isActive;
       this.isFlipped = player.universes.current === 2;
       if (this.hasRealityButton && !this.inCursedCore) {
         const ad1 = AntimatterDimension(1);
-        this.amount.copyFrom(Laitela.continuumActive ? ad1.continuumAmount : ad1.amount);
-        this.antimatterPerSec.copyFrom(Currency.antimatter.productionPerSecond);
+        const ad1Amount = Laitela.continuumActive ? ad1.continuumAmount : ad1.amount;
+        this.antimatterPerSecText = format(Currency.antimatter.productionPerSecond, 2);
         let basePerSec = CMilestones.antimatterEqualizer(
-          this.amount.times(ad1.multiplier),
+          ad1Amount.times(ad1.multiplier),
           Tickspeed.perSecond
         );
         if (NormalChallenge(2).isRunning) basePerSec = basePerSec.times(player.chall2Pow);
         if (NormalChallenge(3).isRunning) basePerSec = basePerSec.times(player.chall3Pow);
-        this.antimatterPerSecBeforeAlter.copyFrom(basePerSec);
+        this.beforeAlterText = format(basePerSec, 2);
         if (this.hasSeenAlterations) {
           let afterAlter = basePerSec;
           if (afterAlter.gt(1)) {
             afterAlter = afterAlter.pow(Accelerators.potency.effectValue1).powEffectOf(ResurgenceUpgrade.synergy5);
           }
-          this.antimatterPerSecAfterAlter.copyFrom(this.locallyDilate(afterAlter));
+          this.afterAlterText = format(this.locallyDilate(afterAlter), 2);
         }
       }
     },
@@ -91,13 +117,6 @@ export default {
           endgameMultValue * EtherealStars.black.reward.toNumber() * pelleOnly;
       }
       return Decimal.pow10(Decimal.pow(log10, this._dilateExp));
-    },
-    classObject() {
-      return {
-        "c-prestige-info-blocks": true,
-        "c-prestige-info-blocks--tall": this.isDestroyed && !this.isDivine && !this.inCursedCore,
-        "c-prestige-info-blocks--taller": this.isDivine && !this.inCursedCore
-      };
     }
   }
 };
@@ -108,42 +127,42 @@ export default {
     <!-- Native Mobile 4-Row Matrix & Perfect Resource Hierarchy Stack -->
     <div v-if="isMobile" class="c-mobile-prestige-matrix">
       <!-- Row 1: Normal Infinity (L) + Normal Eternity (R) -->
-      <div class="c-mobile-matrix-row">
-        <HeaderInfinityContainer mode="normal" class="c-mobile-matrix-col" />
-        <HeaderEternityContainer mode="normal" class="c-mobile-matrix-col" />
+      <div v-if="!inCursedCore && (hasInfinity || hasEternity)" class="c-mobile-matrix-row">
+        <HeaderInfinityContainer v-if="hasInfinity" mode="normal" class="c-mobile-matrix-col" />
+        <HeaderEternityContainer v-if="hasEternity" mode="normal" class="c-mobile-matrix-col" />
       </div>
 
       <!-- Row 2: Reality Full Width -->
-      <div class="c-mobile-matrix-row-full">
+      <div v-if="!inCursedCore" class="c-mobile-matrix-row-full">
         <HeaderCenterContainer mode="reality" />
       </div>
 
       <!-- Row 3: Celestial Infinity (L) + Celestial Eternity (R) -->
-      <div class="c-mobile-matrix-row">
-        <HeaderInfinityContainer mode="celestial" class="c-mobile-matrix-col" />
-        <HeaderEternityContainer mode="celestial" class="c-mobile-matrix-col" />
+      <div v-if="!inCursedCore && (hasCelestialInf || hasCelestialEt)" class="c-mobile-matrix-row">
+        <HeaderInfinityContainer v-if="hasCelestialInf" mode="celestial" class="c-mobile-matrix-col" />
+        <HeaderEternityContainer v-if="hasCelestialEt" mode="celestial" class="c-mobile-matrix-col" />
       </div>
 
       <!-- Row 4: Condense (L) + Supernova (R) -->
-      <div class="c-mobile-matrix-row-full c-mobile-matrix-row-4">
+      <div v-if="isDivine && !inCursedCore" class="c-mobile-matrix-row-full c-mobile-matrix-row-4">
         <HeaderCenterContainer mode="divinity" />
       </div>
 
       <!-- Row 5: Exact Hierarchical Resource Stack Below Buttons -->
       <div class="c-mobile-matrix-resources">
-        <HeaderCenterContainer mode="endgame-resources" />
-        <DivinityContainer mode="resources" />
-        <HeaderEternityContainer mode="celestial-resource" />
-        <HeaderInfinityContainer mode="celestial-resource" />
-        <HeaderCenterContainer mode="reality-machines" />
-        <HeaderEternityContainer mode="normal-resource" />
-        <HeaderInfinityContainer mode="normal-resource" />
+        <HeaderCenterContainer v-if="showEndgame && !inCursedCore" mode="endgame-resources" />
+        <DivinityContainer v-if="isDivine && !inCursedCore" mode="resources" />
+        <HeaderEternityContainer v-if="hasCelestialEt && !inCursedCore" mode="celestial-resource" />
+        <HeaderInfinityContainer v-if="hasCelestialInf && !inCursedCore" mode="celestial-resource" />
+        <HeaderCenterContainer v-if="hasRealityButton && !inCursedCore" mode="reality-machines" />
+        <HeaderEternityContainer v-if="hasEternity && !inCursedCore" mode="normal-resource" />
+        <HeaderInfinityContainer v-if="hasInfinity && !inCursedCore" mode="normal-resource" />
         <HeaderCenterContainer mode="antimatter" />
       </div>
     </div>
 
     <!-- Desktop Original (100% Intact) -->
-    <div v-else :class="classObject()">
+    <div v-else :class="classObject">
       <HeaderEternityContainer v-if="!inCursedCore" class="l-game-header__eternity" />
       <HeaderCenterContainer class="l-game-header__center" />
       <HeaderInfinityContainer v-if="!inCursedCore" class="l-game-header__infinity" />
@@ -153,14 +172,14 @@ export default {
       v-if="hasRealityButton && !inCursedCore"
       class="c-production-text"
     >
-      <span>你每秒获得 {{ format(antimatterPerSec, 2) }} {{ isFlipped ? "正物质" : "反物质" }}。</span>
-      <span>{{ alterText }}游戏速度作用生效前，你每秒获得 {{ format(antimatterPerSecBeforeAlter, 2) }} {{ isFlipped ? "正物质" : "反物质" }}。</span>
+      <span>你每秒获得 {{ antimatterPerSecText }} {{ isFlipped ? "正物质" : "反物质" }}。</span>
+      <span>{{ alterText }}游戏速度作用生效前，你每秒获得 {{ beforeAlterText }} {{ isFlipped ? "正物质" : "反物质" }}。</span>
     </div>
     <div
       v-if="hasRealityButton && hasSeenAlterations && !inCursedCore"
       class="c-prevent-overflow"
     >
-      你的基础{{ isFlipped ? "正物质" : "反物质" }}产量为 {{ format(antimatterPerSecAfterAlter, 2) }}。<br>
+      你的基础{{ isFlipped ? "正物质" : "反物质" }}产量为 {{ afterAlterText }}。<br>
       除了某些特定修改外，{{ isFlipped ? "正物质" : "反物质" }}产量最终值先计算增益，再计算减益，最后乘以游戏速度。
     </div>
   </div>

@@ -11,7 +11,7 @@ export default {
       gainedInfinities: new Decimal(),
       gainedInfinityPoints: new Decimal(),
       startingBoosts: new Decimal(0),
-      startingAM: 10,
+      startingAM: new Decimal(10),
       willStartWithGalaxy: false,
       isFlipped: false
     };
@@ -43,10 +43,10 @@ export default {
   },
   methods: {
     update() {
-      this.gainedInfinities = gainedInfinities().round();
-      this.gainedInfinityPoints = gainedInfinityPoints().round();
+      this.gainedInfinities.copyFrom(gainedInfinities().round());
+      this.gainedInfinityPoints.copyFrom(gainedInfinityPoints().round());
       this.startingBoosts.copyFrom(DimBoost.startingDimensionBoosts);
-      this.startingAM = Currency.antimatter.startingValue;
+      this.startingAM.copyFrom(Currency.antimatter.startingValue);
       this.willStartWithGalaxy = InfinityUpgrade.skipResetGalaxy.isBought;
       this.isFlipped = player.universes.current === 2;
     },

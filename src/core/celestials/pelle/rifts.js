@@ -67,6 +67,7 @@ class RiftState extends GameMechanicState {
 
   set reducedTo(value) {
     this.rift.reducedTo = value;
+    this._effTick = -1;
   }
 
   get rift() {
@@ -79,6 +80,7 @@ class RiftState extends GameMechanicState {
 
   set totalFill(value) {
     this.rift.fill = value;
+    this._effTick = -1;
   }
 
   get isActive() {
@@ -95,8 +97,8 @@ class RiftState extends GameMechanicState {
 
   get percentage() {
     if (this.reducedTo > 1) return this.reducedTo;
-    if (!this.config.spendable) return Math.min(this.realPercentage, this.reducedTo);
-    return Math.min(this.config.percentage(this.totalFill) - this.spentPercentage, this.reducedTo);
+    if (!this.config.spendable) return Math.max(Math.min(this.realPercentage, this.reducedTo), 0);
+    return Math.max(Math.min(this.config.percentage(this.totalFill) - this.spentPercentage, this.reducedTo), 0);
   }
 
   get milestones() {
@@ -120,7 +122,22 @@ class RiftState extends GameMechanicState {
   get isCustomEffect() { return true; }
 
   get effectValue() {
-    return this.config.effect(this.config.percentageToFill(this.percentage));
+    const tick = Lazy._tickCounter;
+    const pct = this.percentage;
+    const key = this.config.key;
+    let extra = 0;
+    if (key === "vacuum") extra = player.challenge.eternity.current;
+    else if (key === "decay") extra = PelleRifts.chaos.milestones[0].canBeApplied ? 1 : 0;
+    else if (key === "chaos") extra = player.celestials.pelle.divinities;
+    if (this._effTick === tick && this._effPct === pct && this._effExtra === extra) {
+      return this._effCache;
+    }
+    const res = this.config.effect(this.config.percentageToFill(pct));
+    this._effTick = tick;
+    this._effPct = pct;
+    this._effExtra = extra;
+    this._effCache = res;
+    return res;
   }
 
   get maxValue() {

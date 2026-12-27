@@ -1,4 +1,8 @@
 <script>
+const H1_TIME_BASE = new Decimal(1 / 6);
+const H2_TIME_BASE = new Decimal(1 / 3);
+const H3_TIME_BASE = new Decimal(0.6);
+
 export default {
   name: "HadronsPane",
   data() {
@@ -13,6 +17,7 @@ export default {
       basePercentageCap: 0,
       percentageCap: 0,
       hadronTimer: new Decimal(0),
+      speedFactor: new Decimal(1),
       effect1: new Decimal(1),
       effect2: new Decimal(1),
       effect3: new Decimal(0),
@@ -24,49 +29,51 @@ export default {
       hasEffect4: false,
       hasDark: false,
       hasExotic: false,
+      hasH1Improvement: false,
+      h1ImprovementEffect: 1,
       showWarning: false,
       isFlipped: false
     };
   },
   computed: {
     effect1Time() {
-      return new Decimal(1/6).div(Hadrons.speedFactor).times(this.percentageCap).sub(this.hadronTimer);
+      return this.speedFactor.gt(0) ? H1_TIME_BASE.div(this.speedFactor).times(this.percentageCap).sub(this.hadronTimer) : Decimal.dInf;
     },
     effect2Time() {
-      return new Decimal(1/3).div(Hadrons.speedFactor).times(this.percentageCap).sub(this.hadronTimer);
+      return this.speedFactor.gt(0) ? H2_TIME_BASE.div(this.speedFactor).times(this.percentageCap).sub(this.hadronTimer) : Decimal.dInf;
     },
     effect3Time() {
-      return new Decimal(0.6).div(Hadrons.speedFactor).times(this.percentageCap).sub(this.hadronTimer);
+      return this.speedFactor.gt(0) ? H3_TIME_BASE.div(this.speedFactor).times(this.percentageCap).sub(this.hadronTimer) : Decimal.dInf;
     },
     effect4Time() {
-      return new Decimal(1).div(Hadrons.speedFactor).times(this.percentageCap).sub(this.hadronTimer);
+      return this.speedFactor.gt(0) ? DC.D1.div(this.speedFactor).times(this.percentageCap).sub(this.hadronTimer) : Decimal.dInf;
     },
     effect5Time() {
-      return new Decimal(2).div(Hadrons.speedFactor).times(this.percentageCap).sub(this.hadronTimer);
+      return this.speedFactor.gt(0) ? DC.D2.div(this.speedFactor).times(this.percentageCap).sub(this.hadronTimer) : Decimal.dInf;
     },
     effect1Percent() {
-      let fac = this.hadronTimer.times(100).times(6).times(Hadrons.speedFactor);
-      let per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
+      const fac = this.hadronTimer.times(600).times(this.speedFactor);
+      const per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
       return per.div(100).min(this.basePercentageCap / 100);
     },
     effect2Percent() {
-      let fac = this.hadronTimer.times(100).times(3).times(Hadrons.speedFactor);
-      let per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
+      const fac = this.hadronTimer.times(300).times(this.speedFactor);
+      const per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
       return per.div(100).min(this.basePercentageCap / 100);
     },
     effect3Percent() {
-      let fac = this.hadronTimer.times(100).times(5/3).times(Hadrons.speedFactor);
-      let per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
+      const fac = this.hadronTimer.times(500 / 3).times(this.speedFactor);
+      const per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
       return per.div(100).min(this.basePercentageCap / 100);
     },
     effect4Percent() {
-      let fac = this.hadronTimer.times(100).times(Hadrons.speedFactor);
-      let per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
+      const fac = this.hadronTimer.times(100).times(this.speedFactor);
+      const per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
       return per.div(100).min(this.basePercentageCap / 100);
     },
     effect5Percent() {
-      let fac = this.hadronTimer.times(100).div(2).times(Hadrons.speedFactor);
-      let per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
+      const fac = this.hadronTimer.times(50).times(this.speedFactor);
+      const per = fac.gte(100) ? fac.sub(100).sqrt().add(100) : fac;
       return per.div(100).min(this.basePercentageCap / 100);
     },
     effect1Text() {
@@ -109,8 +116,8 @@ export default {
       return `将所有暗强子转化为强子`;
     },
     extraH1Text() {
-      if (SingularityMilestone.hadronEffect1Improvement.isReached) {
-        return ` 和 ${formatPow(SingularityMilestone.hadronEffect1Improvement.effectOrDefault(1), 2, 3)}`;
+      if (this.hasH1Improvement) {
+        return ` 和 ${formatPow(this.h1ImprovementEffect, 2, 3)}`;
       }
       return "";
     }
@@ -129,6 +136,7 @@ export default {
         (DivinityMilestone.serpentPower.isReached ? 2 : 1);
       this.percentageCap = (Math.pow(this.basePercentageCap - 100, 2) + 100) / 100;
       this.hadronTimer.copyFrom(Hadrons.timeFactor.div(100));
+      this.speedFactor.copyFrom(Hadrons.speedFactor);
       this.effect1.copyFrom(Hadrons.singularityMultiplier);
       this.effect2.copyFrom(Hadrons.darkMatterCapMultiplier);
       this.effect3.copyFrom(Hadrons.darkEnergyAscensionBoost);
@@ -140,6 +148,10 @@ export default {
       this.hasEffect4 = DualityUpgrade(18).isBought;
       this.hasDark = DualityUpgrade(19).isBought;
       this.hasExotic = DivinityMilestone.hadronEmpowerment.isReached;
+      this.hasH1Improvement = SingularityMilestone.hadronEffect1Improvement.isReached;
+      if (this.hasH1Improvement) {
+        this.h1ImprovementEffect = SingularityMilestone.hadronEffect1Improvement.effectOrDefault(1);
+      }
       this.showWarning = Accelerators.emptiness.effectValue2 > 1;
       this.isFlipped = player.universes.current === 2;
     },

@@ -29,6 +29,9 @@ export default {
   computed: {
     resources: () => AlchemyResources.all,
     layout: () => new AlchemyCircleLayout(),
+    maxOrbitRadius() {
+      return this.layout.orbits.map(o => o.radius).max();
+    },
     sizeMultiplier: () => 5,
     infoResource() {
       return this.resources[this.infoResourceId];
@@ -75,18 +78,19 @@ export default {
   },
   methods: {
     update() {
-      this.reactionsAvailable = AlchemyResources.all.filter(res => !res.isBaseResource && res.isUnlocked).length !== 0;
+      this.reactionsAvailable = AlchemyResources.all.some(res => !res.isBaseResource && res.isUnlocked);
       this.realityCreationVisible = Ra.pets.effarig.level >= 25;
-      this.animationTimer += 35;
       this.alchemyCap = Ra.alchemyResourceCap;
       this.capFactor = 1 / GlyphSacrificeHandler.glyphRefinementEfficiency;
       this.createdRealityGlyph = player.reality.glyphs.createdRealityGlyph;
       this.allReactionsDisabled = this.reactions.every(reaction => !reaction.isActive);
       this.realityAmount = AlchemyResource.reality.amount;
+      if (!this.isDoomed && (!this.allReactionsDisabled || this.focusedResourceId !== -1)) {
+        this.animationTimer += 35;
+      }
     },
     orbitSize(orbit) {
-      const maxRadius = this.layout.orbits.map(o => o.radius).max();
-      return `${(orbit.radius / maxRadius * 50)}%`;
+      return `${(orbit.radius / this.maxOrbitRadius * 50)}%`;
     },
     handleMouseEnter(node) {
       this.infoResourceId = node.resource.id;
@@ -258,8 +262,7 @@ export default {
       <span
         v-if="shouldDisplayPelle"
         :class="PelleClass"
-        v-html="pelleSymbol"
-      />
+      >{{ pelleSymbol }}</span>
       <svg class="l-alchemy-orbit-canvas">
         <circle
           v-for="(orbit, i) in layout.orbits"
@@ -314,6 +317,10 @@ export default {
 </template>
 
 <style scoped>
+.l-ra-alchemy-tab {
+  contain: layout style paint;
+}
+
 .o-clickable {
   cursor: pointer;
 }

@@ -1,3 +1,6 @@
+const STAR_GEN_UNL_EXP = [6, 8, 10, 12, 15, 18, 21, 25, 30];
+const STAR_GEN_UNL_DEC = STAR_GEN_UNL_EXP.map(e => Decimal.pow10(e));
+
 export const Ethereal = {
   get isUnlocked() {
     return GalacticPowers.etherealUnlock.isUnlocked;
@@ -46,17 +49,15 @@ export const Ethereal = {
     return Decimal.max(this.starPower.pow(0.2), 1).times(DivinityMilestone.powerBurst.isReached ? 1000 : 1);
   },
   get nextGeneration() {
-    let arr = [];
-    let unl = [6, 8, 10, 12, 15, 18, 21, 25, 30];
+    const sp = Ethereal.starPower;
     for (let t = 0; t < 9; t++) {
-      if (Ethereal.starPower.lt(Decimal.pow10(unl[t]))) arr.push(Decimal.pow10(unl[t]));
+      if (sp.lt(STAR_GEN_UNL_DEC[t])) return STAR_GEN_UNL_DEC[t];
     }
-    return arr[0];
+    return undefined;
   },
   starGeneration(tier) {
-    let unl = [6, 8, 10, 12, 15, 18, 21, 25, 30][tier];
-    if (Ethereal.starPower.lt(Decimal.pow10(unl))) return DC.D0;
-    return Ethereal.starPower.max(1).log10().div(unl).pow(2).div(100);
+    if (Ethereal.starPower.lt(STAR_GEN_UNL_DEC[tier])) return DC.D0;
+    return Ethereal.starPower.max(1).log10().div(STAR_GEN_UNL_EXP[tier]).pow(2).div(100);
   }
 };
 
@@ -122,12 +123,14 @@ export function getEtherealPowerGainPerSecond() {
 
 export function tryAdvanceSector() {
   if (Currency.etherealPower.lt(Ethereal.sectorThreshold)) return;
-  if (DivinityMilestone.ascendedSurge.isReached) {
-    const highestPossibleSector = Decimal.floor(Currency.etherealPower.value.ln().div(
-      Decimal.lambertw(Currency.etherealPower.value.ln()))).add(1);
-    player.endgame.ethereal.sector += highestPossibleSector.sub(player.endgame.ethereal.sector).toNumber();
+  if (DivinityMilestone.ascendedSurge.isReached && Currency.etherealPower.value.gt(1)) {
+    const lnPower = Currency.etherealPower.value.ln();
+    const highestPossibleSector = Decimal.floor(lnPower.div(Decimal.lambertw(lnPower))).add(1);
+    const delta = highestPossibleSector.sub(player.endgame.ethereal.sector).max(0).toNumber();
+    if (Number.isFinite(delta)) player.endgame.ethereal.sector += delta;
+  } else {
+    player.endgame.ethereal.sector++;
   }
-  else player.endgame.ethereal.sector++;
 }
 
 export function resetForStar(id) {
@@ -147,8 +150,10 @@ export function freeStarReset(id, diff) {
   const starName = gainedStarType.config.name;
   const resetReq = gainedStarType.config.resetReq;
   if (Currency.etherealPower.lt(resetReq) || !gainedStarType.isUnlocked) return;
+  const starGen = Ethereal.starGeneration(id);
+  if (starGen.sign === 0) return;
   const resetFormula = Decimal.pow(Currency.etherealPower.value.div(resetReq), 0.5 - id / 20).times(Ethereal.allStarBoost).times(
-    Ethereal.starGeneration(id).times(diff).div(1000));
+    starGen.times(diff).div(1000));
   player.endgame.ethereal.stars[starName] = player.endgame.ethereal.stars[starName].add(resetFormula);
   gainedStarType._rewardTick = -1;
 }

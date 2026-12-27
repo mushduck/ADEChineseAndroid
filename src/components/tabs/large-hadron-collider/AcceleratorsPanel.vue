@@ -2,6 +2,8 @@
 import Accelerator from "./Accelerator";
 import PowerCoreButton from "./PowerCoreButton";
 
+const FALLBACK_NEXT_REQ = Decimal.pow10("1e1000");
+
 export default {
   name: "AcceleratorsPanel",
   components: {
@@ -11,7 +13,6 @@ export default {
   data() {
     return {
       decayRate: 0,
-      time: 0,
       nextAcceleratorReq: new Decimal(),
       nextAcceleratorCurrency: ""
     };
@@ -24,9 +25,9 @@ export default {
   methods: {
     update() {
       this.decayRate = LHC.acceleratorSpeed;
-      this.time = Date.now();
-      this.nextAcceleratorReq.copyFrom(LHC.nextAccelerator ? LHC.nextAccelerator.config.unlockReq() : Decimal.pow10("1e1000"));
-      this.nextAcceleratorCurrency = LHC.nextAccelerator ? LHC.nextAccelerator.config.drainResource : (player.universes.current === 2 ? "正物质" : "反物质");
+      const nextAcc = LHC.nextAccelerator;
+      this.nextAcceleratorReq.copyFrom(nextAcc ? nextAcc.config.unlockReq() : FALLBACK_NEXT_REQ);
+      this.nextAcceleratorCurrency = nextAcc ? nextAcc.config.drainResource : (player.universes.current === 2 ? "正物质" : "反物质");
     }
   }
 };

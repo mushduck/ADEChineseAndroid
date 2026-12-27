@@ -182,3 +182,9 @@ export default {
     </div>
   </div>
 </template>
+
+<style scoped>
+.l-laitela-celestial-tab {
+  contain: layout style paint;
+}
+</style>

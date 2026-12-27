@@ -44,21 +44,6 @@ export default {
       if (this.study.isBought || !this.study.cost || this.ttGen.eq(0)) return null;
       const time = Decimal.sub(this.study.cost, this.currTT).dividedBy(this.ttGen);
       return time.gt(0) ? `在 ${TimeSpan.fromSeconds(time).toStringShort()}后达到足够时间之理` : null;
-    }
-  },
-  methods: {
-    update() {
-      if (this.id === 1) {
-        this.maxTT.copyFrom(Currency.timeTheorems.max);
-        this.showRequirement = !this.study.isBought && (!Perk.bypassECDilation.canBeApplied || player.disablePostReality);
-      }
-      if (this.id === 6) {
-        this.showRequirement = !Pelle.isDoomed;
-      }
-      if (!this.study.isBought) {
-        this.currTT.copyFrom(Currency.timeTheorems.value);
-        this.ttGen.copyFrom(getTTPerSecond().times(Alpha.isRunning || Slabdrill.isCursed ? 1 : getGameSpeedupFactor()));
-      }
     },
     clickHandler() {
       switch (this.id) {
@@ -75,6 +60,23 @@ export default {
           throw new Error("Unrecognized Dilation study was clicked");
       }
     }
+  },
+  methods: {
+    update() {
+      if (this.id === 1) {
+        this.showRequirement = !this.study.isBought && (!Perk.bypassECDilation.canBeApplied || player.disablePostReality);
+        if (this.showRequirement) {
+          this.maxTT.copyFrom(Currency.timeTheorems.max);
+        }
+      }
+      if (this.id === 6) {
+        this.showRequirement = !Pelle.isDoomed;
+      }
+      if (!this.study.isBought) {
+        this.currTT.copyFrom(Currency.timeTheorems.value);
+        this.ttGen.copyFrom(getTTPerSecond().times(Alpha.isRunning || Slabdrill.isCursed ? 1 : getGameSpeedupFactor()));
+      }
+    }
   }
 };
 </script>
@@ -83,7 +85,7 @@ export default {
   <TimeStudyButton
     :setup="setup"
     :ach-tooltip="theoremTimeEstimate"
-    :special-click="clickHandler()"
+    :special-click="clickHandler"
   >
     <DescriptionDisplay :config="study.config" />
     <template v-if="showRequirement">

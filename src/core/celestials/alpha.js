@@ -1097,7 +1097,7 @@ export const Alpha = {
     return 1 - Math.pow(1 - this.alphaDecay, 1 / 4.8);
   },
   get totalSpeedBoost() {
-    return Decimal.pow(Decimal.max(Decimal.log10(Currency.etherealPower.value).sub(7), 0).div(7).add(1), 2).timesEffectsOf(
+    return Decimal.pow(Decimal.max(Decimal.log10(Currency.etherealPower.value.max(1)).sub(7), 0).div(7).add(1), 2).timesEffectsOf(
       Achievement(212),
       Achievement(213)
     );
@@ -1149,22 +1149,25 @@ export const AlphaUnlocks = mapGameDataToObject(
   config => new AlphaUnlockState(config)
 );
 
+const alphaUnlocksById = [];
+for (const u of AlphaUnlocks.all) {
+  alphaUnlocksById[u.id] = u;
+}
+
 export const AlphaArrays = {
   get nerfNames() {
     let nerfs = [];
     for (let n = 0; n < 28; n++) {
-      nerfs.push(typeof AlphaUnlocks.all.find(x => x.id === n).nerfDescription === "function"
-                 ? AlphaUnlocks.all.find(x => x.id === n).nerfDescription()
-                 : AlphaUnlocks.all.find(x => x.id === n).nerfDescription);
+      const desc = alphaUnlocksById[n].nerfDescription;
+      nerfs.push(typeof desc === "function" ? desc() : desc);
     }
     return nerfs;
   },
   get buffNames() {
     let buffs = [];
     for (let n = 0; n < 28; n++) {
-      buffs.push(typeof AlphaUnlocks.all.find(x => x.id === n).buffDescription === "function"
-                 ? AlphaUnlocks.all.find(x => x.id === n).buffDescription()
-                 : AlphaUnlocks.all.find(x => x.id === n).buffDescription);
+      const desc = alphaUnlocksById[n].buffDescription;
+      buffs.push(typeof desc === "function" ? desc() : desc);
     }
     return buffs;
   }
@@ -1188,8 +1191,9 @@ export const AlphaDescriptions = {
   get nerfRow() {
     let nerfs = [];
     if (Alpha.currentStage >= 1) {
+      const names = AlphaArrays.nerfNames;
       for (let n = 0; n < Alpha.currentStage; n++) {
-        nerfs.push(AlphaArrays.nerfNames[n]);
+        nerfs.push(names[n]);
       }
     }
     if (Alpha.currentStage <= 27) {
@@ -1202,8 +1206,9 @@ export const AlphaDescriptions = {
   get buffRow() {
     let buffs = [];
     if (Alpha.currentStage >= 1) {
+      const names = AlphaArrays.buffNames;
       for (let n = 0; n < Alpha.currentStage; n++) {
-        buffs.push(AlphaArrays.buffNames[n]);
+        buffs.push(names[n]);
       }
     }
     if (Alpha.currentStage <= 27) {

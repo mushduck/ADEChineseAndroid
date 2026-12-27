@@ -37,11 +37,21 @@ export class DimensionState {
   }
 
   produceCurrency(currency, diff) {
-    currency.add(this.productionForDiff(diff));
+    const prod = this.productionPerSecond;
+    if (prod.sign === 0) return;
+    currency.add(typeof diff === "number" ? prod.times(diff / 1000) : prod.times(diff).div(1000));
   }
 
   produceDimensions(dimension, diff) {
-    dimension.amount = dimension.amount.plus(this.productionForDiff(diff));
+    const prod = this.productionPerSecond;
+    if (prod.sign === 0) return;
+    dimension.amount = dimension.amount.plus(typeof diff === "number" ? prod.times(diff / 1000) : prod.times(diff).div(1000));
+  }
+
+  produceDimensionsSec(dimension, diffSec) {
+    const prod = this.productionPerSecond;
+    if (prod.sign === 0) return;
+    dimension.amount = dimension.amount.plus(prod.times(diffSec));
   }
 
   static get dimensionCount() { return 9; }

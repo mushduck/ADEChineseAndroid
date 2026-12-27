@@ -14,7 +14,17 @@ export default {
   },
   methods: {
     update() {
-      this.blocks = this.allBlocks.filter(b => (b.isUnlocked?.() ?? true));
+      const next = this.allBlocks.filter(b => (b.isUnlocked?.() ?? true));
+      if (next.length !== this.blocks.length) {
+        this.blocks = next;
+        return;
+      }
+      for (let i = 0; i < next.length; i++) {
+        if (next[i] !== this.blocks[i]) {
+          this.blocks = next;
+          return;
+        }
+      }
     },
     clone(block) {
       const b = {

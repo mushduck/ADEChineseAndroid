@@ -41,7 +41,11 @@ export default {
     },
     update() {
       if (this.currentNews?.dynamic) {
-        this.$refs.line.innerHTML = this.currentNews.text;
+        const text = this.currentNews.text;
+        if (text !== this._lastDynamicText) {
+          this._lastDynamicText = text;
+          this.$refs.line.innerHTML = text;
+        }
       }
       this.enableAnimation = player.options.news.includeAnimated;
     },

@@ -77,7 +77,7 @@ export class DimBoostAutobuyerState extends UpgradeableAutobuyerState {
 
   get interval() {
     return this.isBuyMaxUnlocked
-      ? TimeSpan.fromSeconds(new Decimal(this.buyMaxInterval)).totalMilliseconds.toNumber()
+      ? this.buyMaxInterval * 1000
       : super.interval;
   }
 

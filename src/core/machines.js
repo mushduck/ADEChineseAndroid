@@ -7,6 +7,7 @@ export const MachineHandler = {
   _baseHardcapIM: null,
   _hardcapIM: null,
   _uncappedDM: null,
+  _rmMultCache: null,
 
   _checkCache() {
     const tick = Lazy._tickCounter;
@@ -24,6 +25,7 @@ export const MachineHandler = {
     this._baseHardcapIM = null;
     this._hardcapIM = null;
     this._uncappedDM = null;
+    this._rmMultCache = null;
   },
 
   get baseRMCap() { return DC.E1000; },
@@ -32,8 +34,10 @@ export const MachineHandler = {
     this._checkCache();
     if (this._baseHardcapRM !== null) return this._baseHardcapRM;
     let effectMultipliers = DC.D1;
-    if (ExpansionPack.teresaPack.isBought && !player.disablePostReality) effectMultipliers = effectMultipliers.timesEffectsOf(PerkShopUpgrade.rmMult);
-    if (ExpansionPack.teresaPack.isBought && !player.disablePostReality && !Alpha.isDestroyed) effectMultipliers = effectMultipliers.times(Teresa.rmMultiplier);
+    if (ExpansionPack.teresaPack.isBought && !player.disablePostReality) {
+      effectMultipliers = effectMultipliers.timesEffectsOf(PerkShopUpgrade.rmMult);
+      if (!Alpha.isDestroyed) effectMultipliers = effectMultipliers.times(Teresa.rmMultiplier);
+    }
     if (EffarigUnlock.endgame.canBeApplied) effectMultipliers = effectMultipliers.times(getAdjustedGlyphEffect("effarigrm"));
     const smallBoost = DC.D1.timesEffectsOf(EndgameMastery(153));
     const largeBoost = DC.D1.timesEffectsOf(SingularityMilestone.rmCap, Ra.unlocks.realityMachineCap).times(DivineDimensions.conversionFormula2).timesEffectOf(ResurgenceUpgrade.machineSurge);
@@ -56,8 +60,11 @@ export const MachineHandler = {
   },
 
   get realityMachineMultiplier() {
-    return new Decimal(ShopPurchase.RMPurchases.currentMult).timesEffectOf(PerkShopUpgrade.rmMult).times(
+    this._checkCache();
+    if (this._rmMultCache !== null) return this._rmMultCache;
+    this._rmMultCache = new Decimal(ShopPurchase.RMPurchases.currentMult).timesEffectOf(PerkShopUpgrade.rmMult).times(
       getAdjustedGlyphEffect("effarigrm")).times(Achievement(167).effectOrDefault(1));
+    return this._rmMultCache;
   },
 
   get uncappedRM() {
@@ -71,14 +78,18 @@ export const MachineHandler = {
     let rmGain = DC.E3.pow(log10FinalEP.div(4000).sub(1));
     // Increase base RM gain if <10 RM
     if (rmGain.gte(1) && rmGain.lt(10)) rmGain = log10FinalEP.times(0.00675).sub(26);
-    rmGain = rmGain.times(this.realityMachineMultiplier);
-    rmGain = rmGain.times(Teresa.rmMultiplier);
+    rmGain = rmGain.times(this.realityMachineMultiplier).times(Teresa.rmMultiplier);
+    let powExp = DivineDimensions.conversionFormula2;
     if (EndgameMastery(143).isBought) {
-      rmGain = rmGain.powEffectsOf(EndgameMastery(143));
+      powExp = Effects.mulFactor(EndgameMastery(143).effectValue, powExp);
     }
-    rmGain = rmGain.pow(DivineDimensions.conversionFormula2);
-    rmGain = rmGain.times(ResurgenceUpgrade.rmSurge.isBought && !player.disablePostReality ? player.realities : 1);
-    rmGain = rmGain.powEffectOf(CompressionUpgrade.entanglementSplit);
+    rmGain = Effects.applyPow(rmGain, powExp);
+    if (ResurgenceUpgrade.rmSurge.isBought && !player.disablePostReality) {
+      rmGain = rmGain.times(player.realities);
+    }
+    if (CompressionUpgrade.entanglementSplit.isBought) {
+      rmGain = rmGain.powEffectOf(CompressionUpgrade.entanglementSplit);
+    }
     this._uncappedRM = rmGain.floor();
     return this._uncappedRM;
   },
@@ -126,7 +137,7 @@ export const MachineHandler = {
       return this._uncappedIM;
     }
     const logRM = this.uncappedRM.add(1).log10();
-    const logLogRM = Decimal.log10(logRM);
+    const logLogRM = Decimal.log10(logRM.max(1));
     this._uncappedIM = Decimal.pow(Decimal.clampMin(logRM.sub(1000), 0), 2).times(
       Decimal.pow(Decimal.clampMin(logRM.sub(100000), 1), 0.2)).times(
       Decimal.pow(Decimal.clampMin(logRM.div(1000000000), 1), logLogRM.div(7.5))).pow(
@@ -172,8 +183,10 @@ export const MachineHandler = {
 
   estimateIMTimer(cost) {
     const imCap = this.currentIMCap;
-    if (imCap.lte(cost)) return Infinity;
     const currentIM = Currency.imaginaryMachines.value;
+    if (currentIM.gte(cost)) return DC.D0;
+    if (imCap.lte(cost)) return Infinity;
+    if (currentIM.gte(imCap)) return DC.D0;
     // This is doing log(a, 1/2) - log(b, 1/2) where a is % left to imCap of cost and b is % left to imCap of current
     // iM. log(1 - x, 1/2) should be able to estimate the time taken for iM to increase from 0 to imCap * x since every
     // fixed interval the difference between current iM to max iM should decrease by a factor of 1/2.
@@ -250,8 +263,10 @@ export const MachineHandler = {
 
   estimateDMTimer(cost) {
     const jmCap = this.currentDMCap;
-    if (jmCap.lte(cost)) return Infinity;
     const currentDM = Currency.dualMachines.value;
+    if (currentDM.gte(cost)) return DC.D0;
+    if (jmCap.lte(cost)) return Infinity;
+    if (currentDM.gte(jmCap)) return DC.D0;
     // This is doing log(a, 1/2) - log(b, 1/2) where a is % left to jmCap of cost and b is % left to jmCap of current
     // jM. log(1 - x, 1/2) should be able to estimate the time taken for jM to increase from 0 to jmCap * x since every
     // fixed interval the difference between current jM to max jM should decrease by a factor of 1/2.

@@ -17,12 +17,12 @@ export default {
   data() {
     return {
       showContainer: false,
-      infinityPoints: new Decimal(0),
+      ipText: "",
       isTesseractUnlocked: false,
-      tesseractCost: new Decimal(0),
       tesseractText: "",
+      tesseractProgressFull: false,
       hasCelestial: false,
-      celInfinityPoints: new Decimal(0),
+      cipText: "",
     };
   },
   methods: {
@@ -30,27 +30,38 @@ export default {
       this.showContainer = player.break || PlayerProgress.infinityUnlocked();
       if (!this.showContainer || this.mode === "normal") return;
       if (this.mode === "normal-resource") {
-        this.infinityPoints.copyFrom(Currency.infinityPoints.value.floor());
+        this.ipText = format(Currency.infinityPoints.value.floor(), 2);
         return;
       }
       if (this.mode === "celestial" || this.mode === "celestial-resource") {
         this.hasCelestial = PlayerProgress.celestialInfinityUnlocked() && !Slabdrill.isCursed;
         if (this.mode === "celestial-resource" && this.hasCelestial) {
-          this.celInfinityPoints.copyFrom(Currency.celestialInfinityPoints.value.floor());
+          this.cipText = format(Currency.celestialInfinityPoints.value.floor(), 2);
         }
         return;
       }
 
-      this.infinityPoints.copyFrom(Currency.infinityPoints.value.floor());
+      const ip = Currency.infinityPoints.value.floor();
+      this.ipText = format(ip, 2);
       this.isTesseractUnlocked = Enslaved.isCompleted && !player.disablePostReality;
-      this.tesseractCost = Tesseracts.nextCost;
-      this.tesseractText = this.tesseractProgress();
+      if (this.isTesseractUnlocked) {
+        this.tesseractText = this.tesseractProgress(ip, Tesseracts.nextCost);
+      }
       this.hasCelestial = PlayerProgress.celestialInfinityUnlocked() && !Slabdrill.isCursed;
-      this.celInfinityPoints.copyFrom(Currency.celestialInfinityPoints.value.floor());
+      if (this.hasCelestial) this.cipText = format(Currency.celestialInfinityPoints.value.floor(), 2);
     },
-    tesseractProgress() {
-      const progress = this.infinityPoints.add(1).log10().div(this.tesseractCost.log10()).toNumber();
-      if (progress > 1) return `<b>(${formatPercents(1)})</b>`;
+    tesseractProgress(ip, cost) {
+      const denom = cost.log10();
+      if (denom.lte(0)) {
+        this.tesseractProgressFull = true;
+        return `(${formatPercents(1)})`;
+      }
+      const progress = ip.add(1).log10().div(denom).toNumber();
+      if (progress > 1) {
+        this.tesseractProgressFull = true;
+        return `(${formatPercents(1)})`;
+      }
+      this.tesseractProgressFull = false;
       return `(${formatPercents(progress, 2, 2)})`;
     },
   },
@@ -64,8 +75,11 @@ export default {
       class="c-prestige-button-container"
     >
       <div v-if="mode === 'both'" class="c-infinity-points">
-        你拥有 <span class="c-game-header__ip-amount">{{ format(infinityPoints, 2) }}</span> {{ pluralize("无限点数", infinityPoints) }}。
-        <span v-if="isTesseractUnlocked" v-html="tesseractText" />
+        你拥有 <span class="c-game-header__ip-amount">{{ ipText }}</span> 无限点数。
+        <template v-if="isTesseractUnlocked">
+          <b v-if="tesseractProgressFull">{{ tesseractText }}</b>
+          <span v-else>{{ tesseractText }}</span>
+        </template>
       </div>
       <BigCrunchButton />
     </div>
@@ -74,15 +88,15 @@ export default {
       class="c-prestige-button-container"
     >
       <div v-if="mode === 'both'" class="c-infinity-points">
-        你拥有 <span class="c-game-header__cip-amount">{{ format(celInfinityPoints, 2) }}</span> {{ pluralize("天界无限点数", celInfinityPoints) }}。
+        你拥有 <span class="c-game-header__cip-amount">{{ cipText }}</span> 天界无限点数。
       </div>
       <CelestialCrunchButton />
     </div>
     <div v-if="showContainer && mode === 'celestial-resource'" class="c-mobile-resource-item">
-      <div v-if="hasCelestial">你拥有 <span class="c-game-header__cip-amount">{{ format(celInfinityPoints, 2) }}</span> <span class="c-currency-unit">天界无限点数。</span></div>
+      <div v-if="hasCelestial">你拥有 <span class="c-game-header__cip-amount">{{ cipText }}</span> <span class="c-currency-unit">天界无限点数。</span></div>
     </div>
     <div v-if="showContainer && mode === 'normal-resource'" class="c-mobile-resource-item">
-      <div>你拥有 <span class="c-game-header__ip-amount">{{ format(infinityPoints, 2) }}</span> <span class="c-currency-unit">无限点数。</span></div>
+      <div>你拥有 <span class="c-game-header__ip-amount">{{ ipText }}</span> <span class="c-currency-unit">无限点数。</span></div>
     </div>
   </div>
 </template>

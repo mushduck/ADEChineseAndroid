@@ -51,17 +51,18 @@ export class NormalTimeStudyState extends TimeStudyState {
     const check = req => (typeof req === "number"
       ? TimeStudy(req).isBought
       : req());
-    const currTree = GameCache.currentStudyTree.value;
     switch (this.config.reqType) {
       case TS_REQUIREMENT_TYPE.AT_LEAST_ONE:
         return this.config.requirement.some(r => check(r));
       case TS_REQUIREMENT_TYPE.ALL:
         return this.config.requirement.every(r => check(r));
-      case TS_REQUIREMENT_TYPE.DIMENSION_PATH:
+      case TS_REQUIREMENT_TYPE.DIMENSION_PATH: {
         // In some cases of loading, sometimes the current tree might be undefined when this code is executed. The
         // exact situations seem unclear, but it may be an interaction between the automator and offline progress
+        const currTree = GameCache.currentStudyTree.value;
         return this.config.requirement.every(r => check(r)) && currTree &&
           currTree.currDimPathCount < currTree.allowedDimPathCount;
+      }
       default:
         throw Error(`Unrecognized TS requirement type: ${this.reqType}`);
     }
@@ -103,7 +104,6 @@ export class NormalTimeStudyState extends TimeStudyState {
     Currency.timeTheorems.subtract(this.cost);
     GameCache.timeStudies.invalidate();
     GameCache.currentStudyTree.invalidate();
-    TimeStudyTree.commitToGameState([TimeStudy(this.id)]);
     if (this.id === 181 && Pelle.isDoomed) Achievement(186).unlock();
     if (this.id === 61 && Alpha.isRunning && Alpha.currentStage === 12) {
       Alpha.advanceLayer();

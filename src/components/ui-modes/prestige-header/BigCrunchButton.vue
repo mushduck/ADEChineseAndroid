@@ -4,17 +4,17 @@ export default {
   data() {
     return {
       isVisible: false,
-      gainedIP: new Decimal(0),
-      currentIPRate: new Decimal(0),
-      peakIPRate: new Decimal(0),
-      peakIPRateVal: new Decimal(0),
-      currentIP: new Decimal(0),
+      gainedIPText: "",
+      currentIPRateText: "",
+      peakIPRateText: "",
+      peakIPRateValText: "",
+      amountColor: "",
+      amountTransition: "0s",
       tesseractAffordable: false,
       canCrunch: false,
-      infinityGoal: new Decimal(0),
+      infinityGoalText: "",
       inAntimatterChallenge: false,
       hover: false,
-      headerTextColored: true,
       creditsClosed: false,
       showIPRate: false,
       isFlipped: false
@@ -27,39 +27,50 @@ export default {
         "o-pelle-disabled-pointer": this.creditsClosed
       };
     },
-    // Show IP/min below this threshold, color the IP number above it
     rateThreshold: () => 5e11,
     amountStyle() {
-      return Theme.interpolatedAmountStyle(
-        this.gainedIP,
-        this.currentIP,
-        this.hover,
-        this.headerTextColored,
-        this.rateThreshold
-      );
+      return this.amountColor
+        ? { color: this.amountColor, "transition-duration": this.amountTransition }
+        : { "transition-duration": this.amountTransition };
     },
   },
   methods: {
     update() {
       this.isVisible = player.break;
       this.tesseractAffordable = Tesseracts.canBuyTesseract;
-      if (!this.isVisible) return;
-      this.canCrunch = Player.canCrunch;
-      this.infinityGoal.copyFrom(Player.infinityGoal);
-      this.inAntimatterChallenge = Player.isInAntimatterChallenge;
-      this.headerTextColored = player.options.headerTextColored;
+      if (!this.isVisible || this.tesseractAffordable) return;
+      const canCrunch = Player.canCrunch;
+      this.canCrunch = canCrunch;
       this.creditsClosed = GameEnd.creditsEverClosed;
+      this.isFlipped = player.universes.current === 2;
+      if (!canCrunch) {
+        this.infinityGoalText = format(Player.infinityGoal, 2, 2);
+        return;
+      }
+      this.inAntimatterChallenge = Player.isInAntimatterChallenge;
+      if (this.inAntimatterChallenge) return;
 
       const gainedIP = gainedInfinityPoints();
-      this.currentIP.copyFrom(Currency.infinityPoints);
-      this.gainedIP.copyFrom(gainedIP);
-      this.peakIPRate.copyFrom(player.records.thisInfinity.bestIPmin);
-      this.showIPRate = this.peakIPRate.lte(this.rateThreshold);
-      if (this.showIPRate) {
-        this.currentIPRate.copyFrom(gainedIP.dividedBy(Math.clampMin(0.0005, Time.thisInfinityRealTime.totalMinutes.toNumber())));
-        this.peakIPRateVal.copyFrom(player.records.thisInfinity.bestIPminVal);
+      this.gainedIPText = format(gainedIP, 2);
+      const style = Theme.interpolatedAmountStyle(
+        gainedIP,
+        Currency.infinityPoints.value,
+        this.hover,
+        player.options.headerTextColored,
+        this.rateThreshold
+      );
+      this.amountColor = style.color || "";
+      this.amountTransition = style["transition-duration"] || "0s";
+      const peakIPRate = player.records.thisInfinity.bestIPmin;
+      const showIPRate = peakIPRate.lte(this.rateThreshold);
+      this.showIPRate = showIPRate;
+      if (showIPRate) {
+        this.currentIPRateText = format(
+          gainedIP.dividedBy(Math.clampMin(0.0005, Time.thisInfinityRealTime.totalMinutes.toNumber())), 2
+        );
+        this.peakIPRateText = format(peakIPRate, 2);
+        this.peakIPRateValText = format(player.records.thisInfinity.bestIPminVal, 2);
       }
-      this.isFlipped = player.universes.current === 2;
     },
     switchToInfinity() {
       Tab.dimensions.infinity.show(true);
@@ -83,7 +94,7 @@ export default {
   >
     <!-- Cannot Crunch -->
     <template v-if="!canCrunch">
-      达到 {{ format(infinityGoal, 2, 2) }}
+      达到 {{ infinityGoalText }}
       <br>
       {{ isFlipped ? "正物质" : "反物质" }}
     </template>
@@ -99,13 +110,12 @@ export default {
     <template v-else>
       <div class="c-prestige-gain-line">
         获得
-        <span :style="amountStyle">{{ format(gainedIP, 2) }}</span>
-        <span v-if="showIPRate"> 无限点数</span>
-        <span v-else> 无限{{ pluralize("点数", gainedIP) }}</span>
+        <span :style="amountStyle">{{ gainedIPText }}</span>
+        <span> 无限点数</span>
       </div>
       <template v-if="showIPRate">
-        <div class="c-prestige-rate-line">当前 {{ format(currentIPRate, 2) }}/分</div>
-        <div class="c-prestige-rate-line">峰值 {{ format(peakIPRate, 2) }}/分 ({{ format(peakIPRateVal, 2) }})</div>
+        <div class="c-prestige-rate-line">当前 {{ currentIPRateText }}/分</div>
+        <div class="c-prestige-rate-line">峰值 {{ peakIPRateText }}/分 ({{ peakIPRateValText }})</div>
       </template>
     </template>
   </button>

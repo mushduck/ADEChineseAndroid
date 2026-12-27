@@ -1,11 +1,6 @@
 <script>
-import HintText from "@/components/HintText";
-
 export default {
   name: "SecretAchievement",
-  components: {
-    HintText
-  },
   props: {
     achievement: {
       type: Object,
@@ -16,7 +11,8 @@ export default {
     return {
       isUnlocked: false,
       isMouseOver: false,
-      showUnlockState: false
+      showUnlockState: false,
+      showHintText: false
     };
   },
   computed: {
@@ -57,6 +53,7 @@ export default {
     update() {
       this.isUnlocked = this.achievement.isUnlocked;
       this.showUnlockState = player.options.showHintText.achievementUnlockStates;
+      this.showHintText = player.options.showHintText.achievements || ui.view.shiftDown;
     },
     onMouseEnter() {
       clearTimeout(this.mouseOverInterval);
@@ -82,30 +79,29 @@ export default {
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
   >
-    <HintText
-      type="achievements"
-      class="l-hint-text--achievement"
+    <span
+      v-if="showHintText"
+      class="o-hint-text l-hint-text--achievement"
     >
       S{{ id }}
-    </HintText>
-    <div class="o-achievement__tooltip">
-      <template v-if="isMouseOver">
-        <div class="o-achievement__tooltip__name">
-          {{ config.name }} (S{{ id }})
-        </div>
-        <div
-          v-if="isUnlocked"
-          class="o-achievement__tooltip__description"
-        >
-          {{ config.description }}
-        </div>
-      </template>
-    </div>
+    </span>
     <div
-      v-if="showUnlockState"
-      :class="indicatorClassObject"
+      v-if="isMouseOver"
+      class="o-achievement__tooltip"
     >
-      <i :class="indicatorIconClass" />
+      <div class="o-achievement__tooltip__name">
+        {{ config.name }} (S{{ id }})
+      </div>
+      <div
+        v-if="isUnlocked"
+        class="o-achievement__tooltip__description"
+      >
+        {{ config.description }}
+      </div>
     </div>
+    <i
+      v-if="showUnlockState"
+      :class="[indicatorClassObject, indicatorIconClass]"
+    />
   </div>
 </template>

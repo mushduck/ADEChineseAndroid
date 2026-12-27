@@ -113,6 +113,7 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
+  contain: layout style paint;
 }
 
 .l-pelle-all-content-container {
@@ -184,26 +185,15 @@ export default {
   justify-content: center;
   align-items: center;
   font-size: 10rem;
-  text-shadow: 0 0 1.5rem #9b0101;
   background: white;
   border: var(--var-border-width, 0.4rem) solid var(--color-pelle--base);
   border-radius: 50%;
-  box-shadow: 0 0 1.5rem #9b0101;
   margin: auto;
   margin-top: 3rem;
-  transition-duration: 0.4s;
 }
 
 .pelle-doom-button:hover .pelle-icon-container {
   color: var(--color-pelle--base);
   background: black;
-}
-
-@keyframes a-roll {
-  100% { transform: rotateY(360deg); }
-}
-
-.pelle-icon {
-  animation: a-roll infinite 8s linear;
 }
 </style>

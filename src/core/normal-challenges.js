@@ -13,7 +13,7 @@ export function updateNormalAndInfinityChallenges(diff) {
       const values = [Currency.antimatter.value, Currency.matter.value];
       softReset(0, true, true);
       Modal.message.show(`你的 ${format(values[0], 2, 2)} ${player.universes.current === 2 ? "正物质" : "反物质"}已被 ${format(values[1], 2, 2)}
-        ${player.universes.current === 2 ? "反物质" : "正物质"}.`, { closeEvent: GAME_EVENT.BIG_CRUNCH_AFTER }, 1);
+        ${player.universes.current === 2 ? "反物质" : "正物质"}消灭。`, { closeEvent: GAME_EVENT.BIG_CRUNCH_AFTER }, 1);
     }
   }
 

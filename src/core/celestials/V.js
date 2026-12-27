@@ -227,7 +227,8 @@ export const V = {
     this.spaceTheorems = player.disablePostReality ? 0 : new Decimal(sum).times(ExpansionPack.vPack.isBought ? 2 : 1).times(
       Ra.unlocks.spaceTheoremBoost.effectOrDefault(1)).times(Effects.product(ResurgenceUpgrade.synergy3)).times(
       ReplicantiMultipliers.stMult).pow(
-      (ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality) ? ReplicantiMultipliers.stPow : 1).toNumber();
+      (ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality) ? ReplicantiMultipliers.stPow : 1)
+      .clampMax(Number.MAX_VALUE).toNumber();
   },
   reset() {
     player.celestials.v = {
@@ -239,6 +240,12 @@ export const V = {
       STSpent: 0,
       runGlyphs: [[], [], [], [], [], [], [], [], []],
       runRecords: [DC.E1.neg(), DC.D0, DC.D0, DC.D0, DC.D0, DC.D0, DC.D0, DC.D0, DC.D0],
+      wantsFlipped: true,
+      upgrades: Array.repeat(0, 1),
+      vTime: 0,
+      vAuto: 0,
+      vTotal: 0,
+      vLayer: 0,
     };
     this.spaceTheorems = 0;
   },

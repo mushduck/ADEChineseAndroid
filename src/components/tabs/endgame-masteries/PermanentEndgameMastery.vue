@@ -18,7 +18,6 @@ export default {
     return {
       showRequirement: false,
       maxES: new Decimal(),
-      currES: new Decimal(),
     };
   },
   computed: {
@@ -43,15 +42,6 @@ export default {
       }
       return "";
     },
-  },
-  methods: {
-    update() {
-      if (this.id <= 3) {
-        this.maxES.copyFrom(Currency.endgameSkills.max);
-      }
-      this.showRequirement = !this.mastery.isBought;
-      this.currES.copyFrom(Currency.endgameSkills.value);
-    },
     clickHandler() {
       switch (this.id) {
         case 1:
@@ -66,6 +56,14 @@ export default {
           throw new Error("Unrecognized Permanent Mastery was clicked");
       }
     }
+  },
+  methods: {
+    update() {
+      this.showRequirement = !this.mastery.isBought;
+      if (this.id <= 3 && this.showRequirement) {
+        this.maxES.copyFrom(Currency.endgameSkills.max);
+      }
+    }
   }
 };
 </script>
@@ -73,7 +71,7 @@ export default {
 <template>
   <EndgameMasteryButton
     :setup="setup"
-    :special-click="clickHandler()"
+    :special-click="clickHandler"
   >
     <DescriptionDisplay :config="mastery.config" />
     <template v-if="showRequirement">

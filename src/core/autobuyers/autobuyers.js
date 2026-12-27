@@ -192,7 +192,11 @@ export const Autobuyers = (function() {
 
       // The canTick condition must be checked after the previous autobuyer has triggered
       // in order to avoid slow dimension autobuyers.
-      for (const autobuyer of Autobuyers.all) {
+      const list = Autobuyers.all;
+      for (let i = 0, len = list.length; i < len; i++) {
+        const autobuyer = list[i];
+        const data = autobuyer.data;
+        if (!data || !data.isActive) continue;
         if (autobuyer.canTick) autobuyer.tick();
       }
 

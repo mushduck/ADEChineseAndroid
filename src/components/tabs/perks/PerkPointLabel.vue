@@ -9,7 +9,7 @@ export default {
   data() {
     return {
       pp: new Decimal(0),
-      treeLayout: 0,
+      treeLayout: 2,
       physicsEnabled: false,
       physicsOverride: false,
     };
@@ -21,6 +21,12 @@ export default {
     physicsText() {
       const enableStr = (this.physicsOverride ?? this.physicsEnabled) ? "已启用" : "已禁用";
       return `${enableStr}${this.physicsOverride === undefined ? "" : "（固定）"}`;
+    },
+    physicsClassObject() {
+      return {
+        "o-primary-btn c-button-physics": true,
+        "o-primary-btn--disabled": this.physicsOverride !== undefined
+      };
     }
   },
   created() {
@@ -31,17 +37,21 @@ export default {
     update() {
       this.pp.copyFrom(Decimal.floor(Currency.perkPoints.value));
       this.physicsEnabled = player.options.perkPhysicsEnabled;
+      if (this.treeLayout !== player.options.perkLayout) {
+        this.treeLayout = player.options.perkLayout;
+        const layout = PerkLayouts[this.treeLayout];
+        this.physicsOverride = layout.forcePhysics;
+        if (PerkNetwork.currentLayout !== layout) {
+          PerkNetwork.currentLayout = layout;
+          PerkNetwork.setPhysics(player.options.perkPhysicsEnabled);
+          PerkNetwork.moveToDefaultLayoutPositions(this.treeLayout);
+        }
+      }
     },
     togglePhysics() {
       if (this.physicsOverride !== undefined) return;
       player.options.perkPhysicsEnabled = !player.options.perkPhysicsEnabled;
       PerkNetwork.setPhysics(player.options.perkPhysicsEnabled);
-    },
-    physicsClassObject() {
-      return {
-        "o-primary-btn c-button-physics": true,
-        "o-primary-btn--disabled": this.physicsOverride !== undefined
-      };
     },
     centerTree() {
       PerkNetwork.resetPosition(true);
@@ -84,7 +94,7 @@ export default {
         复兴树布局：{{ layoutText }}
       </PrimaryButton>
       <PrimaryButton
-        :class="physicsClassObject()"
+        :class="physicsClassObject"
         @click="togglePhysics"
       >
         物理效果：{{ physicsText }}

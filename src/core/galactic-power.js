@@ -8,7 +8,15 @@ export class GalacticPowerState {
   }
 
   get reward() {
-    return this.config.effect();
+    const tick = Lazy._tickCounter;
+    const gp = player.endgame.galacticPower;
+    if (this._rewardCache !== undefined && this._rewardTick === tick && this._rewardGP === gp) {
+      return this._rewardCache;
+    }
+    this._rewardTick = tick;
+    this._rewardGP = gp;
+    this._rewardCache = this.config.effect();
+    return this._rewardCache;
   }
 
   get unlockGP() {

@@ -37,7 +37,6 @@ export default {
   methods: {
     update() {
       const accelerator = this.accelerator;
-      this.effects = accelerator.effects;
       this.isActive = accelerator.isActive;
       this.isMaxed = accelerator.isMaxed;
       this.percentage = accelerator.percentage;
@@ -179,50 +178,6 @@ export default {
 </template>
 
 <style scoped>
-@keyframes a-accelerator-bar-overfill-pulse {
-  /* #ed143d66 is the base pelle colour except transparent. */
-  0% { box-shadow: 0 0 0.7rem 1rem rgba(237, 20, 61, 40%); }
-  50% { box-shadow: 0 0 1.5rem 0 rgba(237, 20, 61, 40%); }
-  100% { box-shadow: 0 0 0.7rem 1rem rgba(237, 20, 61, 40%); }
-}
-
-@keyframes a-accelerator-bar-overfill-pulse-but-green {
-  0% { box-shadow: 0 0 0.7rem 1rem rgba(124, 183, 39, 53.3%); }
-  50% { box-shadow: 0 0 1.5rem 0 rgba(124, 183, 39, 53.3%); }
-  100% { box-shadow: 0 0 0.7rem 1rem rgba(124, 183, 39, 53.3%); }
-}
-
-/* ACTIVE ACCELERATOR FILLING STYLES */
-@keyframes a-accelerator-bar-filling-sweep {
-  0% {
-    width: 0;
-    left: 0;
-  }
-
-  10% {
-    width: 2rem;
-    left: 0;
-  }
-
-  90% {
-    width: 2rem;
-    left: calc(100% - 2rem);
-  }
-
-  100% {
-    width: 0;
-    left: 100%;
-  }
-}
-
-@keyframes a-accelerator-bar-unfinished-milestone-flash {
-  0% { opacity: 1; }
-  20% { opacity: 1; }
-  50% { opacity: 0.3; }
-  80% { opacity: 1; }
-  100% { opacity: 1; }
-}
-
 /* #region CONTAINER STYLES */
 .c-accelerator-bar {
   display: flex;
@@ -235,6 +190,7 @@ export default {
   border: var(--var-border-width, 0.2rem) solid var(--color-alpha--base);
   border-radius: var(--var-border-radius, 0.5rem);
   margin-bottom: 1rem;
+  contain: layout style paint;
 }
 
 .s-base--metro .c-accelerator-bar {
@@ -248,13 +204,7 @@ export default {
 
 .c-accelerator-bar--filling,
 .c-accelerator-bar--idle {
-  transition: box-shadow 0.5s;
   cursor: pointer;
-}
-
-.c-accelerator-bar--filling:hover,
-.c-accelerator-bar--idle:hover {
-  box-shadow: 0 0 2rem var(--color-alpha--base);
 }
 
 .l-overflow-hidden {
@@ -276,11 +226,6 @@ export default {
   bottom: 0;
   left: 0;
   z-index: 0;
-  box-shadow: inset 0 0 0.3rem 0.1rem #222222;
-}
-
-.c-accelerator-bar--filling .o-accelerator-bar-overlay {
-  box-shadow: inset 0 0 0.3rem 0.1rem var(--color-alpha--base);
 }
 /* #endregion CONTAINER STYLES */
 
@@ -307,20 +252,11 @@ export default {
 }
 
 .c-accelerator-bar-overfill-container {
-  animation: a-accelerator-bar-overfill-pulse 1s infinite linear;
-}
-
-.t-s1 .c-accelerator-bar-overfill-container {
-  animation: a-accelerator-bar-overfill-pulse-but-green 1s infinite linear;
+  border-color: var(--color-pelle--base);
 }
 
 .o-accelerator-bar-active-fill {
-  height: 100%;
-  position: absolute;
-  z-index: 1;
-  opacity: 0.3;
-  background: var(--color-pelle--base);
-  animation: a-accelerator-bar-filling-sweep infinite 2s linear;
+  display: none;
 }
 /* #endregion SPECIAL BAR OVERLAY STYLES */
 
@@ -328,8 +264,8 @@ export default {
 .o-accelerator-bar-percentage {
   z-index: 2;
   font-size: 1.5rem;
+  font-weight: bold;
   color: var(--color-text);
-  filter: drop-shadow(0.1rem 0.1rem 0.1rem var(--color-pelle--base));
 
   /* This keeps the percentage from blocking the hover area */
   pointer-events: none;
@@ -352,11 +288,10 @@ export default {
   position: absolute;
   z-index: 1;
   background: var(--color-pelle--base);
-  animation: a-accelerator-bar-unfinished-milestone-flash infinite 1s linear;
 }
 
 .o-accelerator-bar-milestone-line--unlocked {
-  animation: none;
+  opacity: 1;
 }
 /* #endregion MILESTONE STYLES */
 </style>

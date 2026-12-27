@@ -267,10 +267,10 @@ export class EternityChallengeState extends GameMechanicState {
         reason = restriction => `已经自动完成了永恒挑战 ${this.id} ，并且让下一级挑战还可以进行小于 ${quantify("的游戏时间", restriction, 0, 1)}`;
       }
     } else if (this.id === 4) {
-      reason = restriction => `由于你的无限次数超过了 ${quantifyInt("Infinity", restriction)}，` +
+      reason = restriction => `由于你的无限次数超过了 ${quantifyInt("", restriction)}，` +
       `永恒挑战 ${this.id} 失败，你已退出永恒挑战 ${this.id} 。`;
     } else if (this.id === 12) {
-      reason = restriction => `由于你的游戏内挑战用时超过了 ${quantify("in-game second", restriction, 0, 1)}，` +
+      reason = restriction => `由于你的游戏内挑战用时超过了 ${quantify("", restriction, 0, 1)}，` +
       `永恒挑战 ${this.id} 失败`;
     }
     Modal.message.show(`${reason(this.config.restriction(this.completions))}`,

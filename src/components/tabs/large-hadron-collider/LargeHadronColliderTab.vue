@@ -5,6 +5,11 @@ import AcceleratorsPanel from "./AcceleratorsPanel";
 import NullUpgradesTabComponent from "./NullUpgradesTabComponent";
 import PrimaryButton from "@/components/PrimaryButton";
 
+const TEXT_SHIFT = ["Glitched", "Corrupted", "Disrupted"];
+const AM_SOFTCAP_1 = Decimal.pow10(1e200);
+const AM_SOFTCAP_2 = Decimal.pow10(1e260);
+const AM_SOFTCAP_3 = Decimal.pow10(1e280);
+
 export default {
   name: "LargeHadronColliderTab",
   components: {
@@ -15,17 +20,17 @@ export default {
   data() {
     return {
       hasAccelerator: false,
-      unlockReq: new Decimal(),
+      unlockReq: AM_SOFTCAP_1,
       canSeeEntropy1: false,
       canSeeEntropy2: false,
       canSeeEntropy3: false,
       entropyCorrupted: false,
-      textShift: [],
+      textShift: TEXT_SHIFT,
       hadronSpeed: 0,
       accelPower: 1,
       amSoftcap: new Decimal(),
-      amSoftcap2: new Decimal(),
-      amSoftcap3: new Decimal(),
+      amSoftcap2: AM_SOFTCAP_2,
+      amSoftcap3: AM_SOFTCAP_3,
       amHardcap: new Decimal(),
       isRunning: false,
       highestAntimatter: new Decimal(),
@@ -80,17 +85,13 @@ export default {
   methods: {
     update() {
       this.hasAccelerator = Accelerators.all.some(a => a.isUnlocked);
-      this.unlockReq.copyFrom(Decimal.pow10(1e200));
-      this.canSeeEntropy1 = player.records.totalAntimatterOutsideDoom.gte(Decimal.pow10(1e200)) && !Slabdrill.isCursed;
-      this.canSeeEntropy2 = player.records.totalAntimatterOutsideDoom.gte(Decimal.pow10(1e260)) && !Pelle.isDoomed && !Slabdrill.isCursed;
-      this.canSeeEntropy3 = player.records.totalAntimatterOutsideDoom.gte(Decimal.pow10(1e280)) && !Pelle.isDoomed && !Slabdrill.isCursed;
+      this.canSeeEntropy1 = player.records.totalAntimatterOutsideDoom.gte(AM_SOFTCAP_1) && !Slabdrill.isCursed;
+      this.canSeeEntropy2 = player.records.totalAntimatterOutsideDoom.gte(AM_SOFTCAP_2) && !Pelle.isDoomed && !Slabdrill.isCursed;
+      this.canSeeEntropy3 = player.records.totalAntimatterOutsideDoom.gte(AM_SOFTCAP_3) && !Pelle.isDoomed && !Slabdrill.isCursed;
       this.entropyCorrupted = Slabdrill.isCursed;
-      this.textShift = ["Glitched", "Corrupted", "Disrupted"];
       this.hadronSpeed = LHC.hadronSpeed;
       this.accelPower = LHC.acceleratorSpeed * 100000;
-      this.amSoftcap.copyFrom(Pelle.isDoomed ? DC.E9E15 : Decimal.pow10(1e200));
-      this.amSoftcap2.copyFrom(Decimal.pow10(1e260));
-      this.amSoftcap3.copyFrom(Decimal.pow10(1e280));
+      this.amSoftcap.copyFrom(Pelle.isDoomed ? DC.E9E15 : AM_SOFTCAP_1);
       this.amHardcap.copyFrom(Pelle.isDoomed ? DC.ENUMMAX : LHC.breakingPoint);
       this.isRunning = LHC.voidRunning || LHC.nullifiedVoidRunning;
       this.highestAntimatter.copyFrom(player.endgame.largeHadronCollider.void.highestAntimatter);
@@ -107,26 +108,29 @@ export default {
       this.c = LHC.hadronC;
       this.milestonesReached = CMilestones.reachedMilestones;
       this.nextAt = CMilestones.nextMilestoneAt;
-      this.tessEqual = CMilestones.tesseractEqualizer(Tesseracts.bought, Tesseracts.extra);
-      this.antiEqual.copyFrom(CMilestones.antimatterEqualizer(
-        (Laitela.continuumActive ? AntimatterDimension(1).continuumAmount : AntimatterDimension(1).amount).times(
-        AntimatterDimension(1).multiplier), Tickspeed.perSecond));
-      this.tickEqual.copyFrom(CMilestones.tickspeedEqualizer(
-        Laitela.continuumActive ? Tickspeed.continuumValue : player.totalTickBought, player.totalTickGained));
-      this.bh1Improve.copyFrom(CMilestones.bhImprovement(BlackHole(1).power));
-      this.bh2Improve.copyFrom(CMilestones.bhImprovement(BlackHole(2).power));
-      this.potencyImprove.copyFrom(CMilestones.potencyImprovement(Accelerators.potency.effectValue3));
+      if (this.hasC) {
+        if (this.milestonesReached >= 1) {
+          this.tessEqual = CMilestones.tesseractEqualizer(Tesseracts.bought, Tesseracts.extra);
+        }
+        if (this.milestonesReached >= 2) {
+          this.antiEqual.copyFrom(CMilestones.antimatterEqualizer(
+            (Laitela.continuumActive ? AntimatterDimension(1).continuumAmount : AntimatterDimension(1).amount).times(
+              AntimatterDimension(1).multiplier), Tickspeed.perSecond));
+        }
+        if (this.milestonesReached >= 3) {
+          this.tickEqual.copyFrom(CMilestones.tickspeedEqualizer(
+            Laitela.continuumActive ? Tickspeed.continuumValue : player.totalTickBought, player.totalTickGained));
+        }
+        if (this.milestonesReached >= 4) {
+          this.bh1Improve.copyFrom(CMilestones.bhImprovement(BlackHole(1).power));
+          this.bh2Improve.copyFrom(CMilestones.bhImprovement(BlackHole(2).power));
+          this.potencyImprove.copyFrom(CMilestones.potencyImprovement(Accelerators.potency.effectValue3));
+        }
+      }
       this.isFlipped = player.universes.current === 2;
     },
     formatNullAmount(amount) {
       return amount.gte(DC.NUMMAX) && !DualityUpgrade(26).isBought ? "无限" : format(amount, 2, 2);
-    },
-    glitchAnim() {
-      let flux = Math.random() / (this.voidMode === 1 ? 2 : 4);
-      let negFlux = -flux;
-      return {
-        "text-shadow": `${negFlux}rem 0 red, ${flux}rem 0 blue`,
-      };
     },
     corruptionText() {
       return `WARNING: The ${player.universes.current === 2 ? "Matter" : "Antimatter"} Hardcap has become ${wordShift.wordCycle(this.textShift)}.`;
@@ -241,7 +245,7 @@ export default {
       >
         <div
           :button-symbol="voidText"
-          :style="glitchAnim()"
+          class="c-void-run-text"
         >
           {{ voidText }}
         </div>
@@ -277,6 +281,16 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
+  contain: layout style paint;
+}
+
+.c-void-run-text {
+  text-shadow: -0.1rem 0 red, 0.1rem 0 blue;
+}
+
+.c-void-run-button--not-running,
+.c-void-run-button--running {
+  animation: none !important;
 }
 
 .l-large-hadron-collider-all-content-container {

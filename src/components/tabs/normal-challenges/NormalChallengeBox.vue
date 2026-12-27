@@ -26,6 +26,7 @@ export default {
       isUnlocked: false,
       normalLockedAt: new Decimal(),
       alphaLockedAt: new Decimal(),
+      lockedAt: new Decimal(),
       reward: ""
     };
   },
@@ -57,9 +58,9 @@ export default {
       this.isUnlocked = this.challenge.isUnlocked;
       // This stops normal challenges from appearing like they're running during IC1
       this.isRunning = this.challenge.isOnlyActiveChallenge;
-      this.normalLockedAt = this.challenge.config.lockedAt;
-      this.alphaLockedAt = this.challenge.config.alphaLockedAt;
-      this.lockedAt = Alpha.isRunning ? this.alphaLockedAt : this.normalLockedAt;
+      this.normalLockedAt.copyFrom(this.challenge.config.lockedAt);
+      this.alphaLockedAt.copyFrom(this.challenge.config.alphaLockedAt);
+      this.lockedAt.copyFrom(Alpha.isRunning ? this.alphaLockedAt : this.normalLockedAt);
       this.isBroken = Enslaved.isRunning && Enslaved.BROKEN_CHALLENGES.includes(this.challenge.id);
       this.isCompleted = this.challenge.isCompleted && !this.isBroken;
       this.reward = this.showingCharged ? this.challenge.config.charged.reward() : this.challenge.config.reward();

@@ -15,6 +15,8 @@ export default {
       realityUnlocked: false,
       alchemyUnlocked: false,
       endgameUnlocked: false,
+      divinityUnlocked: false,
+      lhcUnlocked: false,
 
       showPercentage: false,
       achievements: false,

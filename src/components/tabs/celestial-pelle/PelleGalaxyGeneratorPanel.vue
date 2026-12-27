@@ -32,6 +32,7 @@ export default {
       trueGenerationReduction: new Decimal(0),
       isInstabilityShown: false,
       isSecondInstabilityShown: false,
+      upgradeTier: 0,
     };
   },
   computed: {
@@ -41,11 +42,11 @@ export default {
         : "fas fa-compress-arrows-alt";
     },
     upgrades() {
-      if (!EndgameMilestone.fasterGalaxies.isReached || player.disablePostReality) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorRSMult" && u.id !== "galaxyGeneratorDTMult" && u.id !== "galaxyGeneratorRemnantPow" && u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
-      if (!DivinityMilestone.firstDivine.isReached || player.disablePostReality) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorDTMult" && u.id !== "galaxyGeneratorRemnantPow" && u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
-      if (!DivinityMilestone.divineDimensions.isReached || player.disablePostReality) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorRemnantPow" && u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
-      if (!DivinityMilestone.celestialSurge.isReached || player.disablePostReality) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
-      if (!Accelerators.cosmic._milestones[1].isUnlocked || player.disablePostReality) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorSuperExponential");
+      if (this.upgradeTier === 0) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorRSMult" && u.id !== "galaxyGeneratorDTMult" && u.id !== "galaxyGeneratorRemnantPow" && u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
+      if (this.upgradeTier === 1) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorDTMult" && u.id !== "galaxyGeneratorRemnantPow" && u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
+      if (this.upgradeTier === 2) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorRemnantPow" && u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
+      if (this.upgradeTier === 3) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorExponential" && u.id !== "galaxyGeneratorSuperExponential");
+      if (this.upgradeTier === 4) return GalaxyGeneratorUpgrades.all.filter(u => u.id !== "galaxyGeneratorSuperExponential");
       return GalaxyGeneratorUpgrades.all;
     },
     galaxyText() {
@@ -57,7 +58,8 @@ export default {
       return this.capRift ? this.capRift.galaxyGeneratorText.replace("$value", this.capRiftName) : "";
     },
     emphasisedStart() {
-      return Decimal.pow(this.generatedGalaxies.div(this.cap), 0.45).toNumber();
+      if (!Decimal.gt(this.cap, 0)) return 0;
+      return Decimal.pow(Decimal.max(this.generatedGalaxies, 0).div(this.cap), 0.45).toNumber();
     }
   },
   methods: {
@@ -68,6 +70,12 @@ export default {
       this.isCapped = GalaxyGenerator.isCapped;
       this.isCollapsed = player.celestials.pelle.collapsed.galaxies && !this.isCapped;
       if (this.isCollapsed || !this.isUnlocked) return;
+      if (player.disablePostReality || !EndgameMilestone.fasterGalaxies.isReached) this.upgradeTier = 0;
+      else if (!DivinityMilestone.firstDivine.isReached) this.upgradeTier = 1;
+      else if (!DivinityMilestone.divineDimensions.isReached) this.upgradeTier = 2;
+      else if (!DivinityMilestone.celestialSurge.isReached) this.upgradeTier = 3;
+      else if (!Accelerators.cosmic._milestones[1].isUnlocked) this.upgradeTier = 4;
+      else this.upgradeTier = 5;
       this.galaxies.copyFrom(player.galaxies.add(GalaxyGenerator.galaxies));
       this.generatedGalaxies.copyFrom(GalaxyGenerator.generatedGalaxies);
       this.galaxiesPerSecond.copyFrom(GalaxyGenerator.gainPerSecond);
@@ -81,8 +89,9 @@ export default {
       this.effectiveInstability.copyFrom(Decimal.pow(this.galGenInstability, this.harshGalGenInstability));
       this.instabilityStart.copyFrom(GalaxyGenerator.instabilityStart);
       this.harshInstabilityStart.copyFrom(GalaxyGenerator.harshInstabilityStart);
-      this.generationReduction.copyFrom(Decimal.max(1, Decimal.pow(this.galGenInstability, Decimal.log10(Decimal.max(Decimal.pow(this.galaxies.div(this.instabilityStart), 0.75), 1)))));
-      this.trueGenerationReduction.copyFrom(Decimal.max(1, Decimal.pow(Decimal.pow(this.galGenInstability, this.harshGalGenInstability), Decimal.log10(Decimal.max(Decimal.pow(this.galaxies.div(this.instabilityStart), 0.75), 1)))));
+      const logVal = Decimal.log10(Decimal.pow(Decimal.max(this.galaxies.div(this.instabilityStart), 1), 0.75));
+      this.generationReduction.copyFrom(Decimal.max(1, Decimal.pow(this.galGenInstability, logVal)));
+      this.trueGenerationReduction.copyFrom(Decimal.max(1, Decimal.pow(this.effectiveInstability, logVal)));
       this.isInstabilityShown = PlayerProgress.endgameUnlocked() || this.galaxies.gte(this.instabilityStart);
       this.isSecondInstabilityShown = this.galaxies.gte(this.harshInstabilityStart);
     },
@@ -197,7 +206,7 @@ export default {
         解锁星系生成器
       </button>
       <button
-        v-if="!isDilated && !isFinalized"
+        v-if="!isDilated && !isFinalized && !isUnlocked"
         class="c-generator-locked-button"
       >
         进入时间膨胀以解锁星系生成器

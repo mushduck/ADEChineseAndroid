@@ -151,16 +151,27 @@ export default {
   methods: {
     update() {
       this.infinityUnlocked = PlayerProgress.infinityUnlocked();
-      this.activityTokens = this.parts.map(part => part.activityToken());
-      // Dilation in Pelle can't be left once entered, but we still want to allow leaving more nested challenges
-      this.showExit = (this.inPelle || this.inSlab)
-        ? this.activeChallengeNames.length > 1
-        : this.activeChallengeNames.length !== 0;
-      this.exitText = this.exitDisplay();
+      const parts = this.parts;
+      if (this.activityTokens.length !== parts.length) {
+        this.activityTokens = parts.map(part => part.activityToken());
+      } else {
+        for (let i = 0; i < parts.length; i++) {
+          const token = parts[i].activityToken();
+          if (this.activityTokens[i] !== token) {
+            this.activityTokens = parts.map(part => part.activityToken());
+            break;
+          }
+        }
+      }
       this.resetCelestial = player.options.retryCelestial;
       this.inPelle = Pelle.isDoomed;
       this.inSlab = Slabdrill.isCursed;
       this.inEndgame = Effarig.isRunning && Effarig.currentStage === EFFARIG_STAGES.ENDGAME;
+      // Dilation in Pelle can't be left once entered, but we still want to allow leaving more nested challenges
+      this.showExit = (this.inPelle || this.inSlab)
+        ? this.activeChallengeNames.length > 1
+        : this.activeChallengeNames.length !== 0;
+      if (this.showExit) this.exitText = this.exitDisplay();
     },
     // Process exit requests from the inside out; Challenges first, then dilation, then Celestial Reality. If the
     // relevant option is toggled, we pass a bunch of information over to a modal - otherwise we immediately exit

@@ -22,6 +22,12 @@ export default {
       const log10GainFactorPerTickUncapped = Decimal.divide(speedFactor.times(
         (Decimal.ln(player.replicanti.chance.add(1)))), getReplicantiInterval(false)).dividedBy(Math.LN10);
 
+      if (logGainFactorPerTick.lte(0)) {
+        this.remainingTimeText = "";
+        this.galaxyText = "";
+        return;
+      }
+
       const replicantiAmount = Replicanti.amount;
       const isAbove308 = Replicanti.isUncapped && replicantiAmount.log10().gt(LOG10_MAX_VALUE);
 
@@ -38,7 +44,7 @@ export default {
         const coeff = Decimal.divide(updateRateMs / 1000, logGainFactorPerTick.times(postScale));
         const timeToThousand = coeff.times(nextMilestone.divide(replicantiAmount).pow(postScale).minus(1));
         // The calculation seems to choke and return zero if the time is too large, probably because of rounding issues
-        const timeEstimateText = timeToThousand.eq(0)
+        const timeEstimateText = timeToThousand.eq(0) || !Decimal.isFinite(timeToThousand)
           ? "一段极其长的时间"
           : `${TimeSpan.fromSeconds(timeToThousand)}`;
         this.remainingTimeText = `你每秒获得 ${formatX(gainFactorPerSecond, 2, 1)} 复制器` +
@@ -47,29 +53,29 @@ export default {
         this.remainingTimeText = "";
       }
 
-      const totalTime = LOG10_MAX_VALUE / (ticksPerSecond * log10GainFactorPerTick.toNumber());
-      let remainingTime = (new Decimal(LOG10_MAX_VALUE).sub(replicantiAmount.log10())).div(
-        ticksPerSecond * log10GainFactorPerTick.toNumber());
+      const log10GainPerSec = log10GainFactorPerTick.times(ticksPerSecond);
+      const totalTime = Decimal.divide(LOG10_MAX_VALUE, log10GainPerSec);
+      let remainingTime = Decimal.sub(LOG10_MAX_VALUE, replicantiAmount.max(1).log10()).div(log10GainPerSec);
       if (remainingTime.lt(0)) {
         // If the cap is raised via Effarig Infinity but the player doesn't have TS192, this will be a negative number
         remainingTime = DC.D0;
       }
 
       const galaxiesPerSecond = log10GainFactorPerTickUncapped.times(ticksPerSecond / LOG10_MAX_VALUE);
-      const timeFromZeroRG = galaxies => Decimal.ln((galaxies.add(49.5)).div(49.5)).times(50).toNumber();
+      const timeFromZeroRG = galaxies => Decimal.ln((galaxies.add(49.5)).div(49.5)).times(50);
       let baseGalaxiesPerSecond, effectiveMaxRG, effectiveCurrentRG;
       if (RealityUpgrade(6).isBought && !Pelle.isDoomed && !player.disablePostReality) {
         baseGalaxiesPerSecond = galaxiesPerSecond.divide(RealityUpgrade(6).effectValue);
-        effectiveMaxRG = new Decimal(timeFromZeroRG(Replicanti.galaxies.max.add(Replicanti.galaxies.extra)) -
-          timeFromZeroRG(Replicanti.galaxies.extra));
-        effectiveCurrentRG = new Decimal(timeFromZeroRG(Replicanti.galaxies.bought.add(Replicanti.galaxies.extra)) -
-          timeFromZeroRG(Replicanti.galaxies.extra));
+        effectiveMaxRG = timeFromZeroRG(Replicanti.galaxies.max.add(Replicanti.galaxies.extra))
+          .sub(timeFromZeroRG(Replicanti.galaxies.extra));
+        effectiveCurrentRG = timeFromZeroRG(Replicanti.galaxies.bought.add(Replicanti.galaxies.extra))
+          .sub(timeFromZeroRG(Replicanti.galaxies.extra));
       } else {
         baseGalaxiesPerSecond = galaxiesPerSecond;
         effectiveMaxRG = Replicanti.galaxies.max;
         effectiveCurrentRG = Replicanti.galaxies.bought;
       }
-      const secondsPerGalaxy = galaxiesPerSecond.reciprocal();
+      const secondsPerGalaxy = galaxiesPerSecond.gt(0) ? galaxiesPerSecond.reciprocal() : DC.D0;
 
       if (this.remainingTimeText === "") {
         if (remainingTime.eq(0)) {
@@ -77,15 +83,15 @@ export default {
             ${TimeSpan.fromSeconds(secondsPerGalaxy)}）`;
         } else if (replicantiAmount.lt(100)) {
           // Because of discrete replication, we add "Approximately" at very low amounts
-          this.remainingTimeText = `距离无限复制器还需大约 ${TimeSpan.fromSeconds(new Decimal(remainingTime))} `;
+          this.remainingTimeText = `距离无限复制器还需大约 ${TimeSpan.fromSeconds(remainingTime)} `;
         } else {
-          this.remainingTimeText = `距离无限复制器还有 ${TimeSpan.fromSeconds(new Decimal(remainingTime))}`;
+          this.remainingTimeText = `距离无限复制器还有 ${TimeSpan.fromSeconds(remainingTime)}`;
         }
       }
 
       // If the player can get RG, this text is redundant with text below. It denotes total time from 1 to e308
       if (Replicanti.galaxies.max.eq(0) && !isAbove308) {
-        this.remainingTimeText += `（总计需${TimeSpan.fromSeconds(new Decimal(totalTime))}）`;
+        this.remainingTimeText += `（总计需${TimeSpan.fromSeconds(totalTime)}）`;
       }
 
 
@@ -98,28 +104,18 @@ export default {
           if (galaxiesPerSecond.gte(1)) {
             this.galaxyText = `你每秒获得 ${quantify("复制器星系", galaxiesPerSecond, 2, 1)}。`;
           }
-          // Take the total time from zero replicanti to max RG + e308 replicanti and then subtract away the time which
-          // has already elapsed. The time elapsed is calculated from your current RG total (including the current one)
-          // and then subtracts away the time spent in the current RG so far.
-          const allGalaxyTime = Decimal.divide(effectiveMaxRG.sub(effectiveCurrentRG), baseGalaxiesPerSecond).toNumber();
-
-          // Pending galaxy gain is here because the growth slows down significantly after
-          // 1e308 normally. However, the seconds per galaxy code is calculated as if
-          // uncapped since nobody would wait for 1e52345325 replicanti to buy an RG.
-          // To solve this problem, after 1e308, it uses the pending value as the basis of
-          // how ""close"" you are to the next galaxy instead of replicanti amount,
-          // which is a good enough best case approximation in my opinion.
-          // Note: This pending case ignores Reality Upgrade 6 but it's not really accurate anyway
-          // (basically assumes you'll get all your possible RGs now) so that's probably fine.
+          const allGalaxyTime = baseGalaxiesPerSecond.gt(0)
+            ? Decimal.divide(effectiveMaxRG.sub(effectiveCurrentRG), baseGalaxiesPerSecond)
+            : DC.D0;
           const pending = Replicanti.galaxies.gain;
-          let pendingTime = pending.times(secondsPerGalaxy).toNumber();
+          let pendingTime = pending.times(secondsPerGalaxy);
           // If popular music is unlocked add the divide amount
           if (Achievement(126).isUnlocked) {
-            const leftPercentAfterGalaxy = new Decimal(replicantiAmount.log10().div(LOG10_MAX_VALUE)).sub(pending).toNumber();
-            pendingTime += leftPercentAfterGalaxy * secondsPerGalaxy.toNumber();
+            const leftPercentAfterGalaxy = replicantiAmount.max(1).log10().div(LOG10_MAX_VALUE).sub(pending);
+            pendingTime = pendingTime.add(leftPercentAfterGalaxy.times(secondsPerGalaxy));
           }
-          const thisGalaxyTime = pending.gt(0) ? pendingTime : secondsPerGalaxy.sub(remainingTime).toNumber();
-          this.galaxyText += `（复制器星系于 ${TimeSpan.fromSeconds(Decimal.clampMin(new Decimal(allGalaxyTime - thisGalaxyTime), 0))} 后达到最大数量）`;
+          const thisGalaxyTime = pending.gt(0) ? pendingTime : secondsPerGalaxy.sub(remainingTime);
+          this.galaxyText += `（复制器星系于 ${TimeSpan.fromSeconds(Decimal.clampMin(allGalaxyTime.sub(thisGalaxyTime), 0))} 后达到最大数量）`;
         }
       } else {
         this.galaxyText = ``;

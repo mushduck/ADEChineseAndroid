@@ -535,7 +535,7 @@ button:focus {
   flex-direction: row;
   justify-content: space-between;
   align-items: stretch;
-  transition: all 0.25s ease-out;
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
 }
 
 .ttbuttons-top-row {
@@ -647,7 +647,7 @@ button:focus {
   min-width: 60rem;
   max-width: 80rem;
   padding: 0 0.5rem;
-  transition: all 0.25s ease-out;
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
 }
 
 .ttshop-minimize-btn {
@@ -739,7 +739,7 @@ button:focus {
   flex-direction: row;
   justify-content: space-between;
   align-items: stretch;
-  transition: all 0.25s ease-out;
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
 }
 
 .esbuttons-top-row {
@@ -851,7 +851,7 @@ button:focus {
   min-width: 60rem;
   max-width: 80rem;
   padding: 0 0.5rem;
-  transition: all 0.25s ease-out;
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
 }
 
 .esshop-minimize-btn {
@@ -3503,10 +3503,12 @@ br {
 /* #region c-progress-bar */
 
 .c-progress-bar {
+  position: relative;
   width: 100%;
+  overflow: hidden;
 
   /* Start fill from left corner */
-  text-align: left;
+  text-align: center;
   background-color: #a3a3a3;
   border-radius: var(--var-border-radius, 0.5rem);
   margin-right: auto;
@@ -3515,17 +3517,21 @@ br {
 }
 
 .c-progress-bar__fill {
-  width: 0;
-
-  /* Align percents on center */
-  text-align: center;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
   background-color: #127a20;
   border-radius: inherit;
-  transition-duration: 0.1s;
   pointer-events: none;
 }
 
 .c-progress-bar__percents {
+  position: relative;
+  z-index: 1;
+  display: block;
+  text-align: center;
   overflow-wrap: normal;
   font-size: 1.6rem;
   color: black;
@@ -4569,7 +4575,7 @@ br {
   border-radius: var(--var-border-radius, 0.5rem);
   box-sizing: border-box;
   padding: 0.5rem 0.4rem;
-  transition: all 0.2s, visibility 0s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .c-challenge-box--normal {
@@ -4656,7 +4662,7 @@ br {
   border: var(--var-border-width, 0.3rem) solid #127a20;
   border-radius: var(--var-border-radius, 1rem);
   margin-bottom: 0.5rem;
-  transition: all 0.2s, visibility 0s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
   cursor: pointer;
 }
 
@@ -6562,17 +6568,20 @@ properly on certain themes. */
 
 .o-hadron-light {
   fill: white;
-  filter: drop-shadow(0 0 0.3rem black);
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 0.75px;
 }
 
 .o-hadron-dark {
   fill: black;
-  filter: drop-shadow(0 0 0.3rem white);
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 0.75px;
 }
 
 .o-hadron-exotic {
   fill: #00ff00;
-  filter: drop-shadow(0 0 0.3rem #00ff00);
+  stroke: rgba(0, 120, 0, 0.65);
+  stroke-width: 0.75px;
 }
 
 /* #endregion Hadrons */
@@ -6625,57 +6634,57 @@ properly on certain themes. */
 }
 
 @keyframes a-star-glow--red {
-  0% { filter: drop-shadow(0 0 0.3rem #ff5555); }
-  50% { filter: drop-shadow(0 0 1rem #ff5555); }
-  100% { filter: drop-shadow(0 0 0.3rem #ff5555); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--orange {
-  0% { filter: drop-shadow(0 0 0.3rem #ffaa55); }
-  50% { filter: drop-shadow(0 0 1rem #ffaa55); }
-  100% { filter: drop-shadow(0 0 0.3rem #ffaa55); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--yellow {
-  0% { filter: drop-shadow(0 0 0.3rem #ffff55); }
-  50% { filter: drop-shadow(0 0 1rem #ffff55); }
-  100% { filter: drop-shadow(0 0 0.3rem #ffff55); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--green {
-  0% { filter: drop-shadow(0 0 0.3rem #55ff55); }
-  50% { filter: drop-shadow(0 0 1rem #55ff55); }
-  100% { filter: drop-shadow(0 0 0.3rem #55ff55); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--blue {
-  0% { filter: drop-shadow(0 0 0.3rem #55ffff); }
-  50% { filter: drop-shadow(0 0 1rem #55ffff); }
-  100% { filter: drop-shadow(0 0 0.3rem #55ffff); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--purple {
-  0% { filter: drop-shadow(0 0 0.3rem #aa55ff); }
-  50% { filter: drop-shadow(0 0 1rem #aa55ff); }
-  100% { filter: drop-shadow(0 0 0.3rem #aa55ff); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--white {
-  0% { filter: drop-shadow(0 0 0.3rem white); }
-  50% { filter: drop-shadow(0 0 1rem white); }
-  100% { filter: drop-shadow(0 0 0.3rem white); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--black {
-  0% { filter: drop-shadow(0 0 0.3rem black); }
-  50% { filter: drop-shadow(0 0 1rem black); }
-  100% { filter: drop-shadow(0 0 0.3rem black); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 @keyframes a-star-glow--gray {
-  0% { filter: drop-shadow(0 0 0.3rem #aaaaaa); }
-  50% { filter: drop-shadow(0 0 1rem #aaaaaa); }
-  100% { filter: drop-shadow(0 0 0.3rem #aaaaaa); }
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 /* #endregion Stars */
@@ -7829,7 +7838,7 @@ properly on certain themes. */
   border: var(--var-border-width, 0.3rem) solid black;
   border-radius: var(--var-border-radius, 0.6rem);
   padding: 1rem;
-  transition: all 0.2s, left 0s, top 0s, transform 0s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .t-amoled .c-modal,
@@ -10330,7 +10339,7 @@ kbd {
   border-radius: 50%;
   margin-top: -1.5rem;
   margin-left: -1.5rem;
-  transition: all 0.2s, z-index 0s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -10518,7 +10527,7 @@ kbd {
   border: var(--var-border-width, 0.2rem) solid var(--color-laitela--accent);
   border-radius: var(--var-border-radius, 0.5rem);
   margin-bottom: 1rem;
-  transition-duration: 0.15s;
+  transition: none;
 }
 
 .o-dark-matter-dimension-button--available {
@@ -10542,7 +10551,6 @@ kbd {
   background: var(--color-laitela--accent);
   border-color: var(--color-laitela--accent);
   box-shadow: 0 0 0.5rem 0.1rem inset, 0 0 0.3rem 0;
-  animation: 3s a-laitela-flash infinite;
   cursor: pointer;
 }
 
@@ -13156,26 +13164,9 @@ kbd {
 }
 
 @keyframes a-ascension-shift {
-  0% {
-    background-position: 0% 50%;
-    filter: drop-shadow(0 0 0.1rem white) drop-shadow(0.3rem 0.3rem 0.1rem white) drop-shadow(-0.3rem -0.3rem 0.1rem white);
-  }
-  25% {
-    background-position: 25% 50%;
-    filter: drop-shadow(0 0 0.1rem white) drop-shadow(-0.3rem 0.3rem 0.1rem white) drop-shadow(0.3rem -0.3rem 0.1rem white);
-  }
-  50% {
-    background-position: 50% 50%;
-    filter: drop-shadow(0 0 0.1rem white) drop-shadow(-0.3rem -0.3rem 0.1rem white) drop-shadow(0.3rem 0.3rem 0.1rem white);
-  }
-  75% {
-    background-position: 75% 50%;
-    filter: drop-shadow(0 0 0.1rem white) drop-shadow(0.3rem -0.3rem 0.1rem white) drop-shadow(-0.3rem 0.3rem 0.1rem white);
-  }
-  100% {
-    background-position: 100% 50%;
-    filter: drop-shadow(0 0 0.1rem white) drop-shadow(0.3rem 0.3rem 0.1rem white) drop-shadow(-0.3rem -0.3rem 0.1rem white);
-  }
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .l-overcharge-run-button {
@@ -13844,7 +13835,7 @@ input.o-automator-block-input {
   font-size: 1.25rem;
   border-bottom: 0.1rem solid black;
   padding: 0.3rem 0.5rem 0.3rem 0;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   cursor: pointer;
 }
 

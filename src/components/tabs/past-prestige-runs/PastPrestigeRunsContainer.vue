@@ -1,6 +1,6 @@
 <script>
 function averageRun(allRuns) {
-  let runs = allRuns.filter(run => run[0] !== Number.MAX_VALUE);
+  let runs = allRuns.filter(run => Decimal.lt(run[0], Number.MAX_VALUE));
   if (runs.length === 0) runs = [allRuns[0]];
   const longestRow = allRuns.map(r => r.length).max();
   const avgAttr = [];
@@ -28,6 +28,7 @@ export default {
     return {
       isRealityUnlocked: false,
       resourceType: false,
+      showRate: false,
       selectedResources: [],
       resourceTitles: [],
       showRealTime: false,
@@ -69,46 +70,71 @@ export default {
   },
   methods: {
     update() {
-      this.runs = this.clone(this.getRuns());
-      this.hasEmptyRecord = this.runs[0][0].gte(Number.MAX_VALUE);
-      this.runs.push(this.averageRun);
-      this.isRealityUnlocked = PlayerProgress.current.isRealityUnlocked;
       this.shown = player.shownRuns[this.shownKey];
+      if (!this.shown) return;
+      this.isRealityUnlocked = PlayerProgress.current.isRealityUnlocked;
       this.resourceType = player.options.statTabResources;
       this.showRate = this.resourceType === RECENT_PRESTIGE_RESOURCE.RATE;
-      this.hasChallenges = this.runs.map(r => this.challengeText(r)).some(t => t);
       this.hasIM = MachineHandler.currentIMCap.gt(0);
 
-      const names = [this.points, `${this.points}增长率`, this.plural, `${this.singular}增长率`];
-      switch (this.resourceType) {
-        case RECENT_PRESTIGE_RESOURCE.ABSOLUTE_GAIN:
-          this.selectedResources = [0, 2];
-          break;
-        case RECENT_PRESTIGE_RESOURCE.RATE:
-          this.selectedResources = [1, 3];
-          break;
-        case RECENT_PRESTIGE_RESOURCE.CURRENCY:
-          this.selectedResources = [0, 1];
-          break;
-        case RECENT_PRESTIGE_RESOURCE.PRESTIGE_COUNT:
-          this.selectedResources = [2, 3];
-          break;
-        default:
-          throw new Error("Unrecognized Statistics tab resource type");
-      }
-      this.resourceTitles = [names[this.selectedResources[0]], names[this.selectedResources[1]]];
-
-      const lastIndex = arr => {
-        let val = arr.length;
-        while (val > 0) {
-          const curr = arr[val - 1];
-          if (typeof curr === "string" && curr !== "") return val;
-          if (typeof curr !== "string" && Decimal.neq(curr, 0)) return val;
-          val--;
+      const resKey = `${this.resourceType}|${this.points}`;
+      if (this._resKey !== resKey) {
+        this._resKey = resKey;
+        const names = [this.points, `${this.points}增长率`, this.plural, `${this.singular}增长率`];
+        switch (this.resourceType) {
+          case RECENT_PRESTIGE_RESOURCE.ABSOLUTE_GAIN:
+            this.selectedResources = [0, 2];
+            break;
+          case RECENT_PRESTIGE_RESOURCE.RATE:
+            this.selectedResources = [1, 3];
+            break;
+          case RECENT_PRESTIGE_RESOURCE.CURRENCY:
+            this.selectedResources = [0, 1];
+            break;
+          case RECENT_PRESTIGE_RESOURCE.PRESTIGE_COUNT:
+            this.selectedResources = [2, 3];
+            break;
+          default:
+            throw new Error("Unrecognized Statistics tab resource type");
         }
-        return 0;
-      };
-      this.longestRow = this.runs.map(r => lastIndex(r)).max();
+        this.resourceTitles = [names[this.selectedResources[0]], names[this.selectedResources[1]]];
+      }
+
+      const rawRuns = this.getRuns();
+      let runSig = "";
+      for (let i = 0; i < rawRuns.length; i++) {
+        const r = rawRuns[i];
+        for (let j = 0; j < r.length; j++) {
+          const item = r[j];
+          runSig += item instanceof Decimal ? `${item.sign}|${item.layer}|${item.mag},` : `${item},`;
+        }
+        runSig += ";";
+      }
+      if (this._runSig !== runSig) {
+        this._runSig = runSig;
+        const cloned = this.clone(rawRuns);
+        this.hasEmptyRecord = cloned[0][0].gte(Number.MAX_VALUE);
+        cloned.push(averageRun(cloned));
+        this.runs = cloned;
+        this.hasChallenges = cloned.some(r => Boolean(this.challengeText(r)));
+
+        const lastIndex = arr => {
+          let val = arr.length;
+          while (val > 0) {
+            const curr = arr[val - 1];
+            if (typeof curr === "string" && curr !== "") return val;
+            if (typeof curr !== "string" && Decimal.neq(curr, 0)) return val;
+            val--;
+          }
+          return 0;
+        };
+        let maxRow = 0;
+        for (let i = 0; i < cloned.length; i++) {
+          const len = lastIndex(cloned[i]);
+          if (len > maxRow) maxRow = len;
+        }
+        this.longestRow = maxRow;
+      }
     },
     clone(runs) {
       return runs.map(run =>

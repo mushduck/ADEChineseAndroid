@@ -1,30 +1,37 @@
 <script>
+const PROGRESS_5E14 = new Decimal(5e14);
+const PROGRESS_9E15 = new Decimal(9e15);
+
 export default {
   name: "AntimatterDimensionProgressBar",
   data() {
     return {
       fill: 0,
       tooltip: "",
-      displayPercents: "",
     };
   },
   computed: {
     progressBarStyle() {
       return {
-        width: `${(this.fill * 100).toFixed(2)}%`
+        transform: `scaleX(${this.fill})`
       };
+    },
+    displayPercents() {
+      return formatPercents(this.fill, 2);
     }
   },
   methods: {
     // eslint-disable-next-line complexity
     update() {
-      this.displayPercents = formatPercents(this.fill, 2);
       const setProgress = (current, goal, tooltip) => {
-        this.fill = Decimal.clampMax(current.pLog10().div(Decimal.log10(goal)), 1).toNumber();
+        const goalLog = Decimal.log10(goal);
+        const raw = goalLog.lte(0) ? 1 : Math.clamp(current.pLog10().div(goalLog).toNumber(), 0, 1);
+        this.fill = Math.round(raw * 10000) / 10000;
         this.tooltip = tooltip;
       };
       const setLinearProgress = (current, goal, tooltip) => {
-        this.fill = Math.clampMax(current / goal, 1);
+        const raw = goal <= 0 ? 1 : Math.clamp(current / goal, 0, 1);
+        this.fill = Math.round(raw * 10000) / 10000;
         this.tooltip = tooltip;
       };
 
@@ -99,12 +106,12 @@ export default {
         } else if (player.celestials.alpha.stage === 18) {
           setLinearProgress(TimeStudy(171).isBought ? player.timestudy.theorem.toNumber() : 0, 200, "购买时间研究181进度");
         } else if (player.celestials.alpha.stage === 17) {
-          let ec = [];
+          let maxC = 0;
           for (let c = 1; c < 13; c++) {
-            ec.push(EternityChallenge(c).completions);
+            const comp = EternityChallenge(c).completions;
+            if (comp > maxC) maxC = comp;
           }
-          let maxC = ec.reduce(Decimal.maxReducer).toNumber();
-          let maxEC = EternityChallenges.all.first(c => c.completions === maxC);
+          const maxEC = EternityChallenges.all.first(c => c.completions === maxC);
           setLinearProgress(Math.min(maxEC.completions / 8, 0.5) +
             (maxEC.isRunning ? Currency.infinityPoints.value.add(1).log10().div(
             maxEC.currentGoal.log10().times(2)).min(0.5).toNumber() : 0), 1, "完成任意永恒挑战五次进度");
@@ -133,9 +140,10 @@ export default {
           setLinearProgress(BreakInfinityUpgrade.all.countWhere(u => u.isBought) +
             player.infinityRebuyables.sum(), 54, "购买所有打破无限升级进度");
         } else if (player.celestials.alpha.stage === 6) {
-          setProgress(Currency.infinityPoints.value, new Decimal(5e14), "购买星系增强50%升级进度");
+          setProgress(Currency.infinityPoints.value, PROGRESS_5E14, "购买星系增强50%升级进度");
         } else if (player.celestials.alpha.stage === 5) {
-          setLinearProgress(1 / Math.log10(player.auto.bigCrunch.interval / 10), 1, "打破无限进度");
+          const intervalRatio = player.auto.bigCrunch.interval / 10;
+          setLinearProgress(intervalRatio <= 1 ? 1 : 1 / Math.log10(intervalRatio), 1, "打破无限进度");
         } else if (player.celestials.alpha.stage === 4) {
           setLinearProgress(Currency.infinities.value.div(32).min(0.5).toNumber() +
             (NormalChallenge(12).isRunning ? Currency.antimatter.value.add(1).log10().div(
@@ -156,12 +164,12 @@ export default {
         } else if (ExpansionPacks.areUnlocked && ExpansionPacks.nextPackUnlockAM === undefined) {
           setProgress(gainedCelestialPoints(), DC.NUMMAX, "天界点数达到无限进度");
         } else if (ExpansionPacks.areUnlocked) {
-          setProgress(new Decimal(Currency.antimatter.value.add(1).log10()), new Decimal(Decimal.log10(ExpansionPacks.nextPackUnlockAM)),
+          setProgress(Currency.antimatter.value.add(1).log10(), Decimal.log10(ExpansionPacks.nextPackUnlockAM),
             "下一个天神扩展包进度");
         } else if (GalaxyGenerator.galaxies.gt(1e15)) {
           setLinearProgress(GalaxyGenerator.galaxies.toNumber(), Math.pow(2, 64), "解锁天神扩展包进度");
         } else if (PelleRifts.recursion.milestones[2].canBeApplied || GalaxyGenerator.spentGalaxies.gt(0)) {
-          setProgress(new Decimal(Currency.antimatter.value.add(1).log10()), new Decimal(9e15), "终局进度");
+          setProgress(Currency.antimatter.value.add(1).log10(), PROGRESS_9E15, "终局进度");
         } else if (PelleStrikes.dilation.hasStrike) {
           setProgress(Currency.eternityPoints.value, DC.E4000, "解锁星系生成器进度");
         } else if (PelleStrikes.ECs.hasStrike) {
@@ -229,13 +237,12 @@ export default {
     <div
       :style="progressBarStyle"
       class="c-progress-bar__fill"
+    />
+    <span
+      v-tooltip="tooltip"
+      class="c-progress-bar__percents"
     >
-      <span
-        v-tooltip="tooltip"
-        class="c-progress-bar__percents"
-      >
-        {{ displayPercents }}
-      </span>
-    </div>
+      {{ displayPercents }}
+    </span>
   </div>
 </template>

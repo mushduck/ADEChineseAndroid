@@ -95,6 +95,7 @@ export default {
       this.tachyons.copyFrom(Currency.tachyonParticles);
       this.dilatedTime.copyFrom(Currency.dilatedTime);
       const rawDTGain = getDilationGainPerSecond();
+      this.galaxyThreshold.copyFrom(player.dilation.nextThreshold);
       this.galaxyTimeEstimate = getDilationTimeEstimate(this.galaxyThreshold);
       if (PelleRifts.paradox.isActive) {
         // The number can be small and either positive or negative with the rift active, which means that extra care
@@ -103,11 +104,10 @@ export default {
         const tickProp = player.options.updateRate / 1000;
         const drainFactorPerTick = 1 - (1 - Pelle.riftDrainPercent) ** tickProp;
         const drainPerSecond = this.dilatedTime.add(rawDTGain.times(tickProp)).times(drainFactorPerTick / tickProp);
-        this.dilatedTimeIncome = rawDTGain.minus(drainPerSecond);
+        this.dilatedTimeIncome.copyFrom(rawDTGain.minus(drainPerSecond));
       } else {
-        this.dilatedTimeIncome = rawDTGain;
+        this.dilatedTimeIncome.copyFrom(rawDTGain);
       }
-      this.galaxyThreshold.copyFrom(player.dilation.nextThreshold);
       this.baseGalaxies.copyFrom(player.dilation.baseTachyonGalaxies);
       this.totalGalaxies.copyFrom(player.dilation.totalTachyonGalaxies);
       this.hasPelleDilationUpgrades = PelleRifts.paradox.milestones[0].canBeApplied;
@@ -119,14 +119,16 @@ export default {
       this.tachyonGalaxyGain *= DilationUpgrade.galaxyMultiplier.effectValue;
       this.maxDT.copyFrom(player.records.thisReality.maxDT);
 
-      const estimateText = getDilationTimeEstimate(this.maxDT);
-      if (this.dilatedTimeIncome.lte(0)) this.toMaxTooltip = "无膨胀时间获取";
-      else this.toMaxTooltip = estimateText.startsWith("<") ? "正在增长" : estimateText;
+      if (this.hasMaxText) {
+        const estimateText = getDilationTimeEstimate(this.maxDT);
+        if (this.dilatedTimeIncome.lte(0)) this.toMaxTooltip = "无膨胀时间获取";
+        else this.toMaxTooltip = estimateText.startsWith("<") ? "正在增长" : estimateText;
+      }
 
       this.isEndgameUnlocked = PlayerProgress.endgameUnlocked();
       this.scaleStart.copyFrom(DilationUpgradeScaling.PRIMARY_SCALING);
-      this.viewSoftcap = this.maxDT.gte(this.softcapStart);
       this.softcapStart.copyFrom(DilationSoftcapStart.PRIMARY_THRESHOLD());
+      this.viewSoftcap = this.maxDT.gte(this.softcapStart);
     },
     onHoverStart() {
       if (!GameUI.touchDevice && window.innerWidth > 768) this.isHovering = true;

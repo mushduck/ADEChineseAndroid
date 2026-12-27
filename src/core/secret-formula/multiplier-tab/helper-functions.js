@@ -42,11 +42,11 @@ export const MultiplierTabHelper = {
     if (effectiveCount < 3) {
       let baseMult = 1.1245;
       if (player.galaxies === 1) baseMult = 1.11888888;
-      if (player.galaxies === 2) baseMult = 1.11267177;
+      if (player.galaxies.eq(2)) baseMult = 1.11267177;
       if (NormalChallenge(5).isRunning) {
         baseMult = 1.08;
-        if (player.galaxies === 1) baseMult = 1.07632;
-        if (player.galaxies === 2) baseMult = 1.072;
+        if (player.galaxies.eq(1)) baseMult = 1.07632;
+        if (player.galaxies.eq(2)) baseMult = 1.072;
       }
       // This is needed for numerical consistency with the other conditional case
       baseMult /= 0.965 ** 2;
@@ -55,7 +55,7 @@ export const MultiplierTabHelper = {
       const perGalaxy = 0.02 * effects;
       effectiveCount *= Pelle.specialGlyphEffect.power;
 
-      tickFrac = Tickspeed.totalUpgrades * logBase;
+      tickFrac = Tickspeed.totalUpgrades.toNumber() * logBase;
       galFrac = -Math.log10(Math.max(0.01, 1 / baseMult - (effectiveCount * perGalaxy))) / logBase;
     } else {
       effectiveCount -= 2;
@@ -68,7 +68,7 @@ export const MultiplierTabHelper = {
       const logBase = Math.log10(baseMult);
       const logPerGalaxy = -DC.D0_965.log10().toNumber();
 
-      tickFrac = Tickspeed.totalUpgrades * logBase;
+      tickFrac = Tickspeed.totalUpgrades.toNumber() * logBase;
       galFrac = (1 + effectiveCount / logBase * logPerGalaxy);
     }
 
@@ -82,18 +82,18 @@ export const MultiplierTabHelper = {
       Achievement(66),
       Achievement(83)
     );
-    let baseFrac = base.log10().div(Tickspeed.perSecond.log10()).toNumber();
+    const logPerSec = Tickspeed.perSecond.max(1).log10();
+    let baseFrac = (base.eq(1) || logPerSec.eq(0)) ? 0 : base.log10().div(logPerSec).toNumber();
 
     // We want to make sure to zero out components in some edge cases
-    if (base.eq(1)) baseFrac = 0;
     if (effectiveCount === 0) galFrac = 0;
 
     // Normalize the sum by splitting tickspeed and galaxies across what's leftover besides the base value. These three
     // values must be scaled so that they sum to 1 and none are negative
-    let factor = (1 - baseFrac) / (tickFrac + galFrac);
+    let factor = (tickFrac + galFrac === 0 || !Number.isFinite(tickFrac + galFrac)) ? 0 : (1 - baseFrac) / (tickFrac + galFrac);
     // The actual base tickspeed calculation multiplies things in a different order, which can lead to precision issues
     // when no tickspeed upgrades have been bought if we don't explicitly set this to zero
-    if (Tickspeed.totalUpgrades === 0) factor = 0;
+    if (Tickspeed.totalUpgrades.eq(0)) factor = 0;
     return {
       base: baseFrac,
       tickspeed: tickFrac * factor,

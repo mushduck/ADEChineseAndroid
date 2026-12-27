@@ -94,6 +94,7 @@ export default {
           class="l-options-grid__button c-options-grid__notations"
           button-class="o-primary-btn o-primary-btn--option l-options-grid__notations-header"
           :label="themeLabel"
+          :close-on-select="true"
         >
           <template #dropdown>
             <SelectThemeDropdown />
@@ -103,6 +104,7 @@ export default {
           class="l-options-grid__button c-options-grid__notations l-high-z-index"
           button-class="o-primary-btn o-primary-btn--option l-options-grid__notations-header"
           :label="notationLabel"
+          :close-on-select="true"
         >
           <template #dropdown>
             <SelectNotationDropdown />
@@ -152,6 +154,7 @@ export default {
           class="l-options-grid__button c-options-grid__notations"
           button-class="o-primary-btn o-primary-btn--option l-options-grid__notations-header"
           :label="sidebarLabel"
+          :close-on-select="true"
         >
           <template #dropdown>
             <SelectSidebarDropdown />
@@ -164,6 +167,7 @@ export default {
           class="l-options-grid__button c-options-grid__notations l-low-z-index"
           button-class="o-primary-btn o-primary-btn--option l-options-grid__notations-header"
           :label="postNotationLabel"
+          :close-on-select="true"
         >
           <template #dropdown>
             <SelectLargeNotationDropdown />

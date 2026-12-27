@@ -23,10 +23,10 @@ export default {
       skillAmount: new Decimal(0),
       skillGeneration: new Decimal(0),
       totalEndgameSkills: new Decimal(0),
-      budget: {
-        gg: new Decimal(0),
-        cp: new Decimal(0),
-        dp: new Decimal(0)
+      canBuy: {
+        gg: false,
+        cp: false,
+        dp: false
       },
       costs: {
         gg: new Decimal(0),
@@ -157,14 +157,14 @@ export default {
       this.skillAmount.copyFrom(Currency.endgameSkills);
       this.skillGeneration.copyFrom(getESPerSecond());
       this.totalEndgameSkills.copyFrom(Currency.endgameSkills.max);
-      this.budget.gg.copyFrom(EndgameSkillPurchaseType.gg.currency);
-      this.budget.cp.copyFrom(EndgameSkillPurchaseType.cp.currency);
-      this.budget.dp.copyFrom(EndgameSkillPurchaseType.dp.currency);
       this.costs.gg.copyFrom(EndgameSkillPurchaseType.gg.cost);
       this.costs.cp.copyFrom(EndgameSkillPurchaseType.cp.cost);
       this.costs.dp.copyFrom(EndgameSkillPurchaseType.dp.cost);
       this.hasESGen = this.skillGeneration.gt(0);
       this.isLockedES = player.endgames <= 0;
+      this.canBuy.gg = !this.isLockedES && EndgameSkillPurchaseType.gg.currency.gte(this.costs.gg);
+      this.canBuy.cp = !this.isLockedES && EndgameSkillPurchaseType.cp.currency.gte(this.costs.cp);
+      this.canBuy.dp = !this.isLockedES && EndgameSkillPurchaseType.dp.currency.gte(this.costs.dp);
     },
     formatGG(gg) {
       return format(gg, 2, 0) + " 星系";
@@ -188,7 +188,7 @@ export default {
       EndgameSkills.buyMax(false);
     },
     esBtnClass(type) {
-      if (this.isLockedES || !this.budget[type].gte(this.costs[type])) {
+      if (!this.canBuy[type]) {
         return "c-es-buy-button c-es-buy-button--locked c-mobile-ts-tt-btn";
       }
       return "c-es-buy-button c-es-buy-button--unlocked c-mobile-ts-tt-btn";
@@ -506,4 +506,7 @@ export default {
 </template>
 
 <style scoped>
+.c-mobile-study-tree-viewport {
+  contain: layout style;
+}
 </style>

@@ -19,6 +19,7 @@ export default {
       darkEnergyBoost: new Decimal(0),
       hasHadronizes: false,
       hadronizes: 0,
+      isDoomed: false,
     };
   },
   computed: {
@@ -31,26 +32,6 @@ export default {
     },
     runDescription() {
       return GameDatabase.celestials.descriptions[5].description();
-    },
-    isDoomed: () => Pelle.isDoomed || Slabdrill.isCursed,
-  },
-  methods: {
-    update() {
-      this.realityTime = player.celestials.laitela.fastestCompletion;
-      this.maxDimTier = Laitela.maxAllowedDimension;
-      this.realityReward.copyFrom(Laitela.realityReward);
-      this.isRunning = Laitela.isRunning;
-      this.singularitiesUnlocked = Currency.singularities.gt(0);
-      this.bestSet = cloneDeep(Glyphs.copyForRecords(player.records.bestReality.laitelaSet));
-      this.tierNotCompleted = this.realityTime === 3600 || (this.realityTime === 300 && this.maxDimTier < 8);
-      this.hadronizeUnlocked = ExpansionPack.laitelaPack.isBought && !player.disablePostReality;
-      this.darkEnergyBoost.copyFrom(Laitela.realityRewardDE);
-      this.hasHadronizes = this.hadronizes > 0;
-      this.hadronizes = Laitela.hadronizes;
-    },
-    startRun() {
-      if (this.isDoomed) return;
-      Modal.celestials.show({ name: "莱特拉", number: 5 });
     },
     classObject() {
       return {
@@ -67,6 +48,35 @@ export default {
         "o-pelle-disabled-pointer": this.isDoomed
       };
     },
+  },
+  methods: {
+    update() {
+      this.isDoomed = Pelle.isDoomed || Slabdrill.isCursed;
+      this.realityTime = player.celestials.laitela.fastestCompletion;
+      this.maxDimTier = Laitela.maxAllowedDimension;
+      this.realityReward.copyFrom(Laitela.realityReward);
+      this.isRunning = Laitela.isRunning;
+      this.singularitiesUnlocked = Currency.singularities.gt(0);
+      const rawSet = player.records.bestReality.laitelaSet;
+      let setSig = "";
+      for (let i = 0; i < rawSet.length; i++) {
+        const g = rawSet[i];
+        if (g) setSig += `${g.id}|${g.type}|${g.level}|${g.strength}|${g.effects};`;
+      }
+      if (this._laitelaSetSig !== setSig) {
+        this._laitelaSetSig = setSig;
+        this.bestSet = cloneDeep(Glyphs.copyForRecords(rawSet));
+      }
+      this.tierNotCompleted = this.realityTime === 3600 || (this.realityTime === 300 && this.maxDimTier < 8);
+      this.hadronizeUnlocked = ExpansionPack.laitelaPack.isBought && !player.disablePostReality;
+      this.darkEnergyBoost.copyFrom(Laitela.realityRewardDE);
+      this.hadronizes = Laitela.hadronizes;
+      this.hasHadronizes = this.hadronizes > 0;
+    },
+    startRun() {
+      if (this.isDoomed) return;
+      Modal.celestials.show({ name: "莱特拉", number: 5 });
+    },
     hadronize() {
       Laitela.hadronize();
     }
@@ -75,12 +85,12 @@ export default {
 </script>
 
 <template>
-  <button :class="classObject()">
+  <button :class="classObject">
     <span :class="{ 'o-pelle-disabled': isDoomed }">
       <b>开始莱特拉的现实</b>
     </span>
     <div
-      :class="runButtonClassObject()"
+      :class="runButtonClassObject"
       @click="startRun"
     />
     <div v-if="realityReward.gt(1)">
@@ -142,3 +152,13 @@ export default {
     </div>
   </button>
 </template>
+
+<style scoped>
+.o-laitela-run-button {
+  contain: layout style paint;
+}
+
+.o-laitela-run-button__icon--running {
+  animation: none !important;
+}
+</style>

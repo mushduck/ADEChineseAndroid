@@ -1,11 +1,10 @@
 <script>
-import GenericDimensionRowText from "@/components/GenericDimensionRowText";
+const narrowRowMq = typeof window !== "undefined" && window.matchMedia
+  ? window.matchMedia("(max-width: 1572px)")
+  : null;
 
 export default {
   name: "ModernAntimatterDimensionRow",
-  components: {
-    GenericDimensionRowText
-  },
   props: {
     tier: {
       type: Number,
@@ -16,49 +15,29 @@ export default {
     return {
       isUnlocked: false,
       isCapped: false,
-      multiplier: new Decimal(0),
-      amount: new Decimal(0),
-      bought: new Decimal(0),
+      multiplierText: "",
+      amountDisplay: "",
+      rateText: "",
+      costDisplay: "",
+      isCostSmall: true,
       boughtBefore10: 0,
-      rateOfChange: new Decimal(0),
-      singleCost: new Decimal(0),
-      until10Cost: new Decimal(0),
       isAffordable: false,
-      buyUntil10: true,
       howManyCanBuy: 0,
       isContinuumActive: false,
-      continuumValue: new Decimal(0),
-      isShown: false,
+      continuumString: "",
+      showRow: false,
       isCostsAD: false,
-      amountDisplay: "",
       hasTutorial: false,
-      canSeeNine: false,
       isCursedCore: false,
-      isFlipped: false
+      isFlipped: false,
+      isSmall: narrowRowMq ? narrowRowMq.matches : window.innerWidth < 1573,
+      isHovered: false,
+      boughtTooltipText: ""
     };
   },
   computed: {
-    isDoomed: () => Pelle.isDoomed,
     name() {
       return `${AntimatterDimension(this.tier).shortDisplayName}${this.isFlipped ? "正物质" : "反物质"}维度`;
-    },
-    costDisplay() {
-      return this.buyUntil10 ? format(this.until10Cost) : format(this.singleCost);
-    },
-    continuumString() {
-      return formatHybridFloat(this.continuumValue, 2);
-    },
-    showRow() {
-      return this.isShown || this.isUnlocked || this.amount.gt(0);
-    },
-    boughtTooltip() {
-      if (this.tier === 9 && this.isCapped) return `你当前无法持有超过 ${format(1)} 个第九
-        ${this.isFlipped ? "正物质" : "反物质"}维度`;
-      if (this.isCapped) return `无名氏阻止你购买超过 ${format(1)} 个第八
-        ${this.isFlipped ? "正物质" : "反物质"}维度`;
-      if (this.isContinuumActive && this.tier !== 9) return `连续统生产你所有的
-        ${this.isFlipped ? "正物质" : "反物质"}维度`;
-      return `已购买 ${quantifyHybridLarge("次", this.bought)}`;
     },
     costUnit() {
       return `${AntimatterDimension(this.tier - 2).shortDisplayName} ${this.isFlipped ? "正物质维度" : "反物质维度"}`;
@@ -73,71 +52,12 @@ export default {
     buttonValue() {
       if (this.isCapped) return "";
       if (this.isContinuumActive && this.tier !== 9) return this.continuumString;
-      const prefix = this.showCostTitle(this.buyUntil10 ? this.until10Cost : this.singleCost) ? "价格：" : "";
+      const prefix = this.isCostSmall ? "价格：" : "";
       const suffix = this.isCostsAD ? this.costUnit : (this.isFlipped ? "" : "反物质");
       return `${prefix}${this.costDisplay} ${suffix}`;
     },
     hasLongText() {
       return this.buttonValue.length > 20;
-    },
-  },
-  methods: {
-    update() {
-      const tier = this.tier;
-      const canSeeNine = player.celestials.slabdrill.goodbyeTick >= 40000 || Slabdrill.isDestroyed;
-      this.canSeeNine = canSeeNine;
-      this.isFlipped = player.universes.current === 2;
-      if (!canSeeNine && ((tier > DimBoost.maxDimensionsUnlockable && !this.isDoomed) || tier === 9)) return;
-      const dimension = AntimatterDimension(tier);
-      this.isUnlocked = dimension.isAvailableForPurchase;
-      const buyUntil10 = player.buyUntil10;
-      this.isCapped = (tier === 8 && Enslaved.isRunning && dimension.bought.gte(1)) ||
-        (tier === 9 && Slabdrill.isDestroyed && dimension.bought.gte(1));
-      this.multiplier.copyFrom(dimension.multiplier);
-      this.amount.copyFrom(dimension.totalAmount);
-      this.bought.copyFrom(dimension.bought);
-      this.boughtBefore10 = dimension.boughtBefore10;
-      this.buyUntil10 = buyUntil10;
-      this.isContinuumActive = Laitela.continuumActive;
-      if (!this.isContinuumActive || tier === 9) {
-        const canBuy = dimension.howManyCanBuy;
-        const cost = dimension.cost;
-        this.howManyCanBuy = (tier === 9 && Slabdrill.isDestroyed) ? Math.min(canBuy, 1) :
-          (buyUntil10 ? canBuy : Math.min(canBuy, 1));
-        this.singleCost.copyFrom(tier === 9 ? cost.pow(this.boughtBefore10 + 1) : cost);
-        this.until10Cost.copyFrom(
-          tier === 9
-            ? cost.pow(this.boughtBefore10 + Math.max(canBuy, 1))
-            : cost.times(Math.max(canBuy, 1))
-        );
-      }
-      const maxDisplayed = canSeeNine ? 9 : 8;
-      if (tier < maxDisplayed) {
-        this.rateOfChange.copyFrom(dimension.rateOfChange);
-      }
-      this.hasTutorial = (tier === 1 && Tutorial.isActive(TUTORIAL_STATE.DIM1)) ||
-        (tier === 2 && Tutorial.isActive(TUTORIAL_STATE.DIM2));
-      this.isAffordable = (!this.isContinuumActive || tier === 9 || this.hasTutorial)
-        ? dimension.isAffordable
-        : false;
-      if (this.isContinuumActive) this.continuumValue.copyFrom(dimension.continuumValue);
-      this.isShown = (tier === 9 ? canSeeNine :
-        ((DimBoost.totalBoosts.gt(0) && DimBoost.totalBoosts.plus(3).toNumber() >= tier) || PlayerProgress.infinityUnlocked()));
-      this.isCostsAD = NormalChallenge(6).isRunning && tier > 2 && (!this.isContinuumActive || tier === 9);
-      this.amountDisplay = (tier < maxDisplayed) &&
-        !Slabdrill.isCursed ? format(this.amount, 2) : formatHybridLarge(this.amount, 3);
-      this.isCursedCore = player.celestials.slabdrill.core.isActive;
-    },
-    buy() {
-      if (this.isContinuumActive && this.tier !== 9) return;
-      if (this.howManyCanBuy === 1) {
-        buyOneDimension(this.tier);
-      } else {
-        buyAsManyAsYouCanBuy(this.tier);
-      }
-    },
-    showCostTitle(value) {
-      return value.log10().lt(1000000);
     },
     buttonClass() {
       return {
@@ -152,7 +72,137 @@ export default {
         "button-content l-modern-buy-ad-text": true,
         "tutorial--glow": this.isAffordable && this.hasTutorial
       };
+    },
+    adjustableTextClass() {
+      return {
+        "l-narrow-box": this.isSmall && !this.isCursedCore,
+        "l-wide-box": !this.isSmall && !this.isCursedCore,
+        "l-cursed-box": this.isCursedCore
+      };
+    },
+    dimensionClass() {
+      return {
+        "l-dimension-text-container": !this.isCursedCore,
+        "l-cursed-dimension-text-container": this.isCursedCore
+      };
     }
+  },
+  mounted() {
+    if (narrowRowMq) {
+      this._onMqChange = e => {
+        this.isSmall = e.matches;
+      };
+      narrowRowMq.addEventListener?.("change", this._onMqChange);
+    }
+  },
+  beforeDestroy() {
+    if (narrowRowMq && this._onMqChange) {
+      narrowRowMq.removeEventListener?.("change", this._onMqChange);
+    }
+  },
+  methods: {
+    update() {
+      const tier = this.tier;
+      const canSeeNine = player.celestials.slabdrill.goodbyeTick >= 40000 || Slabdrill.isDestroyed;
+      const isDoomed = Pelle.isDoomed;
+      this.isFlipped = player.universes.current === 2;
+      if (!canSeeNine && ((tier > DimBoost.maxDimensionsUnlockable && !isDoomed) || tier === 9)) {
+        this.showRow = false;
+        return;
+      }
+      const dimension = AntimatterDimension(tier);
+      const isUnlocked = dimension.isAvailableForPurchase;
+      const amount = dimension.totalAmount;
+      const isShown = tier === 9
+        ? canSeeNine
+        : (PlayerProgress.infinityUnlocked() || (DimBoost.totalBoosts.gt(0) && DimBoost.totalBoosts.plus(3).toNumber() >= tier));
+      const showRow = isShown || isUnlocked || amount.gt(0);
+      this.showRow = showRow;
+      if (!showRow) return;
+
+      this.isUnlocked = isUnlocked;
+      const buyUntil10 = player.buyUntil10;
+      const isCapped = (tier === 8 && Enslaved.isRunning && dimension.bought.gte(1)) ||
+        (tier === 9 && Slabdrill.isDestroyed && dimension.bought.gte(1));
+      this.isCapped = isCapped;
+      this.multiplierText = formatX(dimension.multiplier, 2, 2);
+      const maxDisplayed = canSeeNine ? 9 : 8;
+      this.amountDisplay = (tier < maxDisplayed && !Slabdrill.isCursed)
+        ? format(amount, 2)
+        : formatHybridLarge(amount, 3);
+      const isContinuumActive = Laitela.continuumActive;
+      this.isContinuumActive = isContinuumActive;
+      const isContinuumRow = isContinuumActive && tier !== 9;
+      if (!isContinuumRow) {
+        const boughtBefore10 = dimension.boughtBefore10;
+        this.boughtBefore10 = boughtBefore10;
+        if (!isCapped) {
+          const canBuy = dimension.howManyCanBuy;
+          const cost = dimension.cost;
+          this.howManyCanBuy = (tier === 9 && Slabdrill.isDestroyed)
+            ? Math.min(canBuy, 1)
+            : (buyUntil10 ? canBuy : Math.min(canBuy, 1));
+          const displayCost = buyUntil10
+            ? (tier === 9 ? cost.pow(boughtBefore10 + Math.max(canBuy, 1)) : cost.times(Math.max(canBuy, 1)))
+            : (tier === 9 ? cost.pow(boughtBefore10 + 1) : cost);
+          this.costDisplay = format(displayCost);
+          this.isCostSmall = displayCost.log10().lt(1000000);
+        }
+      } else {
+        this.continuumString = formatHybridFloat(dimension.continuumValue, 2);
+      }
+      const showPct = player.options.showHintText.showPercentage || ui.view.shiftDown;
+      if (tier < maxDisplayed && showPct) {
+        const rate = dimension.rateOfChange;
+        if (rate.eq(0)) {
+          this.rateText = "";
+        } else {
+          this.rateText = rate.gte(900)
+            ? ` (+${format(rate.div(100).add(1).log10(), 2, 2)} 个数量级 / 秒)`
+            : ` (+${format(rate, 2, 2)}%/秒)`;
+        }
+      } else {
+        this.rateText = "";
+      }
+      this.hasTutorial = (tier === 1 && Tutorial.isActive(TUTORIAL_STATE.DIM1)) ||
+        (tier === 2 && Tutorial.isActive(TUTORIAL_STATE.DIM2));
+      this.isAffordable = (!isContinuumRow || this.hasTutorial) && !isCapped
+        ? dimension.isAffordable
+        : false;
+      this.isCostsAD = NormalChallenge(6).isRunning && tier > 2 && !isContinuumRow;
+      this.isCursedCore = player.celestials.slabdrill.core.isActive;
+      if (this.isHovered) {
+        this.updateBoughtTooltip(dimension);
+      }
+    },
+    updateBoughtTooltip(dimension) {
+      const mat = this.isFlipped ? "正物质" : "反物质";
+      if (this.tier === 9 && this.isCapped) {
+        this.boughtTooltipText = `你当前无法持有超过 ${format(1)} 个第九 ${mat}维度`;
+      } else if (this.isCapped) {
+        this.boughtTooltipText = `无名氏阻止你购买超过 ${format(1)} 个第八 ${mat}维度`;
+      } else if (this.isContinuumActive && this.tier !== 9) {
+        this.boughtTooltipText = `连续统生产你所有的 ${mat}维度`;
+      } else {
+        this.boughtTooltipText = `已购买 ${quantifyHybridLarge("次", dimension.bought)}`;
+      }
+    },
+    onMouseEnter() {
+      if (GameUI.touchDevice) return;
+      this.isHovered = true;
+      this.updateBoughtTooltip(AntimatterDimension(this.tier));
+    },
+    onMouseLeave() {
+      this.isHovered = false;
+    },
+    buy() {
+      if (this.isContinuumActive && this.tier !== 9) return;
+      if (this.howManyCanBuy === 1) {
+        buyOneDimension(this.tier);
+      } else {
+        buyAsManyAsYouCanBuy(this.tier);
+      }
+    },
   }
 };
 </script>
@@ -163,25 +213,55 @@ export default {
     class="c-dimension-row l-dimension-row-antimatter-dim c-antimatter-dim-row"
     :class="{ 'c-dim-row--not-reached': !isUnlocked, 'l-dimension-single-row': !isCursedCore, 'l-cursed-style': isCursedCore }"
   >
-    <GenericDimensionRowText
-      :tier="tier"
-      :name="name"
-      :multiplier-text="formatX(multiplier, 2, 2)"
-      :amount-text="amountDisplay"
-      :rate="rateOfChange"
-    />
+    <div :class="dimensionClass">
+      <div :class="adjustableTextClass">
+        <span class="c-dim-row__large">
+          {{ name }}
+        </span>
+        <span
+          v-if="!isCursedCore"
+          class="c-dim-row__small"
+        >
+          {{ multiplierText }}
+        </span>
+      </div>
+      <div
+        v-if="isCursedCore"
+        :class="adjustableTextClass"
+      >
+        <span class="c-dim-row__small">
+          {{ multiplierText }}
+        </span>
+      </div>
+      <div :class="adjustableTextClass">
+        <span class="c-dim-row__large">
+          {{ amountDisplay }}
+        </span>
+        <span
+          v-if="rateText"
+          class="c-dim-row__small"
+        >
+          {{ rateText }}
+        </span>
+      </div>
+    </div>
     <div
       v-if="!isCursedCore"
       class="l-dim-row-multi-button-container c-modern-dim-tooltip-container"
+      @mouseenter="onMouseEnter"
+      @mouseleave="onMouseLeave"
     >
-      <div class="c-modern-dim-purchase-count-tooltip">
-        {{ boughtTooltip }}
+      <div
+        v-if="isHovered"
+        class="c-modern-dim-purchase-count-tooltip"
+      >
+        {{ boughtTooltipText }}
       </div>
       <button
-        :class="buttonClass()"
+        :class="buttonClass"
         @click="buy"
       >
-        <div :class="buttonTextClass()">
+        <div :class="buttonTextClass">
           <div>
             {{ buttonPrefix }}
           </div>
@@ -212,6 +292,56 @@ export default {
 </template>
 
 <style scoped>
+.l-dimension-text-container {
+  display: flex;
+  height: 3.5rem;
+  align-content: center;
+  grid-column: 1 / 5;
+}
+
+.l-cursed-dimension-text-container {
+  display: flex;
+  height: 3.5rem;
+  width: 100%;
+}
+
+.l-narrow-box {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.l-wide-box {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.l-cursed-box {
+  display: flex;
+  text-align: center;
+  flex-direction: row;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+}
+
+.c-dim-row__large {
+  text-align: left;
+  margin-right: 1rem;
+}
+
+.c-dim-row__small {
+  font-size: 1.2rem;
+  margin-right: 1rem;
+}
+
 .l-modern-buy-ad-text {
   display: flex;
   flex-direction: column;

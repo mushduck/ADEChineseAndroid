@@ -36,10 +36,10 @@ export default {
       hasRealityButton: false,
       isDoomed: false,
       hasGalaxyGenerator: false,
-      antimatter: new Decimal(0),
-      antimatterPerSec: new Decimal(0),
-      celestialPoints: new Decimal(0),
-      doomedParticles: new Decimal(0),
+      antimatterText: "",
+      antimatterPerSecText: "",
+      cpText: "",
+      dpText: "",
       showEndgame: false,
       showDivine: false,
       inCursedCore: false,
@@ -53,15 +53,15 @@ export default {
 
       this.inCursedCore = player.celestials.slabdrill.core.isActive;
       if (this.mode === "antimatter") {
-        this.antimatter.copyFrom(Currency.antimatter);
+        this.antimatterText = format(Currency.antimatter.value, 2, 1);
         this.isFlipped = player.universes.current === 2;
         return;
       }
       if (this.mode === "endgame-resources") {
         this.showEndgame = PlayerProgress.endgameUnlocked();
         if (this.showEndgame && !this.inCursedCore) {
-          this.celestialPoints.copyFrom(Currency.celestialPoints);
-          this.doomedParticles.copyFrom(Currency.doomedParticles);
+          this.cpText = format(Currency.celestialPoints.value, 2);
+          this.dpText = format(Currency.doomedParticles.value, 2);
         }
         return;
       }
@@ -78,7 +78,7 @@ export default {
         this.hasGalaxyGenerator = PelleRifts.recursion.milestones[2].canBeApplied || GalaxyGenerator.spentGalaxies.gt(0);
         this.hasRealityButton = PlayerProgress.realityUnlocked() || TimeStudy.reality.isBought;
         if (!this.hasRealityButton && !this.inCursedCore) {
-          this.antimatterPerSec.copyFrom(Currency.antimatter.productionPerSecond);
+          this.antimatterPerSecText = format(Currency.antimatter.productionPerSecond, 2);
           this.isFlipped = player.universes.current === 2;
         }
         this.showEndgame = PlayerProgress.endgameUnlocked();
@@ -88,12 +88,14 @@ export default {
       this.isModern = player.options.newUI;
       this.isDoomed = Pelle.isDoomed;
       this.hasGalaxyGenerator = PelleRifts.recursion.milestones[2].canBeApplied || GalaxyGenerator.spentGalaxies.gt(0);
-      this.antimatter.copyFrom(Currency.antimatter);
+      this.antimatterText = format(Currency.antimatter.value, 2, 1);
       this.hasRealityButton = PlayerProgress.realityUnlocked() || TimeStudy.reality.isBought;
-      if (!this.hasRealityButton) this.antimatterPerSec.copyFrom(Currency.antimatter.productionPerSecond);
-      this.celestialPoints.copyFrom(Currency.celestialPoints);
-      this.doomedParticles.copyFrom(Currency.doomedParticles);
+      if (!this.hasRealityButton) this.antimatterPerSecText = format(Currency.antimatter.productionPerSecond, 2);
       this.showEndgame = PlayerProgress.endgameUnlocked();
+      if (this.showEndgame && !this.inCursedCore) {
+        this.cpText = format(Currency.celestialPoints.value, 2);
+        this.dpText = format(Currency.doomedParticles.value, 2);
+      }
       this.showDivine = DivinityMilestone.divineDimensions.isReached && !Slabdrill.isCursed;
       this.isFlipped = player.universes.current === 2;
     }
@@ -107,15 +109,15 @@ export default {
     class="c-prestige-button-container"
   >
     <div v-if="(mode === 'both' || mode === 'endgame-resources') && showEndgame && !inCursedCore">
-      你拥有 <span class="cp-text">{{ format(celestialPoints, 2) }}</span> {{ pluralize("天界点数", celestialPoints) }}。
-      你拥有 <span class="dp-text">{{ format(doomedParticles, 2) }}</span> {{ pluralize("毁灭粒子", doomedParticles) }}。
+      你拥有 <span class="cp-text">{{ cpText }}</span> 天界点数。
+      你拥有 <span class="dp-text">{{ dpText }}</span> 毁灭粒子。
     </div>
     <div v-if="(mode === 'both' || mode === 'reality-machines') && hasRealityButton && !inCursedCore"><div class="c-mobile-rm-row">
       <RealityCurrencyHeader />
     </div>
     </div>
     <div v-if="mode === 'both' || mode === 'antimatter'" class="c-mobile-antimatter-row">
-      你拥有 <span class="c-game-header__antimatter">{{ format(antimatter, 2, 1) }}</span> {{ isFlipped ? "正物质" : "反物质" }}。
+      你拥有 <span class="c-game-header__antimatter">{{ antimatterText }}</span> {{ isFlipped ? "正物质" : "反物质" }}。
     </div>
     <div
       v-if="(mode === 'both' || mode === 'reality') && hasRealityButton && !inCursedCore"
@@ -135,7 +137,7 @@ export default {
       />
     </div>
     <div v-else-if="(mode === 'both' || mode === 'reality') && !inCursedCore">
-      你每秒获得 {{ format(antimatterPerSec, 2) }} {{ isFlipped ? "正物质" : "反物质" }}。
+      你每秒获得 {{ antimatterPerSecText }} {{ isFlipped ? "正物质" : "反物质" }}。
       <br>
       <HeaderTickspeedInfo />
     </div>

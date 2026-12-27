@@ -10,6 +10,8 @@ export class GameMechanicState extends Effect {
     }
     super(config.effect, config.cap, config.effectCondition);
     this._config = config;
+    if (!("config" in this)) this.config = config;
+    if (!("id" in this)) this.id = config.id;
     if (config.effects !== undefined) {
       this.effects = {};
       for (const key in config.effects) {
@@ -27,14 +29,6 @@ export class GameMechanicState extends Effect {
         this.effects[key] = effect;
       }
     }
-  }
-
-  get config() {
-    return this._config;
-  }
-
-  get id() {
-    return this.config.id;
   }
 
   registerEvents(events, callback) {

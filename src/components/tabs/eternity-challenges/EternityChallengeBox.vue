@@ -76,9 +76,11 @@ export default {
       this.showGoalSpan = PlayerProgress.realityUnlocked();
       this.canBeUnlocked = TimeStudy.eternityChallenge(challenge.id).canBeBought;
 
-      this.lastGoal = (Enslaved.isRunning && this.challenge.id === 1)
-        ? wordShift.wordCycle(this.config.scrambleText.map(x => format(x)))
-        : this.goalAtCompletions(this.challenge.maxCompletions - 1);
+      if (this.showGoalSpan) {
+        this.lastGoal = (Enslaved.isRunning && this.challenge.id === 1)
+          ? wordShift.wordCycle(this.config.scrambleText.map(x => format(x)))
+          : this.goalAtCompletions(this.challenge.maxCompletions - 1);
+      }
     },
     start() {
       if (this.canBeUnlocked) {
@@ -106,7 +108,7 @@ export default {
       <DescriptionDisplay :config="config" />
     </template>
     <template #bottom>
-      <div :style="{ visiblity: completions < 5 ? 'visible' : 'hidden' }">
+      <div :style="{ visibility: completions < 5 ? 'visible' : 'hidden' }">
         <div>
           已完成 {{ quantifyInt("次", completions) }}
         </div>

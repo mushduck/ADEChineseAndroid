@@ -21,6 +21,10 @@ export class PelleAchievementUpgradeState extends SetPurchasableMechanicState {
   get canBeApplied() {
     return this.isBought && !player.disablePostReality;
   }
+
+  onPurchased() {
+    Pelle._daTick = -1;
+  }
 }
 
 export const PelleAchievementUpgrade = mapGameDataToObject(
@@ -49,6 +53,11 @@ export class PelleDestructionUpgradeState extends SetPurchasableMechanicState {
   get canBeApplied() {
     return this.isBought && !player.disablePostReality;
   }
+
+  onPurchased() {
+    Pelle._uiuTick = -1;
+    Pelle._utsTick = -1;
+  }
 }
 
 export const PelleDestructionUpgrade = mapGameDataToObject(
@@ -76,6 +85,10 @@ export class PelleRealityUpgradeState extends SetPurchasableMechanicState {
 
   get canBeApplied() {
     return this.isBought && !player.disablePostReality;
+  }
+
+  onPurchased() {
+    Pelle._druTick = -1;
   }
 }
 
@@ -160,6 +173,10 @@ export class PellePerkUpgradeState extends SetPurchasableMechanicState {
 
   get canBeApplied() {
     return this.isBought && !player.disablePostReality;
+  }
+
+  onPurchased() {
+    Pelle._upTick = -1;
   }
 }
 

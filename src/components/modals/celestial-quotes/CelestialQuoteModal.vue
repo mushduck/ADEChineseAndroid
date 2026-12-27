@@ -39,6 +39,7 @@ export default {
     :class="classObject"
   >
     <CelestialQuoteLineBasicInteractable
+      :key="quote.celestial + '-' + quote.id"
       class="c-quote-overlay"
       :quote="quote"
     />

@@ -124,10 +124,14 @@ export const infinityChallenges = [
       description: () =>
         Slabdrill.isCursed ? `你的反物质维度指数提升 ${formatPow(1.125, 2, 3)}` :
         `基于第一和第八${player.universes.current === 2 ? "正物质维度" : "反物质维度"}的倍数，获得第二至第七${player.universes.current === 2 ? "正物质维度" : "反物质维度"}额外倍数。`,
-      effect: () => Slabdrill.isCursed ? new Decimal(1.125) :
-        AntimatterDimension(1).multiplier.times(AntimatterDimension(8).multiplier).pow(0.02).clampMax(DC.E1E15.powEffectsOf(EndgameMastery(91), EndgameUpgrade(11))).pow(
-        Alpha.isDestroyed ? Decimal.max(Decimal.pow(5, Decimal.log10(Decimal.log10(AntimatterDimension(1).multiplier.times(AntimatterDimension(8).multiplier).pow(0.02)).div(
-        Decimal.log10(DC.E1E15.powEffectsOf(EndgameMastery(91), EndgameUpgrade(11)))))), 1) : 1),
+      effect: () => {
+        if (Slabdrill.isCursed) return new Decimal(1.125);
+        const raw = AntimatterDimension(1).multiplier.times(AntimatterDimension(8).multiplier).pow(0.02);
+        const cap = DC.E1E15.powEffectsOf(EndgameMastery(91), EndgameUpgrade(11));
+        return raw.clampMax(cap).pow(
+          Alpha.isDestroyed ? Decimal.max(Decimal.pow(5, Decimal.log10(Decimal.log10(raw.max(1)).div(Decimal.log10(cap)).max(1))), 1) : 1
+        );
+      },
       cap: () => Alpha.isDestroyed ? DC.BEMAX : DC.E1E15.powEffectsOf(EndgameMastery(91), EndgameUpgrade(11)),
       formatEffect: value => Slabdrill.isCursed ? formatPow(value, 2, 3) : formatX(value, 2, 2)
     },

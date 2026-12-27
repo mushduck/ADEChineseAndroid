@@ -6,7 +6,7 @@ function getSacrificeGainAmount() {
     ? base.min(DC.NUMMAX.pow(1000)).times(base.div(DC.NUMMAX.pow(1000)).max(1).pow(0.1))
     : base;
   return effective.clampMax(SACRIFICE_CLAMP).pow(
-    Decimal.max(Decimal.pow(2, Decimal.log10(Decimal.log10(base).div(1e25))), 1)
+    Decimal.max(Decimal.pow(2, Decimal.log10(Decimal.log10(base.max(10)).div(1e25).max(1))), 1)
   );
 }
 

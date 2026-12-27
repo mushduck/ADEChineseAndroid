@@ -17,17 +17,21 @@ export default {
   data() {
     return {
       showContainer: false,
-      divineStars: new Decimal(0),
+      divineStarsText: "",
       hasSupernova: false,
-      nebulae: new Decimal(0),
+      nebulaeText: "",
     };
   },
   methods: {
     update() {
-      this.showContainer = DivinityMilestone.divineDimensions.isReached;
-      this.divineStars.copyFrom(Currency.divineStars.value.floor());
+      const show = DivinityMilestone.divineDimensions.isReached;
+      this.showContainer = show;
+      if (!show) return;
       this.hasSupernova = PlayerProgress.supernovaUnlocked() || Currency.divineStars.gte(DC.NUMMAX);
-      this.nebulae.copyFrom(Currency.nebulae.value.floor());
+      if (this.mode === "resources") {
+        this.divineStarsText = format(Currency.divineStars.value.floor(), 2);
+        if (this.hasSupernova) this.nebulaeText = format(Currency.nebulae.value.floor(), 2);
+      }
     },
   },
 };
@@ -44,8 +48,8 @@ export default {
       </div>
     </template>
     <div v-if="mode === 'resources'" class="c-mobile-resource-item">
-      <div v-if="showContainer && hasSupernova">你拥有 <span class="c-game-header__neb-amount">{{ format(nebulae, 2) }}</span> <span class="c-currency-unit">终结之星。</span></div>
-      <div v-if="showContainer">你拥有 <span class="c-game-header__vs-amount">{{ format(divineStars, 2) }}</span> <span class="c-currency-unit">神性之星。</span></div>
+      <div v-if="showContainer && hasSupernova">你拥有 <span class="c-game-header__neb-amount">{{ nebulaeText }}</span> <span class="c-currency-unit">终结之星。</span></div>
+      <div v-if="showContainer">你拥有 <span class="c-game-header__vs-amount">{{ divineStarsText }}</span> <span class="c-currency-unit">神性之星。</span></div>
     </div>
   </div>
 </template>

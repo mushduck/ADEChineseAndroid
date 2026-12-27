@@ -33,12 +33,12 @@ export default {
         : ImaginaryUpgrade(15).name;
     },
     nextECText() {
-      return this.untilNextEC.totalMilliseconds === 0 && !this.autoEC
+      return this.untilNextEC.totalMilliseconds.eq(0) && !this.autoEC
         ? "重新启用自动完成永恒挑战时"
         : `现实时间经过 ${this.untilNextEC} 后`;
     },
     allECText() {
-      return this.untilAllEC.totalMilliseconds === 0 && !this.autoEC
+      return this.untilAllEC.totalMilliseconds.eq(0) && !this.autoEC
         ? "重新启用自动完成永恒挑战时"
         : `现实时间经过 ${this.untilAllEC} 后`;
     }
@@ -57,7 +57,7 @@ export default {
           !Array.range(1, 6).some(ec => !EternityChallenge(ec).isFullyCompleted));
       const remainingCompletions = EternityChallenges.remainingCompletions;
       this.remainingECTiers = remainingCompletions;
-      if (remainingCompletions !== 0) {
+      if (this.isAutoECVisible && remainingCompletions !== 0) {
         const autoECInterval = EternityChallenges.autoComplete.interval;
         const untilNextEC = Math.max(autoECInterval - player.reality.lastAutoEC, 0);
         this.untilNextEC.setFrom(new Decimal(untilNextEC));

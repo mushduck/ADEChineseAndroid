@@ -38,6 +38,7 @@ export default {
   },
   methods: {
     update() {
+      this.isFlipped = player.universes.current === 2;
       this.isInMatterChallenge = Player.isInMatterChallenge;
       if (this.isInMatterChallenge) {
         this.matter.copyFrom(Currency.matter);
@@ -52,7 +53,7 @@ export default {
       this.isInLaitela = Laitela.isRunning;
       if (this.isInLaitela) {
         if (player.celestials.laitela.entropy.gt(0)) {
-          this.laitelaEntropy = `${formatPercents(new Decimal(player.celestials.laitela.entropy).toNumber(), 2, 2)}`;
+          this.laitelaEntropy = `${formatPercents(player.celestials.laitela.entropy.toNumber(), 2, 2)}`;
           this.laitelaTimer = Time.thisRealityRealTime.toStringShort();
         } else {
           this.laitelaEntropy = `${formatPercents(1, 2, 2)}`;
@@ -61,14 +62,17 @@ export default {
       }
 
       this.waitingforHint = Enslaved.canTickHintTimer;
-      const rawMsUntilHints = 5 * 3600 * 1000 - player.celestials.enslaved.hintUnlockProgress;
-      this.enslavedTimer = TimeSpan.fromMilliseconds(new Decimal(rawMsUntilHints / (Enslaved.isRunning ? 1 : 0.4)))
-        .toStringShort();
+      if (this.waitingforHint) {
+        const rawMsUntilHints = 5 * 3600 * 1000 - player.celestials.enslaved.hintUnlockProgress;
+        this.enslavedTimer = TimeSpan.fromMilliseconds(new Decimal(rawMsUntilHints / (Enslaved.isRunning ? 1 : 0.4)))
+          .toStringShort();
+      }
 
       this.isInAlpha = Alpha.isRunning;
       if (this.isInAlpha) {
-        this.alphaDecayTimer = TimeSpan.fromHours(Decimal.max(Alpha.hoursToMax, 0)).totalMilliseconds;
-        this.alphaDecayTimeToMax = TimeSpan.fromHours(Decimal.max(Alpha.hoursToMax, 0)).toStringShort();
+        const alphaSpan = TimeSpan.fromHours(Decimal.max(Alpha.hoursToMax, 0));
+        this.alphaDecayTimer.copyFrom(alphaSpan.totalMilliseconds);
+        this.alphaDecayTimeToMax = alphaSpan.toStringShort();
       }
       this.isCompressed = player.compression.active;
       if (this.isCompressed) {
@@ -76,7 +80,6 @@ export default {
           player.antimatter.max(10).log10().log10().div(500).min(0.01), Decimal.pow(
             CompressionUpgrade.compressionPenalty.isBought ? 0.98 : 0.99, Time.thisEndgameRealTime.totalHours.cbrt())));
       }
-      this.isFlipped = player.universes.current === 2;
     },
     updateChallengePower() {
       const isC2Running = NormalChallenge(2).isRunning;

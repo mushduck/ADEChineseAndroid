@@ -16,7 +16,7 @@ export const infinityUpgrades = {
     charged: {
       description: () => `${player.universes.current === 2 ? "正物质" : "反物质"}维度获得基于游玩时间和特蕾莎等级的指数加成`,
       effect: () => 1 +
-        Decimal.log10(Decimal.log10(Time.totalTimePlayed.totalMilliseconds)).times(
+        Decimal.log10(Decimal.log10(Time.totalTimePlayed.totalMilliseconds.max(10))).times(
         Math.pow(Ra.pets.teresa.level * Ra.unlocks.chargeBoost.effectOrDefault(1) * (player.disablePostReality ? 1 : AlphaUnlocks.autoCrunchChallenge.effects.buff.effectOrDefault(1)), 0.5)).div(150).toNumber(),
       formatEffect: value => formatPow(value, 4, 4)
     }

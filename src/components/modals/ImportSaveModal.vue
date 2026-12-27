@@ -24,14 +24,16 @@ export default {
     trimmedInput() {
       return this.input.trim();
     },
+    deserializedSave() {
+      return this.trimmedInput === "" ? undefined : GameSaveSerializer.deserialize(this.trimmedInput);
+    },
     saveCheckString() {
-      const save = GameSaveSerializer.deserialize(this.trimmedInput);
-      const rawString = GameStorage.checkPlayerObject(save);
+      const rawString = GameStorage.checkPlayerObject(this.deserializedSave);
       // Keep the length bounded; we don't want the modal to be too big for the screen for particularly bad errors
       return rawString.length > 300 ? `${rawString.slice(0, 297)}...` : rawString;
     },
     player() {
-      return this.saveCheckString === "" ? GameSaveSerializer.deserialize(this.trimmedInput) : undefined;
+      return this.saveCheckString === "" ? this.deserializedSave : undefined;
     },
     progress() {
       return PlayerProgress.of(this.player);
@@ -110,15 +112,55 @@ export default {
     }
   },
   mounted() {
+    this._pasteTimers = [];
+    this._inputSyncTimer = setInterval(() => this.syncInput(), 200);
     this.$refs.input.select();
   },
   destroyed() {
+    if (this._inputSyncTimer) {
+      clearInterval(this._inputSyncTimer);
+      this._inputSyncTimer = null;
+    }
+    if (this._pasteTimers) {
+      for (const timer of this._pasteTimers) clearTimeout(timer);
+      this._pasteTimers = [];
+    }
     // Explicitly setting this to undefined after closing forces the game to fall-back to the stored settings within
     // the player object if this modal is closed - ie. it makes sure actions in the modal don't persist
     GameStorage.offlineEnabled = undefined;
     GameStorage.offlineTicks = undefined;
   },
   methods: {
+    syncInput(event) {
+      const el = event?.target || this.$refs.input;
+      if (!el) return;
+      const value = el.value;
+      if (value !== this.input) {
+        this.input = value;
+      }
+    },
+    syncInputSoon() {
+      this.$nextTick(() => this.syncInput());
+      const t1 = setTimeout(() => this.syncInput(), 0);
+      const t2 = setTimeout(() => this.syncInput(), 80);
+      this._pasteTimers.push(t1, t2);
+    },
+    onPaste(event) {
+      const pasted = event?.clipboardData?.getData("text");
+      this.syncInputSoon();
+      if (typeof pasted === "string" && pasted.length > 0) {
+        const t = setTimeout(() => {
+          const el = this.$refs.input;
+          if (el && el.value === "" && this.input === "") {
+            el.value = pasted;
+            this.input = pasted;
+          } else {
+            this.syncInput();
+          }
+        }, 100);
+        this._pasteTimers.push(t);
+      }
+    },
     changeOfflineSetting() {
       this.offlineImport = (this.offlineImport + 1) % 3;
     },
@@ -139,6 +181,7 @@ export default {
       }
     },
     importSave() {
+      this.syncInput();
       if (!this.inputIsValid && !this.inputIsEnd) return;
       const saveStr = this.trimmedInput;
       const isEnd = this.inputIsEnd;
@@ -161,11 +204,15 @@ export default {
     </template>
     <input
       ref="input"
-      :value="input"
       type="text"
       class="c-modal-input c-modal-import__input"
-      @input="input = $event.target.value"
-      @compositionend="input = $event.target.value"
+      @input="syncInput"
+      @change="syncInput"
+      @paste="onPaste"
+      @compositionupdate="syncInputSoon"
+      @compositionend="syncInput"
+      @keyup="syncInput"
+      @blur="syncInput"
       @keyup.enter="importSave"
       @keyup.esc="emitClose"
     >

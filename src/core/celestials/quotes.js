@@ -182,17 +182,16 @@ class CelQuotes extends GameMechanicState {
 
   unlock() {
     if (this.canBeUnlocked) {
-      player.celestials[this._celestial]
-        ? player.celestials[this._celestial].quotes.push(this.id)
-        : player.expanse.elemental.quotes.push(this.id);
       this.onUnlock();
     }
   }
 
   onUnlock() {
-    player.celestials[this._celestial]
-      ? player.celestials[this._celestial].quotes.push(this.id)
-      : player.expanse.elemental.quotes.push(this.id);
+    if (!this.isUnlocked) {
+      player.celestials[this._celestial]
+        ? player.celestials[this._celestial].quotes.push(this.id)
+        : player.expanse.elemental.quotes.push(this.id);
+    }
     this.present();
   }
 

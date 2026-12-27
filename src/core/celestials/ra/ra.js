@@ -181,7 +181,8 @@ class RaPetState extends GameMechanicState {
   }
 
   get hasRemembrance() {
-    return Ra.petWithRemembrance === this.key;
+    return Ra.petWithRemembrance === this.key ||
+      (this.id === "enslaved" && Ra.petWithRemembrance === "The Nameless Ones");
   }
 
   get memoryUpgradeCurrentMult() {
@@ -239,19 +240,22 @@ class RaPetState extends GameMechanicState {
   }
 
   get unlocks() {
-    return Ra.unlocks.all
-      .filter(x => x.pet === this)
-      .sort((a, b) => a.level - b.level);
+    if (!this._unlocks) {
+      this._unlocks = Ra.unlocks.all
+        .filter(x => x.pet === this)
+        .sort((a, b) => a.level - b.level);
+    }
+    return this._unlocks;
   }
 
-  tick(realDiff, generateChunks) {
+  tick(realDiff, generateChunks, prodPerChunk = Ra.productionPerMemoryChunk) {
     const seconds = realDiff / 1000;
     const newMemoryChunks = generateChunks
       ? this.memoryChunksPerSecond.times(seconds)
       : DC.D0;
     // Adding memories from half of the gained chunks this tick results in the best mathematical behavior
     // for very long simulated ticks
-    const newMemories = (this.memoryChunks.add(newMemoryChunks.div(2))).times(seconds).times(Ra.productionPerMemoryChunk).times(
+    const newMemories = (this.memoryChunks.add(newMemoryChunks.div(2))).times(seconds).times(prodPerChunk).times(
       this.memoryUpgradeCurrentMult);
     this.memoryChunks = this.memoryChunks.add(newMemoryChunks);
     this.memories = this.memories.add(newMemories);
@@ -291,12 +295,13 @@ export const Ra = {
     data.run = false;
     data.charged = new Set();
     data.disCharge = false;
-    data.peakGamespeed = 1;
+    data.peakGamespeed = DC.D1;
     for (const pet of Ra.pets.all) pet.reset();
   },
   memoryTick(realDiff, generateChunks) {
     if (!this.isUnlocked) return;
-    for (const pet of Ra.pets.all) pet.tick(realDiff, generateChunks);
+    const prodPerChunk = this.productionPerMemoryChunk;
+    for (const pet of Ra.pets.all) pet.tick(realDiff, generateChunks, prodPerChunk);
   },
   get productionPerMemoryChunk() {
     let res = new Decimal(Effects.product(Ra.unlocks.continuousTTBoost.effects.memories, Achievement(168), Achievement(236)));
@@ -349,7 +354,7 @@ export const Ra = {
   },
   get levelCap() {
     if (!ExpansionPack.raPack.isBought || player.disablePostReality) return 25;
-    return Math.floor(Math.max(25, Decimal.log10(player.records.bestAntimatterExponentOutsideDoom).toNumber()));
+    return Math.floor(Math.max(25, Decimal.log10(player.records.bestAntimatterExponentOutsideDoom.max(1)).toNumber()));
   },
   get maxTotalPetLevel() {
     return this.levelCap * this.pets.all.length;
@@ -407,6 +412,7 @@ export const Ra = {
     player.celestials.ra.petWithRemembrance = key;
   },
   updateAlchemyFlow(realityRealTime) {
+    if (realityRealTime <= 0) return;
     const perSecond = 1000 / realityRealTime;
     for (const resource of AlchemyResources.all) {
       resource.ema.addValue((resource.amount - resource.before) * perSecond);

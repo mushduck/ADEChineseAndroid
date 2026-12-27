@@ -52,6 +52,7 @@ export function tryAscend() {
   Ascension.nextAscension.config.onUnlock?.();
   player.endgame.ascension++;
   player.endgame.ascensionTimer = 0;
+  Lazy.invalidateAll();
   TabNotification.ascension.clearTrigger();
   TabNotification.ascension.tryTrigger();
 };

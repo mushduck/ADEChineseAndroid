@@ -6,7 +6,6 @@ export default {
       glyphSacrificeUnlocked: false,
       hasPerkShop: false,
       hasFilter: false,
-      inventory: [],
       isRefining: false,
       removeCount: 0,
     };
@@ -35,14 +34,23 @@ export default {
   methods: {
     update() {
       this.glyphSacrificeUnlocked = GlyphSacrificeHandler.canSacrifice && !Pelle.isDoomed;
+      if (!this.glyphSacrificeUnlocked) return;
       this.hasPerkShop = TeresaUnlocks.shop.canBeApplied;
       this.hasFilter = EffarigUnlock.glyphFilter.isUnlocked;
-      this.inventory = Glyphs.inventory.map(GlyphGenerator.copy);
       this.isRefining = AutoGlyphProcessor.sacMode === AUTO_GLYPH_REJECT.REFINE ||
         AutoGlyphProcessor.sacMode === AUTO_GLYPH_REJECT.REFINE_TO_CAP;
-      this.removeCount = this.inventory
-        .filter(g => g !== null && g.idx >= Glyphs.protectedSlots && !AutoGlyphProcessor.wouldKeep(g))
-        .length;
+      if (this.hasFilter) {
+        let count = 0;
+        const protectedSlots = Glyphs.protectedSlots;
+        const inv = Glyphs.inventory;
+        for (let i = 0; i < inv.length; i++) {
+          const g = inv[i];
+          if (g !== null && g.idx >= protectedSlots && !AutoGlyphProcessor.wouldKeep(g)) {
+            count++;
+          }
+        }
+        this.removeCount = count;
+      }
     },
     autoClean() {
       if (player.options.confirmations.autoClean) {

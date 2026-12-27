@@ -10,7 +10,7 @@ export default {
   },
   data() {
     return {
-      stage: Math.random(),
+      stage: 0,
       quote: "",
       isCursed: false,
       power: new Decimal(),
@@ -19,6 +19,7 @@ export default {
       isDestroyed: false,
       isCoreActive: false,
       cores: 0,
+      nextLayer: "",
       powers: []
     };
   },
@@ -36,25 +37,24 @@ export default {
       };
     },
     unlocks() {
-      return Slabdrill.isCursed ? SlabdrillUnlocks.all.filter(u => u.isUnlocked) : SlabdrillUnlocks.all;
+      void this.stage;
+      return this.isCursed ? SlabdrillUnlocks.all.filter(u => u.isUnlocked) : SlabdrillUnlocks.all;
     },
     rows() {
       return Math.ceil(this.unlocks.length / 3);
-    },
-    nextLayer() {
-      return Slabdrill.nextLayer;
     },
     halveText() {
       return TimeSpan.fromSeconds(new Decimal(666)).toStringShort();
     },
     serpentinePowerRewardText() {
-      let text = [];
+      const text = [];
       const effects = ["反物质维度倍率", "维度提升效果倍率", "星系强度倍率",
         "反物质维度指数", "无限点数倍率", "无限维度倍率", "复制速度倍率",
         "时间维度倍率", "永恒点数倍率", "无限次数倍率", "膨胀时间倍率",
         "混沌核心概率倍率"];
       text.push("幽蛇之力现提供以下效果：");
-      for (let t = 0; t < Slabdrill.currentStage + 1; t++) {
+      const count = Math.min(this.stage + 1, effects.length, this.powers.length);
+      for (let t = 0; t < count; t++) {
         text.push(
           `${effects[t]}: ${t === 3
             ? formatPow(this.powers[t], 2, 3)
@@ -69,6 +69,7 @@ export default {
       this.stage = Slabdrill.currentStage;
       this.quote = Slabdrill.quote;
       this.isCursed = Slabdrill.isCursed;
+      this.nextLayer = Slabdrill.nextLayer;
       this.power.copyFrom(Slabdrill.power);
       this.powerPerSecond.copyFrom(Slabdrill.powerPerSecond(1000));
       this.powerCap.copyFrom(Slabdrill.powerCap);
@@ -182,6 +183,7 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
+  contain: layout style paint;
 }
 
 .l-slabdrill-header {
@@ -233,57 +235,23 @@ export default {
   font-family: Typewriter, serif;
   font-size: 1.5rem;
   font-weight: bold;
-  transition-duration: 0.2s;
   cursor: pointer;
-  border: none;
+  border: 0.2rem solid var(--color-slabdrill--base);
+  color: #ff2222;
   background-color: black;
   clip-path: polygon(10% 50%, 17% 35%, 7% 26%, 19% 32%, 25% 27%, 28% 31%, 35% 18%, 29% 21%, 17% 14%, 33% 2%, 42% 8%, 44% 15%,
     48% 3%, 55% 3%, 56% 0%, 58% 4%, 62% 21%, 65% 9%, 72% 20%, 75% 21%, 80% 25%, 85% 27%, 88% 36%, 81% 38%, 95% 41%, 100% 43%,
     99% 49%, 96% 51%, 100% 53%, 91% 56%, 94% 60%, 88% 65%, 74% 57%, 72% 65%, 75% 61%, 80% 75%, 71% 71%, 59% 75%, 69% 77%,
     64% 93%, 63% 91%, 61% 99%, 59% 100%, 56% 98%, 59% 89%, 54% 82%, 51% 96%, 47% 91%, 40% 89%, 39% 72%, 35% 80%, 31% 92%,
     24% 89%, 23% 95%, 20% 91%, 18% 96%, 14% 77%, 21% 76%, 13% 68%, 12% 71%, 9% 58%, 6% 67%, 4% 60%, 0% 59%, 6% 53%, 1% 51%);
-  animation: a-cursed-core-text-cycle 10s infinite;
 }
 
 .o-cursed-core-button:hover {
   background-color: #400000;
-  animation: a-cursed-core-text-cycle 10s infinite;
 }
 
 .o-cursed-core-button__running {
-  animation: a-cursed-core__running-text-cycle 10s infinite;
-}
-
-@keyframes a-cursed-core-text-cycle {
-  0% {
-    color: #800000;
-    box-shadow: inset 0 0 10rem red;
-  }
-  50% {
-    color: #ff0000;
-    box-shadow: inset 0 0 10rem var(--color-slabdrill--base);
-  }
-  100% {
-    color: #800000;
-    box-shadow: inset 0 0 10rem red;
-  }
-}
-
-@keyframes a-cursed-core__running-text-cycle {
-  0% {
-    color: #800000;
-    background-color: #200000;
-    box-shadow: inset 0 0 10rem var(--color-slabdrill--base);
-  }
-  50% {
-    color: var(--color-slabdrill--base);
-    background-color: #400020;
-    box-shadow: inset 0 0 10rem red;
-  }
-  100% {
-    color: #800000;
-    background-color: #200000;
-    box-shadow: inset 0 0 10rem var(--color-slabdrill--base);
-  }
+  color: var(--color-slabdrill--base);
+  background-color: #300010;
 }
 </style>

@@ -6,9 +6,14 @@ export default {
   components: {
     ResurgenceUpgradeButton
   },
+  data() {
+    return {
+      slabdrillDestroyed: false
+    };
+  },
   computed: {
     grid() {
-      let g = [
+      const g = [
         [
           ResurgenceUpgrade.ipSurge,
           ResurgenceUpgrade.epSurge,
@@ -38,7 +43,7 @@ export default {
           ResurgenceUpgrade.synergy5,
         ]
       ];
-      if (Slabdrill.isDestroyed) g.push([
+      if (this.slabdrillDestroyed) g.push([
         ResurgenceUpgrade.synergy6,
         ResurgenceUpgrade.unl1,
         ResurgenceUpgrade.unl2,
@@ -48,6 +53,11 @@ export default {
       return g;
     }
   },
+  methods: {
+    update() {
+      this.slabdrillDestroyed = Slabdrill.isDestroyed;
+    }
+  }
 };
 </script>
 
@@ -68,5 +78,11 @@ export default {
 </template>
 
 <style scoped>
+.l-resurgence-upgrade-grid {
+  contain: layout style paint;
+}
 
+.l-resurgence-upgrade-grid__row {
+  contain: layout style paint;
+}
 </style>

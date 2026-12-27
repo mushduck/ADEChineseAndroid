@@ -35,7 +35,7 @@ export const replicanti = {
     multValue: () => {
       const baseEffect = (Pelle.isDoomed ? DC.D1 : getAdjustedGlyphEffect("replicationspeed"))
         .times(Pelle.specialGlyphEffect.replication);
-      const alteredEffect = Decimal.log10(Replicanti.amount)
+      const alteredEffect = Decimal.log10(Replicanti.amount.add(1))
         .times(getSecondaryGlyphEffect("replicationdtgain")).max(1);
       return GlyphAlteration.isAdded("replication") ? baseEffect.times(alteredEffect) : baseEffect;
     },

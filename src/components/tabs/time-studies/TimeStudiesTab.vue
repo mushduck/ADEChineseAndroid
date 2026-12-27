@@ -40,10 +40,10 @@ export default {
       totalTimeTheorems: new Decimal(0),
       hasTTAutobuyer: false,
       isAutobuyerOn: false,
-      budget: {
-        am: new Decimal(0),
-        ip: new Decimal(0),
-        ep: new Decimal(0)
+      canBuy: {
+        am: false,
+        ip: false,
+        ep: false
       },
       costs: {
         am: new Decimal(0),
@@ -199,9 +199,6 @@ export default {
       this.totalTimeTheorems.copyFrom(Currency.timeTheorems.max);
       this.hasTTAutobuyer = Autobuyer.timeTheorem.isUnlocked;
       this.isAutobuyerOn = Autobuyer.timeTheorem.isActive;
-      this.budget.am.copyFrom(TimeTheoremPurchaseType.am.currency);
-      this.budget.ip.copyFrom(TimeTheoremPurchaseType.ip.currency);
-      this.budget.ep.copyFrom(TimeTheoremPurchaseType.ep.currency);
       this.costs.am.copyFrom(TimeTheoremPurchaseType.am.cost);
       this.costs.ip.copyFrom(TimeTheoremPurchaseType.ip.cost);
       this.costs.ep.copyFrom(TimeTheoremPurchaseType.ep.cost);
@@ -210,6 +207,9 @@ export default {
       this.hasTTGen = this.theoremGeneration.gt(0);
       this.isFlipped = player.universes.current === 2;
       this.isLockedTT = player.eternities.eq(0);
+      this.canBuy.am = !this.isLockedTT && TimeTheoremPurchaseType.am.currency.gte(this.costs.am);
+      this.canBuy.ip = !this.isLockedTT && TimeTheoremPurchaseType.ip.currency.gte(this.costs.ip);
+      this.canBuy.ep = !this.isLockedTT && TimeTheoremPurchaseType.ep.currency.gte(this.costs.ep);
     },
     formatAM(am) {
       return format(am) + " " + (this.isFlipped ? "正物质" : "反物质");
@@ -233,7 +233,7 @@ export default {
       TimeTheorems.buyMax(false);
     },
     ttBtnClass(type) {
-      if (this.isLockedTT || !this.budget[type].gte(this.costs[type])) {
+      if (!this.canBuy[type]) {
         return "c-tt-buy-button c-tt-buy-button--locked c-mobile-ts-tt-btn";
       }
       return "c-tt-buy-button c-tt-buy-button--unlocked c-mobile-ts-tt-btn";
@@ -576,4 +576,7 @@ export default {
 </template>
 
 <style scoped>
+.c-mobile-study-tree-viewport {
+  contain: layout style;
+}
 </style>

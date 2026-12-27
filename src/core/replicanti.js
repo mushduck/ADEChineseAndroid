@@ -63,6 +63,9 @@ function addReplicantiGalaxies(newGalaxiesNum) {
   let newGalaxies = new Decimal(newGalaxiesNum);
   if (newGalaxies.gt(0)) {
     player.replicanti.galaxies = player.replicanti.galaxies.add(newGalaxies);
+    Tickspeed._multiplierCache.invalidate();
+    Tickspeed._currentCache.invalidate();
+    Tickspeed._galacticInstabilityCache.invalidate();
     player.requirementChecks.eternity.noRG = false;
     const keepResources = Pelle.isDoomed
       ? PelleUpgrade.replicantiGalaxyEM40.canBeApplied
@@ -126,7 +129,7 @@ function fastReplicantiBelow308(log10GainFactor, isAutobuyerActive) {
   const replicantiExponent = log10GainFactor.add(Replicanti.amount.add(1).log10());
   const toBuy = Decimal.floor(Decimal.min(new Decimal(replicantiExponent.div(gainNeededPerRG)),
     Replicanti.galaxies.max.sub(player.replicanti.galaxies)));
-  const maxUsedGain = gainNeededPerRG.times(toBuy).add(replicantiCap().log10()).sub(Replicanti.amount.log10());
+  const maxUsedGain = gainNeededPerRG.times(toBuy).add(replicantiCap().log10()).sub(Replicanti.amount.max(1).log10());
   const remainingGain = log10GainFactor.minus(maxUsedGain).clampMin(0);
   Replicanti.amount = Decimal.pow10(replicantiExponent.sub(gainNeededPerRG.times(toBuy)))
     .clampMax(replicantiCap());
@@ -325,7 +328,7 @@ export function replicantiLoop(diff) {
 
   if (!isUncapped) Replicanti.amount = Decimal.min(replicantiCap(), Replicanti.amount);
 
-  if (Pelle.isDoomed && Replicanti.amount.add(1).log10().sub(replicantiBeforeLoop.log10()).gt(308)) {
+  if (Pelle.isDoomed && Replicanti.amount.add(1).log10().sub(replicantiBeforeLoop.add(1).log10()).gt(308)) {
     Replicanti.amount = replicantiBeforeLoop.times(1e308);
   }
 
@@ -687,28 +690,38 @@ export const ReplicantiUpgrade = {
         logDistantScaling.times(numDistant).times(numDistant.add(extraIncrements.times(2)).sub(1)).div(2)).add(
         logRemoteScaling.times(numRemote).times(numRemote.add(1)).times(numRemote.times(2).add(1)).div(6));
       let simpleEstimate = new Decimal(Decimal.log(cur.div(logCostAtContingent), contingentScalingFactor)).add(contingentReplicatedGalaxyStart);
-      let estimatedCost = new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1])));
+      const logDivisor = DC.D1.timesEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1]).log10();
+      const logCostAt = n => Decimal.log10(this.baseCostAfterCount(n)).sub(logDivisor);
+      let estimatedCost = logCostAt(simpleEstimate);
+      let nextCost = logCostAt(simpleEstimate.add(1));
       let n = 0;
-      while (n < 25 && (cur.gte(new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate.add(1)).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1])))) || cur.lt(estimatedCost))) {
+      while (n < 25 && (cur.gte(nextCost) || cur.lt(estimatedCost))) {
+        const prevEst = simpleEstimate;
         simpleEstimate = simpleEstimate.add(new Decimal(Decimal.log(cur.div(estimatedCost), contingentScalingFactor)));
-        estimatedCost = new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1])));
+        if (simpleEstimate.eq(prevEst)) break;
+        estimatedCost = logCostAt(simpleEstimate);
+        nextCost = logCostAt(simpleEstimate.add(1));
         n++;
       }
       let x = 0;
       // eslint-disable-next-line consistent-return
-      if (cur.gte(estimatedCost) && cur.lt(new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate.add(1)).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1]))))) return simpleEstimate.add(1);
+      if (cur.gte(estimatedCost) && cur.lt(nextCost)) return simpleEstimate.add(1);
       if (cur.lt(estimatedCost)) {
         while (x < 50 && cur.lt(estimatedCost)) {
-          simpleEstimate = simpleEstimate.sub(1);
-          estimatedCost = new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1])));
+          const prevEst = simpleEstimate.sub(1);
+          if (prevEst.eq(simpleEstimate)) break;
+          simpleEstimate = prevEst;
+          estimatedCost = logCostAt(simpleEstimate);
           x++;
         }
         return simpleEstimate.add(1);
       }
-      if (cur.gte(new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate.add(1)).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1]))))) {
-        while (x < 50 && cur.gte(new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate.add(1)).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1]))))) {
-          simpleEstimate = simpleEstimate.add(1);
-          estimatedCost = new Decimal(Decimal.log10(this.baseCostAfterCount(simpleEstimate).dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1])));
+      if (cur.gte(nextCost)) {
+        while (x < 50 && cur.gte(nextCost)) {
+          const nextEst = simpleEstimate.add(1);
+          if (nextEst.eq(simpleEstimate)) break;
+          simpleEstimate = nextEst;
+          nextCost = logCostAt(simpleEstimate.add(1));
           x++;
         }
         return simpleEstimate.add(1);
@@ -819,10 +832,26 @@ export const Replicanti = {
       return player.replicanti.galaxies;
     },
     get extra() {
-      return Decimal.floor((new Decimal().plusEffectsOf(
+      const tick = Lazy._tickCounter;
+      const rep = player.replicanti;
+      if (this._extraCache !== undefined &&
+        this._extraTick === tick &&
+        this._extraGal === rep.galaxies &&
+        this._extraAmt === rep.amount &&
+        this._extraCap === rep.boughtGalaxyCap) {
+        return this._extraCache;
+      }
+      const mult = this.multiplication;
+      const res = Decimal.floor((new Decimal().plusEffectsOf(
         TimeStudy(225),
         TimeStudy(226)
-      ).add(Effarig.bonusRG)).times(TimeStudy(303).effectOrDefault(1)).times(this.multiplication).add(this.bought.times(this.multiplication - 1)));
+      ).add(Effarig.bonusRG)).times(TimeStudy(303).effectOrDefault(1)).times(mult).add(this.bought.times(mult - 1)));
+      this._extraTick = tick;
+      this._extraGal = rep.galaxies;
+      this._extraAmt = rep.amount;
+      this._extraCap = rep.boughtGalaxyCap;
+      this._extraCache = res;
+      return res;
     },
     get total() {
       return this.bought.add(this.extra);

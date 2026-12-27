@@ -2,13 +2,11 @@
 import wordShift from "@/core/word-shift";
 
 import EffectDisplay from "@/components/EffectDisplay";
-import HintText from "@/components/HintText";
 
 export default {
   name: "NormalAchievement",
   components: {
-    EffectDisplay,
-    HintText
+    EffectDisplay
   },
   props: {
     achievement: {
@@ -29,6 +27,7 @@ export default {
       isMouseOver: false,
       isCancer: false,
       showUnlockState: false,
+      showHintText: false,
       realityUnlocked: false,
       garbleTimer: 0,
       achievementTime: 0,
@@ -124,44 +123,57 @@ export default {
   },
   methods: {
     update() {
-      this.nameplate = this.config.name;
-      this.name = Array.isArray(this.nameplate) ? wordShift.wordCycle(this.nameplate) : this.nameplate;
       this.isDisabled = this.achievement.isDisabled;
       this.isUnlocked = this.achievement.isUnlocked && !this.isDisabled;
       this.isCancer = Theme.current().name === "S4" || player.secretUnlocks.cancerAchievements;
       this.showUnlockState = player.options.showHintText.achievementUnlockStates;
+      const showHint = player.options.showHintText.achievements || ui.view.shiftDown;
+      this.showHintText = showHint;
       this.realityUnlocked = PlayerProgress.realityUnlocked();
 
       if (this.isObscured) {
-        if (this.processedId === "" || this.garbleTimer % 3 === 0) {
-          this.processedId = this.processText(this.displayId, this.garbledIDTemplate);
+        if (showHint || this.isMouseOver) {
+          if (this.processedId === "" || this.garbleTimer % 3 === 0) {
+            this.processedId = this.processText(this.displayId, this.garbledIDTemplate);
+          }
+          this.garbleTimer++;
         }
-        this.garbleTimer++;
         if (this.isMouseOver) {
+          this.nameplate = this.config.name;
+          this.name = Array.isArray(this.nameplate) ? wordShift.wordCycle(this.nameplate) : this.nameplate;
           this.processedName = this.processText(this.name, this.garbledNameTemplate);
           this.processedDescription = this.processText(this.config.description, this.garbledDescriptionTemplate);
         }
       } else {
-        this.processedId = this.displayId;
+        if (showHint || this.isMouseOver) {
+          this.processedId = this.displayId;
+        }
         if (this.isMouseOver) {
+          this.nameplate = this.config.name;
+          this.name = Array.isArray(this.nameplate) ? wordShift.wordCycle(this.nameplate) : this.nameplate;
           this.processedName = this.name;
           this.processedDescription = this.config.description;
         }
       }
-      if (player.speedrun.isActive) this.achievementTime = player.speedrun.achievementTimes[this.id];
-      if (this.isMouseOver) this.achievementProgress.copyFrom(this.config.progress());
+      if (this.isMouseOver) {
+        if (player.speedrun.isActive) this.achievementTime = player.speedrun.achievementTimes[this.id];
+        this.achievementProgress.copyFrom(this.config.progress());
+      }
     },
     onMouseEnter() {
       clearTimeout(this.mouseOverInterval);
       this.nameplate = this.config.name;
       this.name = Array.isArray(this.nameplate) ? wordShift.wordCycle(this.nameplate) : this.nameplate;
       if (this.isObscured) {
+        this.processedId = this.processText(this.displayId, this.garbledIDTemplate);
         this.processedName = this.processText(this.name, this.garbledNameTemplate);
         this.processedDescription = this.processText(this.config.description, this.garbledDescriptionTemplate);
       } else {
+        this.processedId = this.displayId;
         this.processedName = this.name;
         this.processedDescription = this.config.description;
       }
+      if (player.speedrun.isActive) this.achievementTime = player.speedrun.achievementTimes[this.id];
       this.achievementProgress.copyFrom(this.config.progress());
       this.isMouseOver = true;
     },
@@ -210,61 +222,58 @@ export default {
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
   >
-    <HintText
-      type="achievements"
-      class="l-hint-text--achievement"
+    <span
+      v-if="showHintText"
+      class="o-hint-text l-hint-text--achievement"
     >
       {{ processedId }}
-    </HintText>
-    <div class="o-achievement__tooltip">
-      <template v-if="isMouseOver">
-        <div class="o-achievement__tooltip__name">
-          {{ processedName }} ({{ processedId }})
-        </div>
-        <div class="o-achievement__tooltip__description">
-          {{ processedDescription }}
-        </div>
-        <div
-          v-if="config.reward"
-          class="o-achievement__tooltip__reward"
-        >
-          <span
-            v-if="!isObscured"
-            :class="{ 'o-pelle-disabled': isDisabled }"
-          >
-            奖励：{{ config.reward }}
-            <EffectDisplay
-              v-if="config.formatEffect"
-              br
-              :config="config"
-            />
-          </span>
-        </div>
-        <div
-          v-if="achievedTime"
-          class="o-achievement-time"
-        >
-          {{ achievedTime }}
-        </div>
-        <div
-          class="o-achievement-prog"
-        >
-          {{ achieveProgress }}
-        </div>
-      </template>
-    </div>
+    </span>
     <div
+      v-if="isMouseOver"
+      class="o-achievement__tooltip"
+    >
+      <div class="o-achievement__tooltip__name">
+        {{ processedName }} ({{ processedId }})
+      </div>
+      <div class="o-achievement__tooltip__description">
+        {{ processedDescription }}
+      </div>
+      <div
+        v-if="config.reward"
+        class="o-achievement__tooltip__reward"
+      >
+        <span
+          v-if="!isObscured"
+          :class="{ 'o-pelle-disabled': isDisabled }"
+        >
+          奖励：{{ config.reward }}
+          <EffectDisplay
+            v-if="config.formatEffect"
+            br
+            :config="config"
+          />
+        </span>
+      </div>
+      <div
+        v-if="achievedTime"
+        class="o-achievement-time"
+      >
+        {{ achievedTime }}
+      </div>
+      <div
+        class="o-achievement-prog"
+      >
+        {{ achieveProgress }}
+      </div>
+    </div>
+    <i
       v-if="showUnlockState"
-      :class="indicatorClassObject"
-    >
-      <i :class="indicatorIconClass" />
-    </div>
-    <div
+      :class="[indicatorClassObject, indicatorIconClass]"
+    />
+    <i
       v-if="hasReward"
-      :class="rewardClassObject"
-    >
-      <i class="fas fa-star" />
-    </div>
+      :class="[rewardClassObject, 'fas fa-star']"
+    />
   </div>
 </template>
 

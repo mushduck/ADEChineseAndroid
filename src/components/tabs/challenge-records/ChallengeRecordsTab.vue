@@ -9,36 +9,24 @@ export default {
   data() {
     return {
       infinityChallengesUnlocked: false,
-      normalChallenges: [],
-      infinityChallenges: []
+      normalChallenges: Array.range(0, 11).map(() => new Decimal(0)),
+      infinityChallenges: Array.range(0, 8).map(() => new Decimal(0))
     };
   },
   methods: {
-    getNormalChallengeTimes() {
-      const times = [];
-      let BBV = new Decimal();
-      for (let i = 0; i < 11; i++) {
-        BBV = new Decimal();
-        BBV.copyFrom(player.challenge.normal.bestTimes[i]);
-        times.push(BBV);
-      }
-      return times;
-    },
-    getInfinityChallengeTimes() {
-      const timesi = [];
-      let BBVi = new Decimal();
-      for (let i = 0; i < 8; i++) {
-        BBVi = new Decimal();
-        BBVi.copyFrom(player.challenge.infinity.bestTimes[i]);
-        timesi.push(BBVi);
-      }
-      return timesi;
-    },
     update() {
       this.infinityChallengesUnlocked = PlayerProgress.infinityChallengeCompleted() ||
         PlayerProgress.eternityUnlocked();
-      this.normalChallenges = this.getNormalChallengeTimes();
-      this.infinityChallenges = this.getInfinityChallengeTimes();
+      const normalTimes = player.challenge.normal.bestTimes;
+      for (let i = 0; i < 11; i++) {
+        this.normalChallenges[i].copyFrom(normalTimes[i]);
+      }
+      if (this.infinityChallengesUnlocked) {
+        const infTimes = player.challenge.infinity.bestTimes;
+        for (let i = 0; i < 8; i++) {
+          this.infinityChallenges[i].copyFrom(infTimes[i]);
+        }
+      }
     }
   }
 };

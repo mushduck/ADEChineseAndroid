@@ -74,7 +74,7 @@ export const resurgenceUpgrades = {
     id: "machineSurge",
     cost: new Decimal("1e350"),
     description: "基于星辰产量为所有机器获取量提供指数加成",
-    effect: () => Decimal.pow(Decimal.log10(Ethereal.stellarProduct).add(1), 0.1),
+    effect: () => Decimal.pow(Decimal.log10(Ethereal.stellarProduct.max(1)).add(1), 0.1),
     formatEffect: value => formatPow(value, 2, 3)
   },
   rsSurge: {
@@ -110,7 +110,7 @@ export const resurgenceUpgrades = {
     id: "synergy2",
     cost: new Decimal("1e2400"),
     description: () => `基于在被毁灭的现实外生产的总${player.universes.current === 2 ? "正物质" : "反物质"}为天界维度提供指数加成`,
-    effect: () => Decimal.log10(Decimal.log10(Decimal.log10(player.records.totalAntimatterOutsideDoom).add(1)).add(1)).div(15).add(1),
+    effect: () => Decimal.log10(Decimal.log10(Decimal.log10(player.records.totalAntimatterOutsideDoom.max(1)).add(1)).add(1)).div(15).add(1),
     formatEffect: value => formatPow(value, 2, 3)
   },
   synergy3: {
@@ -118,7 +118,7 @@ export const resurgenceUpgrades = {
     id: "synergy3",
     cost: new Decimal("1e2550"),
     description: "基于星辰产量为空间之理获取提供倍率加成",
-    effect: () => Decimal.log10(Ethereal.stellarProduct).max(1).toNumber(),
+    effect: () => Decimal.log10(Ethereal.stellarProduct.max(1)).max(1).toNumber(),
     formatEffect: value => formatX(value, 2, 2)
   },
   synergy4: {
@@ -134,7 +134,7 @@ export const resurgenceUpgrades = {
     id: "synergy5",
     cost: new Decimal("1e2850"),
     description: () => `基于计数频率为${player.universes.current === 2 ? "正物质" : "反物质"}产量提供指数加成`,
-    effect: () => Decimal.log10(Decimal.log10(Tickspeed.perSecond).add(1)).add(1),
+    effect: () => Decimal.log10(Decimal.log10(Tickspeed.perSecond.max(1)).add(1)).add(1),
     formatEffect: value => formatPow(value, 2, 3)
   },
   synergy6: {

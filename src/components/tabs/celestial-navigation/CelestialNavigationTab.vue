@@ -74,7 +74,8 @@ export default {
     }
   },
   created() {
-    this.nodeState = Object.keys(this.db).mapToObject(
+    this._dbKeys = Object.keys(this.db);
+    this.nodeState = this._dbKeys.mapToObject(
       name => name,
       () => ({
         visible: false,
@@ -196,12 +197,18 @@ export default {
       // The GameUI code forces update() to be called upon its initialization, which may force this to be called
       // before created() on this component is actually called; this suppresses any initial errors on-creation
       if (!this.nodeState) return;
-      for (const key of Object.keys(this.db)) {
+      const db = this.db;
+      const keys = this._dbKeys || Object.keys(db);
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
         const state = this.nodeState[key];
         if (!state) continue;
-        const visible = this.db[key].visible();
-        const complete = this.db[key].complete();
+        const entry = db[key];
+        const visible = entry.visible();
         if (state.visible !== visible) state.visible = visible;
+        if (!visible) continue;
+        const rawComplete = entry.complete();
+        const complete = Number.isFinite(rawComplete) ? Math.round(rawComplete * 200) / 200 : 0;
         if (state.complete !== complete) state.complete = complete;
       }
     },
@@ -537,7 +544,7 @@ const CelestialNavigationViewportCache = {
       >
         <component
           :is="obj.is"
-          :complete="Math.round(nodeState[obj.nodeId].complete * 200) / 200"
+          :complete="nodeState[obj.nodeId].complete"
           v-bind="obj.config"
         />
       </g>

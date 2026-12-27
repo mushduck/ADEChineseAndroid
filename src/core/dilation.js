@@ -64,6 +64,8 @@ const DIL_UPG_NAMES = [
   "dtGainPelle", "galaxyMultiplier", "tickspeedPower", "galaxyThresholdPelle", "flatDilationMult"
 ];
 
+const DIL_SUPER_THRESH = Decimal.pow10(1e10);
+
 export function buyDilationUpgrade(id, bulk = 1) {
   if (GameEnd.creditsEverClosed) return false;
   // Upgrades 1-3 are rebuyable, and can be automatically bought in bulk with a perk shop upgrade
@@ -75,25 +77,36 @@ export function buyDilationUpgrade(id, bulk = 1) {
     if (id === 4) player.dilation.totalTachyonGalaxies = player.dilation.totalTachyonGalaxies.times(2);
   } else {
     const upgAmount = player.dilation.rebuyables[id];
-    if (Currency.dilatedTime.lt(upgrade.cost) || upgAmount >= upgrade.purchaseCap) return false;
+    const purCap = upgrade.purchaseCap;
+    if (upgAmount >= purCap) return false;
+    const upgCost = upgrade.cost;
+    const dt = Currency.dilatedTime.value;
+    if (dt.lt(upgCost)) return false;
 
-    let buying = Decimal.affordGeometricSeries(Currency.dilatedTime.value,
-      upgrade.config.initialCost, upgrade.config.increment, upgAmount).toNumber();
-    buying = Math.clampMax(buying, bulk);
-    buying = Math.clampMax(buying, upgrade.purchaseCap - upgAmount);
-    if (upgrade.cost.lt(DilationUpgradeScaling.PRIMARY_SCALING)) buying = Math.clampMax(buying, upgrade.capIncreaseAt - upgAmount);
-    if (upgrade.cost.lt(Decimal.pow10(1e10)) && upgrade.superExponent !== Infinity) buying = Math.clampMax(buying, upgrade.superExponent - upgAmount);
-    const hasBoughtOverThreshold = Math.max(upgAmount - upgrade.capIncreaseAt, 0);
-    const exactCostAtThreshold = Decimal.multiply(upgrade.config.initialCost, Decimal.pow(upgrade.config.increment, upgrade.capIncreaseAt));
-    const dtOverThreshold = Decimal.log10(Currency.dilatedTime.value.div(exactCostAtThreshold)).toNumber();
-    const canBuyOverThreshold = Math.floor(Math.sqrt(((dtOverThreshold / Math.log10(upgrade.config.increment)) * 2) + 0.25) - 0.5);
-    const hasBoughtOverSuperscale = Math.max(upgAmount - upgrade.superExponent, 0);
-    const logCostAtSuperscale = 1e10;
-    const dtOverSuperscale = Currency.dilatedTime.value.max(1).log10().div(logCostAtSuperscale).toNumber();
-    const canBuyOverSuperscale = Decimal.floor(Decimal.log(dtOverSuperscale, 1.0002)).toNumber();
-    if (upgrade.cost.gte(Decimal.pow10(1e10)) && upgrade.superExponent !== Infinity) buying = canBuyOverSuperscale - hasBoughtOverSuperscale + 1;
-    else if (upgrade.cost.gte(DilationUpgradeScaling.PRIMARY_SCALING)) buying = canBuyOverThreshold - hasBoughtOverThreshold + 1;
-    if (upgrade.cost.lt(Decimal.pow10(1e10)) && upgrade.superExponent !== Infinity) buying = Math.clampMax(buying, upgrade.superExponent - upgAmount);
+    const superExp = upgrade.superExponent;
+    const capIncAt = upgrade.capIncreaseAt;
+    let buying;
+    if (superExp !== Infinity && upgCost.gte(DIL_SUPER_THRESH)) {
+      const hasBoughtOverSuperscale = Math.max(upgAmount - superExp, 0);
+      const dtOverSuperscale = dt.max(1).log10().div(1e10).max(1);
+      const canBuyOverSuperscale = Decimal.floor(Decimal.log(dtOverSuperscale, 1.0002)).toNumber();
+      buying = canBuyOverSuperscale - hasBoughtOverSuperscale + 1;
+    } else if (upgCost.gte(DilationUpgradeScaling.PRIMARY_SCALING)) {
+      const hasBoughtOverThreshold = Math.max(upgAmount - capIncAt, 0);
+      const exactCostAtThreshold = Decimal.multiply(upgrade.config.initialCost, Decimal.pow(upgrade.config.increment, capIncAt));
+      const dtOverThreshold = dt.div(exactCostAtThreshold).max(1).log10();
+      const canBuyOverThreshold = Decimal.sqrt(dtOverThreshold.div(Math.log10(upgrade.config.increment)).times(2).add(0.25)).sub(0.5).floor().toNumber();
+      buying = canBuyOverThreshold - hasBoughtOverThreshold + 1;
+      if (superExp !== Infinity) buying = Math.clampMax(buying, superExp - upgAmount);
+    } else {
+      buying = Decimal.affordGeometricSeries(dt,
+        upgrade.config.initialCost, upgrade.config.increment, upgAmount).toNumber();
+      buying = Math.clampMax(buying, bulk);
+      buying = Math.clampMax(buying, capIncAt - upgAmount);
+      if (superExp !== Infinity) buying = Math.clampMax(buying, superExp - upgAmount);
+    }
+    buying = Math.clampMax(buying, purCap - upgAmount);
+    if (!Number.isFinite(buying) || buying <= 0) return false;
     const cost = Decimal.sumGeometricSeries(buying, upgrade.config.initialCost, upgrade.config.increment, upgAmount);
     Currency.dilatedTime.purchase(cost);
     player.dilation.rebuyables[id] += buying;
@@ -183,11 +196,11 @@ export function getDilationGainPerSecond() {
     if (ResurgenceUpgrade.curr2Surge.isBought && !player.disablePostReality && !Pelle.isDoomed) {
       dtRate = dtRate.pow(player.dilation.dilatedTime.max(1e10).log10().log10());
     }
-    if (dtRate.gte(DilationSoftcapStart.PRIMARY_THRESHOLD())) {
+    if (!EndgameMastery(271).isBought && dtRate.gte(DilationSoftcapStart.PRIMARY_THRESHOLD())) {
       dtRate = Decimal.pow(10, (((Decimal.log10(dtRate).sub(Decimal.log10(DilationSoftcapStart.PRIMARY_THRESHOLD()))).div(10)).add(
         Decimal.log10(DilationSoftcapStart.PRIMARY_THRESHOLD()))));
     }
-    return dtRate;
+    return dtRate.clampMax(DC.BEMAX);
   }
   let dtRate = new Decimal(Currency.tachyonParticles.value)
     .timesEffectsOf(
@@ -215,12 +228,12 @@ export function getDilationGainPerSecond() {
     dtRate = dtRate.pow(player.dilation.dilatedTime.max(1e10).log10().log10());
   }
   if (SlabdrillUnlocks.dilation.isUnlocked) dtRate = dtRate.pow(0.25);
-  if (dtRate.gte(DilationSoftcapStart.PRIMARY_THRESHOLD())) {
+  if (!EndgameMastery(271).isBought && dtRate.gte(DilationSoftcapStart.PRIMARY_THRESHOLD())) {
     dtRate = Decimal.pow(10, (((Decimal.log10(dtRate).sub(Decimal.log10(DilationSoftcapStart.PRIMARY_THRESHOLD()))).div(10)).add(
       Decimal.log10(DilationSoftcapStart.PRIMARY_THRESHOLD()))));
   }
   if (player.universes.current === 1) dtRate = Decimal.pow10(Decimal.pow(dtRate.max(10).log10(), 0.1));
-  return dtRate;
+  return dtRate.clampMax(DC.BEMAX);
 }
 
 export function tachyonGainMultiplier() {
@@ -268,7 +281,7 @@ export function getBaseTP(antimatter, requireEternity) {
   const am = (isInCelestialReality() || Pelle.isDoomed || player.disablePostReality)
     ? antimatter
     : Ra.unlocks.unlockDilationStartingTP.effectOrDefault(antimatter);
-  let baseTP = Decimal.pow(Decimal.log10(am).div(160), 1.8);
+  let baseTP = Decimal.pow(Decimal.log10(am.max(1)).div(160), 1.8);
   if (Enslaved.isRunning) baseTP = baseTP.pow(Enslaved.tachyonNerf);
   baseTP = baseTP.powEffectsOf(
     BreakEternityUpgrade.tachyonParticlePow
@@ -310,7 +323,6 @@ export function getTachyonReq() {
     effectiveTP
       .times(Math.pow(160, 1.8))
       .pow(5 / 9)
-      .toNumber()
   );
 }
 
@@ -322,7 +334,8 @@ export function getDilationTimeEstimate(goal) {
     const drain = Pelle.riftDrainPercent;
     const goalNetRate = rawDTGain.minus(Decimal.multiply(goal, drain));
     const currNetRate = rawDTGain.minus(currentDT.times(drain));
-    if (goalNetRate.lt(0)) return "由于填充裂缝永远无法购买";
+    if (goalNetRate.lte(0)) return "由于填充裂缝永远无法购买";
+    if (currNetRate.lte(0)) return TimeSpan.zero.toTimeEstimate();
     return TimeSpan.fromSeconds(currNetRate.div(goalNetRate).ln().div(drain)).toTimeEstimate();
   }
   return TimeSpan.fromSeconds(Decimal.sub(goal, currentDT)
@@ -342,17 +355,19 @@ const dilationPenaltyCache = new Lazy(() => {
 );
 
 export function dilatedValueOf(value) {
-  if (value.lte(0)) return DC.D0;
+  if (value.sign <= 0) return DC.D0;
   const dilationPenalty = dilationPenaltyCache.value;
   if (dilationPenalty === 1) return value;
   const log10 = value.log10();
+  if (log10.sign >= 0) return Decimal.pow10(Decimal.pow(log10, dilationPenalty));
   return Decimal.pow10(Decimal.pow(log10.abs(), dilationPenalty).times(log10.sign));
 }
 
 export function dilateMultiplier(value, mag) {
-  if (value.lte(0)) return DC.D0;
-  if (mag === 1 || (mag instanceof Decimal && mag.eq(1))) return value;
+  if (value.sign <= 0) return DC.D0;
+  if (mag === 1 || (mag instanceof Decimal && mag.layer === 0 && mag.mag === 1 && mag.sign === 1)) return value;
   const log10 = value.log10();
+  if (log10.sign >= 0) return Decimal.pow10(Decimal.pow(log10, mag));
   return Decimal.pow10(Decimal.pow(log10.abs(), mag).times(log10.sign));
 }
 

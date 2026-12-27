@@ -211,7 +211,13 @@ export const Tickspeed = {
       GAME_EVENT.GLYPHS_CHANGED,
       GAME_EVENT.GAME_LOAD
     ),
-  _currentCache: new Lazy(() => Tickspeed._calcCurrent())
+  _currentCache: new Lazy(() => {
+    const current = Tickspeed._calcCurrent();
+    return {
+      current,
+      perSecond: Decimal.divide(1000, current)
+    };
+  })
     .invalidateEveryTick()
     .invalidateOn(
       GAME_EVENT.GALAXY_RESET_AFTER,
@@ -245,7 +251,7 @@ export const Tickspeed = {
   },
 
   get current() {
-    return this._currentCache.value;
+    return this._currentCache.value.current;
   },
 
   _calcCurrent() {
@@ -308,7 +314,7 @@ export const Tickspeed = {
   },
 
   get perSecond() {
-    return Decimal.divide(1000, this.current);
+    return this._currentCache.value.perSecond;
   },
 
   multiplySameCosts() {

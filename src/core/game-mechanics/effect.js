@@ -43,9 +43,9 @@ export class Effect {
     addGetter(effectValueProperty, effect);
     if (isConstant(cap)) {
       if (isNumber(effect)) {
-        effectValueProperty.get = () => Math.min(effect, this.cap);
+        effectValueProperty.get = () => Math.min(effect, cap);
       } else if (isDecimal(effect)) {
-        effectValueProperty.get = () => Decimal.min(effect, this.cap);
+        effectValueProperty.get = () => Decimal.min(effect, cap);
       } else if (isFunction(effect)) {
         // Postpone effectValue specialization until the first call
         effectValueProperty.configurable = true;
@@ -53,14 +53,15 @@ export class Effect {
           const effectValue = effect();
           const specializedProperty = createProperty();
           if (isNumber(effectValue)) {
-            specializedProperty.get = () => Math.min(effect(), this.cap);
+            specializedProperty.get = () => Math.min(effect(), cap);
+            Object.defineProperty(this, "effectValue", specializedProperty);
+            return Math.min(effectValue, cap);
           } else if (isDecimal(effectValue)) {
-            specializedProperty.get = () => Decimal.min(effect(), this.cap);
-          } else {
-            throw new Error("Unknown effect value type.");
+            specializedProperty.get = () => Decimal.min(effect(), cap);
+            Object.defineProperty(this, "effectValue", specializedProperty);
+            return Decimal.min(effectValue, cap);
           }
-          Object.defineProperty(this, "effectValue", specializedProperty);
-          return specializedProperty.get();
+          throw new Error("Unknown effect value type.");
         };
       }
     } else if (isFunction(cap)) {
@@ -85,16 +86,19 @@ export class Effect {
               const capValue = this.cap;
               return capValue === undefined ? effect() : Math.min(effect(), capValue);
             };
+            Object.defineProperty(this, "effectValue", specializedProperty);
+            const capValue = this.cap;
+            return capValue === undefined ? effectValue : Math.min(effectValue, capValue);
           } else if (isDecimal(effectValue)) {
             specializedProperty.get = () => {
               const capValue = this.cap;
               return capValue === undefined ? effect() : Decimal.min(effect(), capValue);
             };
-          } else {
-            throw new Error("Unknown effect value type.");
+            Object.defineProperty(this, "effectValue", specializedProperty);
+            const capValue = this.cap;
+            return capValue === undefined ? effectValue : Decimal.min(effectValue, capValue);
           }
-          Object.defineProperty(this, "effectValue", specializedProperty);
-          return specializedProperty.get();
+          throw new Error("Unknown effect value type.");
         };
       }
     }

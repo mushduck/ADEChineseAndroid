@@ -22,10 +22,6 @@ export default {
       buyUntil10: true,
       isSacrificeUnlocked: false,
       isSacrificeAffordable: false,
-      buy10Mult: new Decimal(0),
-      buyOoMPow: new Decimal(0),
-      currentSacrifice: new Decimal(0),
-      currentPower: new Decimal(0),
       sacrificeBoost: new Decimal(0),
       sacrificePower: new Decimal(0),
       disabledCondition: "",
@@ -87,6 +83,9 @@ export default {
       return this.buyUntil10 ? "购买 10 个" : "购买 1 个";
     },
     update() {
+      this.inCursedCore = player.celestials.slabdrill.core.isActive;
+      this.isFlipped = player.universes.current === 2;
+      if (this.inCursedCore) return;
       this.hasDimensionBoosts = player.dimensionBoosts.gt(0);
       this.buyUntil10 = player.buyUntil10;
       this.hasContinuum = Laitela.continuumUnlocked;
@@ -97,32 +96,27 @@ export default {
       this.isSacrificeUnlocked = isSacrificeUnlocked;
 
       const useBuyOoM = Ascensions.b10mA.isUnlocked;
-      if (useBuyOoM) {
-        this.buyOoMPow.copyFrom(AntimatterDimensions.buyOoMPower);
-        this.multiplierText = `购买10个维度的加成指数: +${formatPow(this.buyOoMPow, 2, 3)}`;
-      } else {
-        this.buy10Mult.copyFrom(AntimatterDimensions.buyTenMultiplier);
-        this.multiplierText = `购买10个维度的加成倍数: ${formatX(this.buy10Mult, 2, 2)}`;
+      const buyText = useBuyOoM
+        ? `购买10个维度的加成指数: +${formatPow(AntimatterDimensions.buyOoMPower, 2, 3)}`
+        : `购买10个维度的加成倍数: ${formatX(AntimatterDimensions.buyTenMultiplier, 2, 2)}`;
+      if (!isSacrificeUnlocked) {
+        this.multiplierText = buyText;
+        return;
       }
-      if (!isSacrificeUnlocked) return;
       this.isFullyAutomated = Autobuyer.sacrifice.isActive && Achievement(118).canBeApplied &&
         (!player.disablePostReality || (Alpha.isRunning && Alpha.currentStage >= 12) ||
         (LHC.voidRunning && NullUpgrade.limerick1.isBought) || SlabdrillUnlocks.eternityChallengeTen.isUnlocked);
       this.isSacrificeAffordable = Sacrifice.canSacrifice && !this.isFullyAutomated;
       const useSacPow = Ascensions.sacA.isUnlocked;
-      if (useSacPow) {
-        this.currentPower.copyFrom(Sacrifice.totalPower);
-        if (this.isSacrificeAffordable) this.sacrificePower.copyFrom(Sacrifice.nextPower);
+      if (this.isSacrificeAffordable) {
+        if (useSacPow) this.sacrificePower.copyFrom(Sacrifice.nextPower);
+        else this.sacrificeBoost.copyFrom(Sacrifice.nextBoost);
       } else {
-        this.currentSacrifice.copyFrom(Sacrifice.totalBoost);
-        if (this.isSacrificeAffordable) this.sacrificeBoost.copyFrom(Sacrifice.nextBoost);
+        this.disabledCondition = Sacrifice.disabledCondition;
       }
-      this.disabledCondition = Sacrifice.disabledCondition;
-      this.multiplierText += useSacPow
-        ? ` | 献祭指数: ${formatPow(this.currentPower, 2, 3)}`
-        : ` | 献祭倍率: ${formatX(this.currentSacrifice, 2, 2)}`;
-      this.inCursedCore = player.celestials.slabdrill.core.isActive;
-      this.isFlipped = player.universes.current === 2;
+      this.multiplierText = buyText + (useSacPow
+        ? ` | 献祭指数: ${formatPow(Sacrifice.totalPower, 2, 3)}`
+        : ` | 献祭倍率: ${formatX(Sacrifice.totalBoost, 2, 2)}`);
     }
   }
 };

@@ -167,7 +167,7 @@ export const ra = {
       id: 15,
       reward: "存储的游戏时间被扩增，你可以存储更多的现实时间，随着无名氏等级的增加而提升。",
       effects: {
-        gameTimeAmplification: () => player.disablePostReality ? 1 : Decimal.pow(20, Decimal.clampMax(Ra.pets.enslaved.level, Ra.levelCap)),
+        gameTimeAmplification: () => player.disablePostReality ? 1 : Decimal.pow(20, Ra.pets.enslaved.level),
         realTimeCap: () => player.disablePostReality ? 0 : 1000 * 3600 * Ra.pets.enslaved.level,
       },
       pet: "enslaved",
@@ -178,7 +178,7 @@ export const ra = {
     enslavedXP: {
       id: 16,
       reward: "所有记忆块基于总游戏时间生产更多记忆。",
-      effect: () => player.disablePostReality ? 1 : 1 + Decimal.log10(player.records.totalTimePlayed).div(200).toNumber(),
+      effect: () => player.disablePostReality ? 1 : 1 + Decimal.log10(player.records.totalTimePlayed.max(1)).div(200).toNumber(),
       pet: "enslaved",
       level: 5,
       displayIcon: `<span class="fas fa-stopwatch"></span>`
@@ -201,7 +201,7 @@ export const ra = {
     peakGamespeedDT: {
       id: 19,
       reward: "基于本次现实中游戏速度的峰值，获得更多的膨胀时间。",
-      effect: () => player.disablePostReality ? 1 : Decimal.max(Decimal.pow(Decimal.log10(player.celestials.ra.peakGamespeed).sub(90), 3), 1).toNumber(),
+      effect: () => player.disablePostReality ? 1 : Decimal.max(Decimal.pow(Decimal.log10(player.celestials.ra.peakGamespeed.max(1)).sub(90), 3), 1).toNumber(),
       pet: "enslaved",
       level: 15,
       displayIcon: `<span class="fas fa-tachometer-alt"></span>`,

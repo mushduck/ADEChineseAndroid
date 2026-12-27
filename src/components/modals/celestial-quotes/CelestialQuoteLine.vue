@@ -70,10 +70,16 @@ export default {
   methods: {
     update() {
       const line = this.line;
-      this.celestialSymbols = line.celestialSymbols;
+      if (!line) return;
+      const isDynamicBg = typeof line._celestialArray === "function";
+      if (!isDynamicBg && this._lastLineObj === line && this.message === line.line && this.celestialName === line.celestialName) {
+        return;
+      }
+      this._lastLineObj = line;
       this.message = line.line;
-      this.celestials = line.celestials;
       this.celestialName = line.celestialName;
+      this.celestialSymbols = line.celestialSymbols;
+      this.celestials = line.celestials;
     }
   },
 };
@@ -86,7 +92,7 @@ export default {
     :primary="primary"
   >
     <span
-      v-if="line.showCelestialName"
+      v-if="line && line.showCelestialName"
       class="c-modal-celestial-name"
     >
       {{ celestialName }}

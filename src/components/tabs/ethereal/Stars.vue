@@ -57,7 +57,7 @@ export default {
       this.lcount = Decimal.floor(player.endgame.ethereal.stars.black.add(1).log10().sqrt().add(0.5)).min(100).toNumber();
       this.acount = Decimal.floor(player.endgame.ethereal.stars.gray.add(1).log10().sqrt().add(0.5)).min(100).toNumber();
       this.isBlob = Theme.currentName() === "S11";
-      this.updateSize();
+      if (this.bounds.x === 0 || this.bounds.y === 0) this.updateSize();
     },
     updateSize() {
       const host = (this.$el && this.$el.nodeType === 1) ? this.$el : this.$el?.parentElement;

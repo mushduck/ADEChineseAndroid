@@ -113,6 +113,14 @@ class RebuyableDualityUpgradeState extends RebuyableMechanicState {
     player.reality.dualityRebuyables[this.id] = value;
   }
 
+  get cost() {
+    const bought = this.boughtAmount;
+    if (this._costCache !== undefined && this._costBought === bought) return this._costCache;
+    this._costBought = bought;
+    this._costCache = this.config.cost();
+    return this._costCache;
+  }
+
   onPurchased() {
     if (this.id === 7) {
       GameCache.staticGlyphWeights.invalidate();

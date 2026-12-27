@@ -36,10 +36,10 @@ export default {
       nextMemoryUpgradeEstimate: "",
       nextMemoryChunkUpgradeEstimate: "",
       isExpanded: false,
+      levelCap: 25,
     };
   },
   computed: {
-    levelCap() { return Ra.levelCap; },
     showScalingUpgrade() {
       return this.petConfig.scalingUpgradeVisible(this.level);
     },
@@ -71,7 +71,8 @@ export default {
     update() {
       this.isRaCapped = Ra.totalPetLevel === Ra.maxTotalPetLevel;
       const pet = this.pet;
-      this.isCapped = pet.level === Ra.levelCap;
+      this.levelCap = Ra.levelCap;
+      this.isCapped = pet.level === this.levelCap;
       this.isUnlocked = pet.isUnlocked;
       this.isExpanded = ExpansionPack.raPack.isBought && !player.disablePostReality;
       if (!this.isUnlocked) return;
@@ -81,6 +82,8 @@ export default {
       this.requiredMemories.copyFrom(pet.requiredMemories);
       this.memoryChunks.copyFrom(pet.memoryChunks);
       this.memoryChunksPerSecond.copyFrom(pet.memoryChunksPerSecond);
+      this.currentMemoryMult.copyFrom(pet.memoryUpgradeCurrentMult);
+      this.currentChunkMult.copyFrom(pet.chunkUpgradeCurrentMult);
       this.memoriesPerSecond.copyFrom(pet.memoryChunks.times(Ra.productionPerMemoryChunk).times(this.currentMemoryMult));
       this.canGetMemoryChunks = pet.canGetMemoryChunks;
       this.memoryMultiplier = pet.memoryProductionMultiplier;
@@ -88,8 +91,6 @@ export default {
       this.chunkUpgradeCost.copyFrom(pet.chunkUpgradeCost);
       this.memoryUpgradeCapped = pet.memoryUpgradeCapped;
       this.chunkUpgradeCapped = pet.chunkUpgradeCapped;
-      this.currentMemoryMult.copyFrom(pet.memoryUpgradeCurrentMult);
-      this.currentChunkMult.copyFrom(pet.chunkUpgradeCurrentMult);
 
       if (!this.memoryUpgradeCapped && this.memories.lte(this.memoryUpgradeCost)) {
         this.nextMemoryUpgradeEstimate = Ra.timeToGoalString(pet, this.memoryUpgradeCost.sub(this.memories));
@@ -298,7 +299,7 @@ export default {
           />
         </div>
       </div>
-      <div v-if="!isExpanded">
+      <div v-else>
         <div
           v-for="row in 1"
           :key="row"
@@ -317,6 +318,10 @@ export default {
 </template>
 
 <style scoped>
+.l-ra-pet-container {
+  contain: layout style paint;
+}
+
 .l-ra-pet-milestones {
   display: flex;
   justify-content: center;
@@ -341,5 +346,6 @@ export default {
 .c-ra-pet-upgrade__tooltip {
   font-family: Typewriter, serif;
   line-height: 1.5;
+  box-shadow: none !important;
 }
 </style>

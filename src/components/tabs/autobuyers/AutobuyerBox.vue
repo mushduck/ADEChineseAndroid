@@ -38,10 +38,9 @@ export default {
       isUnlockable: false,
       antimatterCost: new Decimal(),
       isBought: false,
-      antimatter: new Decimal(),
       currMode: 0,
-      nextValue: 0,
-      nextTime: 0,
+      nextValueText: "",
+      nextTimeText: "",
       isFlipped: false
     };
   },
@@ -96,12 +95,10 @@ export default {
       // This logic takes advantage of AUTO_CRUNCH_MODE and AUTO_ETERNITY_MODE being identical
       switch (this.currMode) {
         case AUTO_ETERNITY_MODE.TIME:
-          return this.nextTime > 0
-            ? `将在 ${TimeSpan.fromSeconds(new Decimal(this.nextTime)).toStringShort()} 后触发`
-            : "即时触发";
+          return this.nextTimeText;
         case AUTO_ETERNITY_MODE.X_HIGHEST:
         default:
-          return `将在 ${format(this.nextValue, 2)} ${this.autobuyer.name === "Infinity" ? "无限点数" : "永恒点数"} 时触发`;
+          return `将在 ${this.nextValueText} ${this.autobuyer.name === "Infinity" ? "无限点数" : "永恒点数"} 时触发`;
       }
     }
   },
@@ -114,21 +111,33 @@ export default {
   methods: {
     update() {
       const autobuyer = this.autobuyer;
-      this.isUnlocked = autobuyer.isUnlocked;
+      const isUnlocked = autobuyer.isUnlocked;
+      const isBought = autobuyer.isBought;
+      const canBeBought = autobuyer.canBeBought;
+      this.isUnlocked = isUnlocked;
+      this.isBought = isBought;
+      this.canBeBought = canBeBought;
+      if (!isUnlocked && !isBought) {
+        if (canBeBought) {
+          this.isUnlockable = autobuyer.canUnlockSlowVersion;
+          this.antimatterCost = autobuyer.antimatterCost;
+          this.isFlipped = player.universes.current === 2;
+        }
+        return;
+      }
       this.isActive = autobuyer.isActive;
       this.globalToggle = player.auto.autobuyersOn;
-      this.canBeBought = autobuyer.canBeBought;
-      this.isUnlockable = autobuyer.canUnlockSlowVersion;
-      this.antimatterCost = autobuyer.antimatterCost;
-      this.isBought = autobuyer.isBought;
-      this.antimatter.copyFrom(player.records.thisEternity.maxAM);
-
       this.currMode = autobuyer.mode;
       if (this.isShowingStateInfo) {
-        this.nextValue = new Decimal(autobuyer.highestPrevPrestige).times(autobuyer.xHighest);
-        this.nextTime = autobuyer.timeToNextTick;
+        if (this.currMode === AUTO_ETERNITY_MODE.TIME) {
+          const nextTime = autobuyer.timeToNextTick;
+          this.nextTimeText = nextTime > 0
+            ? `将在 ${TimeSpan.fromSeconds(new Decimal(nextTime)).toStringShort()} 后触发`
+            : "即时触发";
+        } else {
+          this.nextValueText = format(new Decimal(autobuyer.highestPrevPrestige).times(autobuyer.xHighest), 2);
+        }
       }
-      this.isFlipped = player.universes.current === 2;
     },
     toggle() {
       this.isActive = !this.isActive;

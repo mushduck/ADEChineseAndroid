@@ -1,17 +1,17 @@
 export const endgameCredits = {
   // Must be placed in the order it is desired they appear in the credits
   roles: {
-    1: "Game Creator",
-    2: "Legacy Creator",
-    3: "Library Developer",
-    4: "Endgame Update Developer",
-    5: "Endgame Update Code Contributor",
-    6: "Legacy Visual Artist",
-    7: "Endgame Update Visual Artist",
-    8: "Endgame Update Tester",
-    9: "Endgame Update Mobile-Web Tester",
-    10: "Endgame Update Non-coding Contributor",
-    11: "Special Thanks"
+    1: "游戏作者",
+    2: "原作作者",
+    3: "依赖库开发者",
+    4: "终局更新开发者",
+    5: "终局更新代码贡献者",
+    6: "原作美术",
+    7: "终局更新美术",
+    8: "终局更新测试者",
+    9: "终局更新移动端网页测试者",
+    10: "终局更新非代码贡献者",
+    11: "特别鸣谢"
   },
 
   // Each person must have a name and at least one role (the index of the desired role in roles). They can also have a
@@ -161,55 +161,55 @@ export const endgameCredits = {
     }, {
       name: "Hevipelle",
       roles: 11,
-      thanks: "For creating the game that started my whole journey."
+      thanks: "感谢你创造了这款开启了我整段旅程的游戏。"
     }, {
-      name: "Didgoty and Life",
+      name: "Didgoty 与 Life",
       roles: 11,
-      thanks: "For helping me start this incredible journey."
+      thanks: "感谢你们帮助我开启了这段不可思议的旅程。"
     }, {
       name: "Midnight",
       roles: 11,
-      thanks: "For being a big part of the server, back in early 2025 just as much as now."
+      thanks: "感谢你一直是服务器的重要一员，无论是在 2025 年初还是现在。"
     }, {
       name: "Error404",
       roles: 11,
-      thanks: "For carrying the job of server moderation when I was away, especially in the second half of 2025."
+      thanks: "感谢你在我离开期间扛起了服务器管理的工作，尤其是在 2025 年下半年。"
     }, {
       name: "epic_ducks",
       roles: 11,
-      thanks: "For being EXTREMELY active in my server and dedicated to the game, you've left a mark on all of us."
+      thanks: "感谢你在我的服务器里极其活跃，并对这款游戏倾注心血，你在我们每个人心中都留下了印记。"
     }, {
       name: "Blast2026",
       roles: 11,
-      thanks: "For being so dedicated to the game that you're making a mod of it THIS EARLY in development."
+      thanks: "感谢你对这款游戏如此投入，甚至在开发这么早期的阶段就开始为它制作 Mod。"
     }, {
-      name: "Lilly and Sumi",
+      name: "Lilly 与 Sumi",
       roles: 11,
-      thanks: "For your active desire to contribute to the game and server since we first started talking in late 2025."
+      thanks: "感谢你们自从我们在 2025 年底开始交流以来，一直积极渴望为游戏和服务器做出贡献。"
     }, {
       name: "Qwerty",
       roles: 11,
-      thanks: "For building your way up to active game contribution, and your similar ambition to mine in coding."
+      thanks: "感谢你一步步成长为游戏的积极贡献者，以及在编程方面与我相似的抱负。"
     }, {
       name: "AutismQueen",
       roles: 11,
-      thanks: "For having a desire to code reflecting my own, and your desire to have me personally help with your project."
+      thanks: "感谢你拥有与我相呼应的编程热情，也感谢你希望我亲自协助你的项目。"
     }, {
-      name: "My Testing Team",
+      name: "我的测试团队",
       roles: 11,
-      thanks: "You ALL have been very enjoyable to hang out with, and in part have anchored me to my own server."
+      thanks: "和你们所有人相处都非常愉快，在某种程度上，也是你们让我留在了自己的服务器里。"
     }, {
-      name: "My family and friends",
+      name: "我的家人和朋友",
       roles: 11,
-      thanks: "For your support IRL while I battled personal problems as well as online ones."
+      thanks: "感谢你们在我同时面对现实问题和网络困扰时给予我的支持。"
     }, {
-      name: "My Discord server",
+      name: "我的 Discord 服务器",
       roles: 11,
-      thanks: "For being such a fun community to engage with, and your continued dedication to my game."
+      thanks: "感谢你们成为如此有趣的交流社区，以及对我的游戏持续不断的热爱与投入。"
     }, {
-      name: "YOU",
+      name: "你",
       roles: 11,
-      thanks: "For your own dedication to this game."
+      thanks: "感谢你对这款游戏的倾注与热爱。"
     }
   ]
 };

@@ -69,6 +69,14 @@ export default {
       return this.singularityCapIncreases.gte(5e11)
         ? `超过 5e11 奇点后上限强度提高 ${formatX(Decimal.pow10(new Decimal(this.singularityCapIncreases.log(10)).sub(10).floor()), 2, 2)}`
         : null;
+    },
+    condenseClassObject() {
+      return {
+        "c-laitela-singularity": true,
+        "c-laitela-singularity--active": this.canPerformSingularity && !this.isDoomed,
+        "o-pelle-disabled": this.isDoomed,
+        "o-pelle-disabled-pointer": this.isDoomed,
+      };
     }
   },
   methods: {
@@ -105,14 +113,6 @@ export default {
       if (rate.lt(1 / 60)) return `${format(rate.mul(3600), 2, 3)} 每小时`;
       if (rate.lt(1)) return `${format(rate.mul(60), 2, 3)} 每分钟`;
       return `${format(rate, 2, 3)} 每秒`;
-    },
-    condenseClassObject() {
-      return {
-        "c-laitela-singularity": true,
-        "c-laitela-singularity--active": this.canPerformSingularity && !this.isDoomed,
-        "o-pelle-disabled": this.isDoomed,
-        "o-pelle-disabled-pointer": this.isDoomed,
-      };
     }
   }
 };
@@ -125,7 +125,7 @@ export default {
         你拥有 {{ quantify("奇点", singularities, 2) }}。
       </h2>
       <button
-        :class="condenseClassObject()"
+        :class="condenseClassObject"
         @click="doSingularity"
       >
         <h2>
@@ -184,6 +184,10 @@ export default {
 </template>
 
 <style scoped>
+.c-laitela-singularity-container {
+  contain: layout style paint;
+}
+
 .c-laitela-singularity__cap-control {
   margin: 0 0.3rem 1rem;
 }

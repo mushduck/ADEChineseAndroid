@@ -39,6 +39,7 @@ export default {
     update() {
       this.isAvailable = this.tab.isAvailable;
       this.isHidden = this.tab.isHidden;
+      if (!this.isAvailable || this.isHidden) return;
       const subtabs = this.tab.subtabs;
       if (this.subtabVisibilities.length === subtabs.length) {
         for (let i = 0; i < subtabs.length; i++) {
@@ -51,7 +52,7 @@ export default {
       } else {
         this.subtabVisibilities = subtabs.map(x => x.isAvailable);
       }
-      this.showSubtabs = this.isAvailable && this.subtabVisibilities.length >= 1;
+      this.showSubtabs = subtabs.length >= 1;
       this.hasNotification = this.tab.hasNotification;
       this.uiClass = (typeof this.tab.config.UIClass === "function") ? this.tab.config.UIClass() : this.tab.config.UIClass;
       if (GameEnd.endState > 0 && this.tabPosition < Pelle.endTabNames.length) {

@@ -51,21 +51,6 @@ export const eternityMilestones = {
   },
   autobuyMaxGalaxies: {
     eternities: 9,
-    reward: "解锁自动购买最大数量的反物质星系"
-  },
-  autoIC: {
-    eternities: 7,
-    reward: `解锁无限挑战后立刻完成`,
-    pelleUseless: true
-  },
-  keepBreakUpgrades: {
-    eternities: 8,
-    reward: "开始永恒时拥有所有打破无限升级",
-    givenByPelle: () => PelleUpgrade.keepBreakInfinityUpgrades.isBought,
-    pelleUseless: true
-  },
-  autobuyMaxGalaxies: {
-    eternities: 9,
     reward: () => `解锁自动购买最大数量的${player.universes.current === 2 ? "正物质" : "反物质"}星系`
   },
   unlockReplicanti: {

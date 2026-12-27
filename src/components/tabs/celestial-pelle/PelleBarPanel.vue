@@ -12,7 +12,7 @@ export default {
     return {
       decayRate: 0,
       isCollapsed: false,
-      time: 0,
+      strikeText: "佩勒冲击的削弱永久存在，不受末日重置影响！",
     };
   },
   computed: {
@@ -27,33 +27,30 @@ export default {
   },
   methods: {
     update() {
-      this.decayRate = Pelle.riftDrainPercent;
       this.isCollapsed = player.celestials.pelle.collapsed.rifts;
-      this.time = Date.now();
+      if (this.isCollapsed) return;
+      this.decayRate = Pelle.riftDrainPercent;
+      let count = 0;
+      const list = PelleStrikeUpgrade.all;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].canBeApplied) count++;
+      }
+      if (count === 0) {
+        this.strikeText = "佩勒冲击的削弱永久存在，不受末日重置影响！";
+      } else {
+        const mod = Date.now() % 2500;
+        if (count >= 5) {
+          this.strikeText = mod > 2400 ? "我们还会再见面的..." : wordShift.randomCrossWords("我们还会再见面的...");
+        } else {
+          this.strikeText = mod > count * 500
+            ? "佩勒冲击的削弱永久存在，不受末日重置影响！"
+            : wordShift.randomCrossWords("佩勒冲击的削弱永久存在，不受末日重置影响！");
+        }
+      }
     },
     toggleCollapse() {
       player.celestials.pelle.collapsed.rifts = !this.isCollapsed;
     },
-    sickVisualStrikeText() {
-      if (PelleStrikeUpgrade.all.filter(u => u.canBeApplied).length === 0) {
-        return `佩勒冲击的削弱永久存在，不受末日重置影响！`;
-      }
-      if (PelleStrikeUpgrade.all.filter(u => u.canBeApplied).length === 1) {
-        return this.time % 2500 > 500 ? `佩勒冲击的削弱永久存在，不受末日重置影响！` : wordShift.randomCrossWords("佩勒冲击的削弱永久存在，不受末日重置影响！");
-      }
-      if (PelleStrikeUpgrade.all.filter(u => u.canBeApplied).length === 2) {
-        return this.time % 2500 > 1000 ? `佩勒冲击的削弱永久存在，不受末日重置影响！` : wordShift.randomCrossWords("佩勒冲击的削弱永久存在，不受末日重置影响！");
-      }
-      if (PelleStrikeUpgrade.all.filter(u => u.canBeApplied).length === 3) {
-        return this.time % 2500 > 1500 ? `佩勒冲击的削弱永久存在，不受末日重置影响！` : wordShift.randomCrossWords("佩勒冲击的削弱永久存在，不受末日重置影响！");
-      }
-      if (PelleStrikeUpgrade.all.filter(u => u.canBeApplied).length === 4) {
-        return this.time % 2500 > 2000 ? `佩勒冲击的削弱永久存在，不受末日重置影响！` : wordShift.randomCrossWords("佩勒冲击的削弱永久存在，不受末日重置影响！");
-      }
-      if (PelleStrikeUpgrade.all.filter(u => u.canBeApplied).length === 5) {
-        return this.time % 2500 > 2400 ? `我们还会再见面的...` : wordShift.randomCrossWords("我们还会再见面的...");
-      }
-    }
   }
 };
 </script>
@@ -77,7 +74,7 @@ export default {
       <br v-else>
       填充裂痕时，每秒消耗对应资源的 {{ formatPercents(decayRate) }}。未填充裂痕时，裂痕的效果仍然生效，效果的强度基于已填充的资源总量。
       <br>
-      <b class="o-strike-warning">{{ sickVisualStrikeText() }}</b>
+      <b class="o-strike-warning">{{ strikeText }}</b>
       <div class="c-pelle-bar-container">
         <PelleRift
           v-for="strike in strikes"

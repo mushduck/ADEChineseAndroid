@@ -41,12 +41,14 @@ export default {
       disCharge: false,
       chargeView: false,
       autoPour: false,
-      isFlipped: false
+      isFlipped: false,
+      isDoomed: false,
+      isEPGenDoomed: false,
+      pouredAmountCap: new Decimal(0),
     };
   },
   computed: {
     unlockInfos: () => TeresaUnlocks.all,
-    pouredAmountCap: () => Teresa.pouredAmountCap,
     showRunReward() {
       return this.bestAM.gt(1);
     },
@@ -59,7 +61,7 @@ export default {
         PerkShopUpgrade.musicGlyph,
       ];
       if (this.raisedPerkShop) upgrades.push(PerkShopUpgrade.fillMusicGlyph);
-      if (ExpansionPack.teresaPack.isBought && !player.disablePostReality) upgrades.push(PerkShopUpgrade.addCharges);
+      if (this.chargeUnlocked) upgrades.push(PerkShopUpgrade.addCharges);
       return upgrades;
     },
     runButtonClassObject() {
@@ -108,8 +110,6 @@ export default {
         borderRight: "0.5rem solid var(--color-teresa--base)"
       };
     },
-    isDoomed: () => Pelle.isDoomed || Slabdrill.isCursed,
-    isEPGenDoomed: () => Pelle.isDoomed && !PelleCelestialUpgrade.passiveEPGen.canBeApplied,
     disChargeClassObject() {
       return {
         "o-primary-btn--subtab-option": true,
@@ -133,7 +133,10 @@ export default {
   },
   methods: {
     update() {
+      this.isDoomed = Pelle.isDoomed || Slabdrill.isCursed;
+      this.isEPGenDoomed = Pelle.isDoomed && !PelleCelestialUpgrade.passiveEPGen.canBeApplied;
       this.pour = Teresa.isPouring;
+      this.pouredAmountCap.copyFrom(Teresa.pouredAmountCap);
       this.pouredAmount.copyFrom(player.celestials.teresa.pouredAmount);
       this.isPouredAmountCapped = this.pouredAmount.eq(this.pouredAmountCap);
       this.percentage = `${(Teresa.fill * 100).toFixed(2)}%`;

@@ -54,6 +54,27 @@ export class Galaxy {
     return this._reqCache;
   }
 
+  static _reqAmountAt(galDec, p) {
+    const equivGal = Decimal.min(p.remoteStart, galDec);
+    let amount = p.baseCost.add(equivGal.times(p.costMult));
+    let type = GALAXY_TYPE.NORMAL;
+    if (galDec.gte(p.remoteStart)) {
+      type = GALAXY_TYPE.REMOTE;
+    } else if (p.isEC5 || galDec.gte(p.costScalingStart)) {
+      type = GALAXY_TYPE.DISTANT;
+    }
+    if (type === GALAXY_TYPE.DISTANT || type === GALAXY_TYPE.REMOTE) {
+      const galaxiesAfterDistant = Decimal.clampMin(equivGal.sub(p.costScalingStart).add(1), 0);
+      amount = amount.add(Decimal.pow(galaxiesAfterDistant, 2).add(galaxiesAfterDistant));
+    }
+    if (type === GALAXY_TYPE.REMOTE) {
+      amount = amount.times(Decimal.pow(p.remoteStrength, galDec.sub(p.remoteStart - 1)));
+    }
+    if (p.subOffset !== 0) amount = amount.sub(p.subOffset);
+    if (p.powerMult !== 1) amount = amount.mul(p.powerMult);
+    return Decimal.floor(amount);
+  }
+
   /**
    * Figure out what galaxy number we can buy up to
    * @param {number} currency Either dim 8 or dim 6, depends on current challenge
@@ -64,16 +85,28 @@ export class Galaxy {
     const distantStart = Galaxy.costScalingStart;
     const remoteStart = Galaxy.remoteStart;
     const scale = Galaxy.costMult;
-    let base = Galaxy.baseCost.sub(Effects.sum(InfinityUpgrade.resetBoost));
-    if (InfinityChallenge(5).isCompleted) base = base.sub(1);
+    const baseCost = Galaxy.baseCost;
+    const subOffset = Effects.sum(InfinityUpgrade.resetBoost) + (InfinityChallenge(5).isCompleted ? 1 : 0);
+    const base = baseCost.sub(subOffset);
+    const remoteStrength = Galaxy.remoteGalaxyStrength;
+    const reqParams = {
+      baseCost,
+      costMult: scale,
+      costScalingStart: distantStart,
+      remoteStart,
+      remoteStrength,
+      isEC5: EternityChallenge(5).isRunning,
+      subOffset,
+      powerMult: pow
+    };
 
     const firstScale = Decimal.min(distantStart, remoteStart);
 
-    if (currency.lt(Galaxy.requirementAt(firstScale).amount)) {
+    if (currency.lt(Galaxy._reqAmountAt(firstScale, reqParams))) {
       return Decimal.max(currency.sub(base).div(scale).floor().add(1), currGal);
     }
 
-    const remoteReq = Galaxy.requirementAt(remoteStart).amount;
+    const remoteReq = Galaxy._reqAmountAt(new Decimal(remoteStart), reqParams);
     if (currency.lt(remoteReq)) {
       const a = new Decimal(1);
       const b = new Decimal(scale).add(1).sub(distantStart * 2);
@@ -84,17 +117,10 @@ export class Galaxy {
     // 后期星系数量大到 mag 的 +1 精度没了
     // estimate.add(1).eq(estimate) 时 while (n < 20) + while (x < 50) 会空转 Galaxy.requirementAt()
     if (remoteReq.lt(currency)) {
-      const remoteStrength = Galaxy.remoteGalaxyStrength;
       let estimate = new Decimal(Decimal.log(currency.div(remoteReq), remoteStrength))
         .add(remoteStart).floor();
-      let estReq = Galaxy.requirementAt(estimate).amount;
-      let nextReq = Galaxy.requirementAt(estimate.add(1)).amount;
-      if (estimate.add(1).eq(estimate)) {
-        if (estReq.neq(currency)) {
-          estimate = estimate.add(new Decimal(Decimal.log(currency.div(estReq), remoteStrength))).floor();
-        }
-        return Decimal.max(estimate, currGal);
-      }
+      let estReq = Galaxy._reqAmountAt(estimate, reqParams);
+      let nextReq = Galaxy._reqAmountAt(estimate.add(1), reqParams);
       if (estReq.lte(currency) && nextReq.gt(currency)) {
         return Decimal.max(estimate.add(1), currGal);
       }
@@ -103,13 +129,13 @@ export class Galaxy {
         const prevEst = estimate;
         estimate = estimate.add(new Decimal(Decimal.log(currency.div(estReq), remoteStrength)));
         if (estimate.eq(prevEst)) break;
-        estReq = Galaxy.requirementAt(estimate).amount;
-        nextReq = Galaxy.requirementAt(estimate.add(1)).amount;
+        estReq = Galaxy._reqAmountAt(estimate, reqParams);
+        nextReq = Galaxy._reqAmountAt(estimate.add(1), reqParams);
         n++;
       }
       estimate = estimate.floor();
-      estReq = Galaxy.requirementAt(estimate).amount;
-      nextReq = Galaxy.requirementAt(estimate.add(1)).amount;
+      estReq = Galaxy._reqAmountAt(estimate, reqParams);
+      nextReq = Galaxy._reqAmountAt(estimate.add(1), reqParams);
       let x = 0;
       if (estReq.lte(currency) && nextReq.gt(currency)) return Decimal.max(estimate.add(1), currGal);
       if (nextReq.lte(currency)) {
@@ -117,7 +143,7 @@ export class Galaxy {
           const next = estimate.add(1);
           if (next.eq(estimate)) break;
           estimate = next;
-          nextReq = Galaxy.requirementAt(estimate.add(1)).amount;
+          nextReq = Galaxy._reqAmountAt(estimate.add(1), reqParams);
           x++;
         }
         return Decimal.max(estimate.add(1), currGal);
@@ -127,7 +153,7 @@ export class Galaxy {
           const next = estimate.sub(1);
           if (next.eq(estimate)) break;
           estimate = next;
-          estReq = Galaxy.requirementAt(estimate).amount;
+          estReq = Galaxy._reqAmountAt(estimate, reqParams);
           x++;
         }
         return Decimal.max(estimate.add(1), currGal);
@@ -136,7 +162,7 @@ export class Galaxy {
     }
 
     return new Decimal(bulkBuyBinarySearch(new Decimal(currency), {
-      costFunction: x => this.requirementAt(x).amount,
+      costFunction: x => Galaxy._reqAmountAt(new Decimal(x), reqParams),
       cumulative: false,
     }, player.galaxies.toNumber())).floor().add(1).max(currGal);
   }

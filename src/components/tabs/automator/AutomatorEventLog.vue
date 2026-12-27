@@ -15,7 +15,7 @@ export default {
   computed: {
     events() {
       // eslint-disable-next-line no-nested-ternary
-      const sorted = this.unsortedEvents.sort((a, b) => (a.timestamp === b.timestamp
+      const sorted = [...this.unsortedEvents].sort((a, b) => (a.timestamp === b.timestamp
         ? (a.thisReality === b.thisReality
           ? a.line - b.line
           : a.thisReality - b.thisReality)
@@ -49,7 +49,9 @@ export default {
       this.unsortedEvents = AutomatorData.eventLog;
       this.newestFirst = eventSettings.newestFirst;
       this.timestampMode = eventSettings.timestampType;
-      this.currentTime = Date.now();
+      if (this.timestampMode === AUTOMATOR_EVENT_TIMESTAMP_MODE.RELATIVE_NOW) {
+        this.currentTime = Date.now();
+      }
       this.maxEntries = eventSettings.maxEntries;
       this.clearOnReality = eventSettings.clearOnReality;
       this.clearOnRestart = eventSettings.clearOnRestart;
@@ -88,7 +90,7 @@ export default {
         case AUTOMATOR_EVENT_TIMESTAMP_MODE.THIS_REALITY:
           return `，现实 ${TimeSpan.fromSeconds(entry.thisReality).toStringShort()} （现实时间）`;
         case AUTOMATOR_EVENT_TIMESTAMP_MODE.RELATIVE_NOW:
-          return `，${TimeSpan.fromMilliseconds(this.currentTime - entry.timestamp).toStringShort()} 前`;
+          return `，${TimeSpan.fromMilliseconds(Math.max(0, this.currentTime - entry.timestamp)).toStringShort()} 前`;
         case AUTOMATOR_EVENT_TIMESTAMP_MODE.RELATIVE_PREV:
           if (entry.timegap === entry.timestamp) return `，第一个已记录的事件`;
           return `，上一事件 ${TimeSpan.fromMilliseconds(entry.timegap).toStringShort()} 后`;

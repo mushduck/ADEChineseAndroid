@@ -39,7 +39,7 @@ export default {
         : `<span style="color: var(--color-bad)">禁用</span>`;
       const fractionText = this.offlineFraction === 0
         ? "未使用离线进度"
-        : `离线进度用时 (${formatPercents(this.offlineFraction, 2)}`;
+        : `离线进度用时 (${formatPercents(this.offlineFraction, 2)})`;
       return `${stateText} ${fractionText}`;
     },
     collapseIcon() {
@@ -61,6 +61,7 @@ export default {
       this.startDate = speedrun.startDate;
       this.saveName = speedrun.name;
       this.isCollapsed = speedrun.hideInfo;
+      if (this.isCollapsed) return;
       this.isComplete = Achievement(188).isUnlocked;
 
       this.timePlayedStr = Time.realTimePlayed.toStringShort();
@@ -73,7 +74,7 @@ export default {
     },
     milestoneName(id) {
       const db = GameDatabase.speedrunMilestones;
-      return id === 0 ? "无" : db.find(m => m.id === id).name;
+      return id === 0 ? "无" : (db.find(m => m.id === id)?.name ?? "无");
     },
     changeName() {
       if (this.hasStarted) return;

@@ -146,6 +146,7 @@ export default {
         />
         <ExpandingControlBox
           class="o-primary-btn c-dropdown-btn"
+          :close-on-select="true"
         >
           <template #header>
             <div class="c-dropdown-header">

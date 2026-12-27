@@ -171,7 +171,9 @@ export default {
         :key="idx"
         class="l-glyph-set-preview"
         :style="glyphPositionStyle(idx)"
-        v-on="dragEvents(idx)"
+        @dragover="dragover($event, idx)"
+        @dragleave="dragleave(idx)"
+        @drop="drop($event, idx)"
         @click="showEquippedModal"
       >
         <!-- the drop zone is a bit larger than the glyph itself. -->
@@ -234,6 +236,10 @@ export default {
 </template>
 
 <style scoped>
+.l-equipped-glyphs {
+  contain: layout style paint;
+}
+
 .c-equipped-glyph {
   -webkit-user-drag: none;
 }

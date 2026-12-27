@@ -73,5 +73,11 @@ export default {
 <style scoped>
 .c-ra-upgrade-icon {
   font-weight: bold;
+  box-shadow: none !important;
+  contain: layout style;
+}
+
+.c-ra-pet-upgrade__tooltip {
+  box-shadow: none !important;
 }
 </style>

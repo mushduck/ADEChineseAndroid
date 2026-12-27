@@ -5,18 +5,12 @@ export default {
     return {
       canEndgame: false,
       showPelleGlow: false,
-      gainedCP: 0,
-      gainedDP: 0,
+      formatCPGain: "",
+      formatDPGain: "",
       isFlipped: false
     };
   },
   computed: {
-    formatCPGain() {
-      return `获得天界点数：${format(this.gainedCP, 2)}`;
-    },
-    formatDPGain() {
-      return `获得毁灭粒子：${format(this.gainedDP, 2)}`;
-    },
     classObject() {
       return {
         "c-endgame-button--unlocked": this.canEndgame,
@@ -27,16 +21,13 @@ export default {
   },
   methods: {
     update() {
-      this.canEndgame = isEndgameAvailable();
+      const canEndgame = isEndgameAvailable();
+      this.canEndgame = canEndgame;
       this.showPelleGlow = true;
-      if (!this.canEndgame) {
-        this.gainedCP = 0;
-        this.gainedDP = 0;
-        return;
-      }
-      this.gainedCP = gainedCelestialPoints();
-      this.gainedDP = gainedDoomedParticles();
       this.isFlipped = player.universes.current === 2;
+      if (!canEndgame) return;
+      this.formatCPGain = `获得天界点数：${format(gainedCelestialPoints(), 2)}`;
+      this.formatDPGain = `获得毁灭粒子：${format(gainedDoomedParticles(), 2)}`;
     },
     handleClick() {
       if (this.canEndgame) {

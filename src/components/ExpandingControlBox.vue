@@ -33,6 +33,11 @@ export default {
       type: Boolean,
       required: false,
       default: false,
+    },
+    closeOnSelect: {
+      type: Boolean,
+      required: false,
+      default: false,
     }
   },
   data() {
@@ -149,7 +154,8 @@ export default {
         this._transitionTimer = null;
       }
     },
-    closeOnSelect() {
+    onDropdownClick() {
+      if (!this.closeOnSelect && !this.autoClose) return;
       this.openRequest = false;
       this.state = this.states.CLOSED;
     },
@@ -208,15 +214,7 @@ export default {
         this.state = this.states.CLOSED;
       }
     },
-    handleClick(event) {
-      if (
-        this.containerClass === "c-glyph-level-factors-dropdown-header" &&
-        this.openRequest &&
-        event &&
-        event.target &&
-        this.$refs.expandButton &&
-        !this.$refs.expandButton.contains(event.target)
-      ) return;
+    handleClick() {
       this.openRequest = !this.openRequest;
       this.hasMouse = this.openRequest;
     },
@@ -268,7 +266,7 @@ export default {
           </span>
         </template>
       </div>
-      <div v-show="isOpen" ref="dropdown" class="c-expanding-control-box__dropdown" @click="closeOnSelect">
+      <div v-show="isOpen" ref="dropdown" class="c-expanding-control-box__dropdown" @click="onDropdownClick">
         <slot name="dropdown" />
       </div>
     </div>

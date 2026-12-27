@@ -125,20 +125,21 @@ class CelestialDimensionState extends DimensionState {
     const toGain = CelestialDimension(tier + 1).productionPerSecond;
     const current = Decimal.max(this.totalAmount, 1);
     return toGain.times(10).dividedBy(current);*/
-    let gained = this.prevAmount.lte(0) ? DC.D0 : CelestialDimension(this.tier).amount.div(this.prevAmount).pow(DC.E3.div(Time.unscaledDeltaTime._ms)).sub(1).times(100);
+    const elapsedMs = Decimal.max(1, Time.unscaledDeltaTime._ms);
+    let gained = this.prevAmount.lte(0) ? DC.D0 : CelestialDimension(this.tier).amount.div(this.prevAmount).pow(DC.E3.div(elapsedMs)).sub(1).times(100);
     this.prevAmount = CelestialDimension(this.tier).amount;
     return gained;
   }
 
   get productionPerSecond() {
-    let production = this.amount;
+    const production = this.amount;
+    if (production.sign === 0) return DC.D0;
     return production.times(this.multiplier).times(CelestialTickspeed.baseValue);
   }
 
   get multiplier() {
     this._ensureTickCache();
     if (this._multCache !== null) return this._multCache;
-    const tier = this.tier;
     if (SlabdrillUnlocks.dimboost.isUnlocked) {
       this._multCache = Slabdrill.power.times(
         SlabdrillUnlocks.replicanti.isUnlocked ? Ethereal.sectorBoost : 1);
@@ -148,14 +149,14 @@ class CelestialDimensionState extends DimensionState {
       this._multCache = DC.D1;
       return this._multCache;
     }
+    const common = CelestialDimensions.commonMultFactors;
     let mult = GameCache.celestialDimensionCommonMultiplier.value;
-    mult = mult.times(Decimal.pow(this.powerMultiplier, Decimal.floor(this.baseAmount)));
-    mult = mult.powEffectsOf(SingularityMilestone.dimensionPow, Ra.unlocks.celestialDimensionPower);
-    mult = mult.pow(CelestialDimensions.alphaDecayRemnant);
-    mult = mult.times(CelestialDimBoost.multiplierToCDTier());
-    mult = mult.timesEffectOf(CelestialInfinityUpgrade.antimatterCelestialDimBuff);
-    mult = mult.powEffectsOf(ResurgenceUpgrade.synergy2, EndgameMastery(302));
-    mult = mult.pow(Achievements.powerConv(EndgameMastery(191).effectOrDefault(1)));
+    if (this.baseAmount.gt(0)) {
+      mult = mult.times(Decimal.pow(common.powerMult, Decimal.floor(this.baseAmount)));
+    }
+    mult = Effects.applyPow(mult, common.prePow);
+    mult = mult.times(common.midMult);
+    mult = Effects.applyPow(mult, common.postPow);
     this._multCache = mult;
     return this._multCache;
   }
@@ -175,11 +176,7 @@ class CelestialDimensionState extends DimensionState {
   }
 
   get powerMultiplier() {
-    this._ensureTickCache();
-    if (this._powMultCache !== null) return this._powMultCache;
-    this._powMultCache = new Decimal(CelestialInfinityUpgrade.celDimPurchaseBoost.effectOrDefault(this._powerMultiplier)).timesEffectOf(
-      CelestialBreakInfinityUpgrade.celDimPurchaseBuff).pow(SingularityMilestone.perPurchaseDimMult.effectOrDefault(1));
-    return this._powMultCache;
+    return CelestialDimensions.commonMultFactors.powerMult;
   }
 
   get purchases() {
@@ -199,12 +196,18 @@ class CelestialDimensionState extends DimensionState {
   }
 
   get costScale() {
-    return new ExponentialCostScaling({
+    const costScale = Player.celestialDimensionMultDecrease;
+    if (this._cachedCostScale && this._cachedCostScaleMult === costScale) {
+      return this._cachedCostScale;
+    }
+    this._cachedCostScaleMult = costScale;
+    this._cachedCostScale = new ExponentialCostScaling({
       baseCost: this.baseCost,
       baseIncrease: this.costMultiplier,
-      costScale: Player.celestialDimensionMultDecrease,
+      costScale,
       scalingCostThreshold: Number.MAX_VALUE
     });
+    return this._cachedCostScale;
   }
 
   resetAmount() {
@@ -280,8 +283,29 @@ export const CelestialDimension = CelestialDimensionState.createAccessor();
 
 export const CelestialDimensions = {
   _cacheEpoch: 0,
+  _commonTick: -1,
+  _commonEpoch: -1,
+  _commonFactors: null,
   invalidateAll() {
     this._cacheEpoch++;
+    CelestialTickspeed._baseValTick = -1;
+  },
+  get commonMultFactors() {
+    const tick = Lazy._tickCounter;
+    if (this._commonTick === tick && this._commonEpoch === this._cacheEpoch && this._commonFactors !== null) {
+      return this._commonFactors;
+    }
+    const powerMult = new Decimal(CelestialInfinityUpgrade.celDimPurchaseBoost.effectOrDefault(2)).timesEffectOf(
+      CelestialBreakInfinityUpgrade.celDimPurchaseBuff).pow(SingularityMilestone.perPurchaseDimMult.effectOrDefault(1));
+    let prePow = Effects.decimalProduct(SingularityMilestone.dimensionPow, Ra.unlocks.celestialDimensionPower);
+    prePow = Effects.mulFactor(prePow, CelestialDimensions.alphaDecayRemnant);
+    const midMult = CelestialDimBoost.multiplierToCDTier().timesEffectOf(CelestialInfinityUpgrade.antimatterCelestialDimBuff);
+    let postPow = Effects.decimalProduct(ResurgenceUpgrade.synergy2, EndgameMastery(302));
+    postPow = Effects.mulFactor(postPow, Achievements.powerConv(EndgameMastery(191).effectOrDefault(1)));
+    this._commonTick = tick;
+    this._commonEpoch = this._cacheEpoch;
+    this._commonFactors = { powerMult, prePow, midMult, postPow };
+    return this._commonFactors;
   },
   /**
    * @type {CelestialDimensionState[]}
@@ -380,7 +404,7 @@ export const CelestialDimensions = {
 
   get alphaDecaySpeed() {
     if (player.disablePostReality) return DC.D1;
-    return new Decimal(1 - DivineDimensions.conversionFormula3).times(DivinityMilestone.divineDimensions.isReached ? 0.8 : 1).timesEffectOf(
+    return DivineDimensions.alphaDecayBase.times(DivinityMilestone.divineDimensions.isReached ? 0.8 : 1).timesEffectOf(
       DivinityUpgrade.divineL1U2).times(DivinityMilestone.pelleQoL.isReached ? 0.5 : 1).times(DivinityMilestone.finalRebirth.isReached ? 0.75 : 1).times(
       DivinityMilestone.ascendedSurge.isReached ? 0.5 : 1).dividedByEffectOf(Achievement(247));
   },
@@ -391,16 +415,16 @@ export const CelestialDimensions = {
   },
 
   get conversionExponent() {
-    if (SlabdrillUnlocks.dimboost.isUnlocked && !Slabdrill.coreActive) return (Slabdrill.currentStage / 100) * Effects.product(EndgameMastery(104));
-    if (Slabdrill.isCursed) return 0;
-    if (player.disablePostReality && !Alpha.isRunning) return 0;
-    let base = CelestialInfinityUpgrade.celestialMatterConversionBuff.effectOrDefault(2);
-    if (Pelle.isDoomed) base /= 10;
+    if (SlabdrillUnlocks.dimboost.isUnlocked && !Slabdrill.coreActive) return new Decimal((Slabdrill.currentStage / 100) * Effects.product(EndgameMastery(104)));
+    if (Slabdrill.isCursed) return DC.D0;
+    if (player.disablePostReality && !Alpha.isRunning) return DC.D0;
+    let base = new Decimal(CelestialInfinityUpgrade.celestialMatterConversionBuff.effectOrDefault(2));
+    if (Pelle.isDoomed) base = base.div(10);
     let exponent = 1;
-    if (base > 1) exponent *= Effects.product(EndgameMastery(104), Ra.unlocks.celestialDimensionConversionPower, EndgameMastery(261));
-    base *= Effects.product(Achievement(208), Achievement(224), CelestialEternityUpgrade.conversionFormulaImprovement);
-    base *= EtherealStars.yellow.reward.toNumber();
-    return Math.pow(base, exponent) * (Alpha.isRunning ? Alpha.celestialMatterConversionNerf : 1);
+    if (base.gt(1)) exponent *= Effects.product(EndgameMastery(104), Ra.unlocks.celestialDimensionConversionPower, EndgameMastery(261));
+    base = base.times(Effects.product(Achievement(208), Achievement(224), CelestialEternityUpgrade.conversionFormulaImprovement));
+    base = base.times(EtherealStars.yellow.reward);
+    return base.pow(exponent).times(Alpha.isRunning ? Alpha.celestialMatterConversionNerf : 1);
   }
 };
 
@@ -466,16 +490,45 @@ export const CelestialTickspeed = {
   },
 
   get costScale() {
-    return new ExponentialCostScaling({
+    const costScale = Player.celestialDimensionMultDecrease;
+    if (this._cachedCostScale && this._cachedCostScaleMult === costScale) {
+      return this._cachedCostScale;
+    }
+    this._cachedCostScaleMult = costScale;
+    this._cachedCostScale = new ExponentialCostScaling({
       baseCost: 1000,
       baseIncrease: 10,
-      costScale: Player.celestialDimensionMultDecrease,
+      costScale,
       scalingCostThreshold: Number.MAX_VALUE
     });
+    return this._cachedCostScale;
   },
 
+  _baseValTick: -1,
+  _baseValBoughtSign: 0,
+  _baseValBoughtLayer: 0,
+  _baseValBoughtMag: 0,
+  _baseValGalSign: 0,
+  _baseValGalLayer: 0,
+  _baseValGalMag: 0,
+  _baseValCache: null,
+
   get baseValue() {
-    return DC.D1.times(getCelestialTickSpeedMultiplier().pow(this.totalUpgrades));
+    const tick = Lazy._tickCounter;
+    const bought = player.endgame.celDimExpansion.totalTickBought;
+    const gal = player.endgame.celDimExpansion.galaxies;
+    if (this._baseValCache !== null &&
+      this._baseValTick === tick &&
+      this._baseValBoughtSign === bought.sign && this._baseValBoughtLayer === bought.layer && this._baseValBoughtMag === bought.mag &&
+      this._baseValGalSign === gal.sign && this._baseValGalLayer === gal.layer && this._baseValGalMag === gal.mag) {
+      return this._baseValCache;
+    }
+    const val = bought.sign === 0 ? DC.D1 : getCelestialTickSpeedMultiplier().pow(bought);
+    this._baseValTick = tick;
+    this._baseValBoughtSign = bought.sign; this._baseValBoughtLayer = bought.layer; this._baseValBoughtMag = bought.mag;
+    this._baseValGalSign = gal.sign; this._baseValGalLayer = gal.layer; this._baseValGalMag = gal.mag;
+    this._baseValCache = val;
+    return val;
   },
 
   get totalUpgrades() {
@@ -683,29 +736,46 @@ export class CelestialGalaxy {
       return Decimal.max(quad, currGal);
     }
 
-    if (CelestialGalaxy.requirementAt(CelestialGalaxy.remoteStart).amount.lt(currency)) {
-      let estimate = new Decimal(Decimal.log(currency.add(1).log10().div(CelestialGalaxy.requirementAt(CelestialGalaxy.remoteStart).amount.add(1).log10()), CelestialGalaxy.remoteGalaxyStrength))
+    const remoteReq = CelestialGalaxy.requirementAt(CelestialGalaxy.remoteStart).amount;
+    if (remoteReq.lt(currency)) {
+      const logCurrency = currency.add(1).log10();
+      let estimate = new Decimal(Decimal.log(logCurrency.div(remoteReq.add(1).log10()), CelestialGalaxy.remoteGalaxyStrength))
         .add(CelestialGalaxy.remoteStart).floor();
-      if (CelestialGalaxy.requirementAt(estimate).amount.lte(currency) && CelestialGalaxy.requirementAt(estimate.add(1)).amount.gt(currency)) {
+      let estReq = CelestialGalaxy.requirementAt(estimate).amount;
+      let nextReq = CelestialGalaxy.requirementAt(estimate.add(1)).amount;
+      if (estReq.lte(currency) && nextReq.gt(currency)) {
         return Decimal.max(estimate.add(1), currGal);
       }
       let n = 0;
-      while (n < 20 && !(CelestialGalaxy.requirementAt(estimate).amount.lte(currency) && CelestialGalaxy.requirementAt(estimate.add(1)).amount.gt(currency))) {
-        estimate = estimate.add(new Decimal(Decimal.log(currency.add(1).log10().div(CelestialGalaxy.requirementAt(estimate).amount), CelestialGalaxy.remoteGalaxyStrength)));
+      while (n < 20 && !(estReq.lte(currency) && nextReq.gt(currency))) {
+        const prevEst = estimate;
+        estimate = estimate.add(new Decimal(Decimal.log(logCurrency.div(estReq.add(1).log10()), CelestialGalaxy.remoteGalaxyStrength)));
+        if (estimate.eq(prevEst)) break;
+        estReq = CelestialGalaxy.requirementAt(estimate).amount;
+        nextReq = CelestialGalaxy.requirementAt(estimate.add(1)).amount;
         n++;
       }
+      estimate = estimate.floor();
+      estReq = CelestialGalaxy.requirementAt(estimate).amount;
+      nextReq = CelestialGalaxy.requirementAt(estimate.add(1)).amount;
       let x = 0;
-      if (CelestialGalaxy.requirementAt(estimate).amount.lte(currency) && CelestialGalaxy.requirementAt(estimate.add(1)).amount.gt(currency)) return Decimal.max(estimate.add(1), currGal);
-      if (CelestialGalaxy.requirementAt(estimate.add(1)).amount.lte(currency)) {
-        while (x < 50) {
-          estimate = estimate.add(1);
+      if (estReq.lte(currency) && nextReq.gt(currency)) return Decimal.max(estimate.add(1), currGal);
+      if (nextReq.lte(currency)) {
+        while (x < 50 && nextReq.lte(currency)) {
+          const next = estimate.add(1);
+          if (next.eq(estimate)) break;
+          estimate = next;
+          nextReq = CelestialGalaxy.requirementAt(estimate.add(1)).amount;
           x++;
         }
         return Decimal.max(estimate.add(1), currGal);
       }
-      if (CelestialGalaxy.requirementAt(estimate).amount.gt(currency)) {
-        while (x < 50) {
-          estimate = estimate.sub(1);
+      if (estReq.gt(currency)) {
+        while (x < 50 && estReq.gt(currency)) {
+          const prev = estimate.sub(1);
+          if (prev.eq(estimate)) break;
+          estimate = prev;
+          estReq = CelestialGalaxy.requirementAt(estimate).amount;
           x++;
         }
         return Decimal.max(estimate.add(1), currGal);
@@ -713,7 +783,7 @@ export class CelestialGalaxy {
       throw new Error("A finite value for Celestial Galaxy bulk was not found.");
     }
 
-    return new Decimal(bulkBuyBinarySearch(new Decimal(currency.add(1).log10()), {
+    return new Decimal(bulkBuyBinarySearch(new Decimal(currency), {
       costFunction: x => this.requirementAt(x).amount,
       cumulative: false,
     }, player.endgame.celDimExpansion.galaxies.toNumber())).floor().add(1).max(currGal);

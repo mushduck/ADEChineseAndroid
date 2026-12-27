@@ -205,27 +205,25 @@ export const AutoGlyphProcessor = {
 export function autoAdjustGlyphWeights() {
   const sources = getGlyphLevelSources();
   const f = x => Decimal.pow(Decimal.clampMin(1, Decimal.ln(x.times(5))), 3 / 2);
-  const totalWeight = Object.values(sources).map(s => f(s.value)).decimalSum();
-  const scaledWeight = key => f(sources[key].value).times(100).div(totalWeight).toNumber();
+  const weightKeys = ["ep", "repl", "dt", "eternities"];
+  const rawWeights = weightKeys.map(key => f(sources[key].value));
+  const totalWeight = rawWeights.decimalSum();
 
   // Adjust all weights to be integer, while maintaining that they must sum to 100. We ensure it's within 1 on the
   // weights by flooring and then taking guesses on which ones would give the largest boost when adding the lost
   // amounts. This isn't necessarily the best integer weighting, but gives a result that's quite literally within
   // 99.97% of the non-integer optimal settings and prevents the total from exceeding 100.
-  const weightKeys = ["ep", "repl", "dt", "eternities"];
-  const weights = [];
-  for (const key of weightKeys) {
-    weights.push({
-      key,
-      percent: scaledWeight(key)
-    });
-  }
+  const weights = weightKeys.map((key, i) => ({
+    key,
+    percent: rawWeights[i].times(100).div(totalWeight).toNumber()
+  }));
   const fracPart = x => x - Math.floor(x);
-  const priority = weights.sort((a, b) => fracPart(b.percent) - fracPart(a.percent)).map(w => w.key);
-  const missingPercent = 100 - weights.map(w => Math.floor(w.percent)).reduce((a, b) => a + b);
-  for (let i = 0; i < weightKeys.length; i++) {
-    const key = priority[i];
-    player.celestials.effarig.glyphWeights[key] = Math.floor(scaledWeight(key)) + (i < missingPercent ? 1 : 0);
+  weights.sort((a, b) => fracPart(b.percent) - fracPart(a.percent));
+  let floorSum = 0;
+  for (let i = 0; i < weights.length; i++) floorSum += Math.floor(weights[i].percent);
+  const missingPercent = 100 - floorSum;
+  for (let i = 0; i < weights.length; i++) {
+    player.celestials.effarig.glyphWeights[weights[i].key] = Math.floor(weights[i].percent) + (i < missingPercent ? 1 : 0);
   }
 }
 

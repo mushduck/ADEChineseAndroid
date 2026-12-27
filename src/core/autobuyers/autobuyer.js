@@ -19,7 +19,7 @@ export class AutobuyerState {
   get id() { return this._id; }
 
   get canTick() {
-    if (!player.auto.autobuyersOn || !this.constructor.isActive || !this.isActive) return false;
+    if (!player.auto.autobuyersOn || !this.data.isActive || !this.constructor.isActive) return false;
     return this.isUnlocked || this.isBought;
   }
 

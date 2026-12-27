@@ -77,10 +77,10 @@ export default {
       return index < Glyphs.protectedSlots ? "c-glyph-inventory__protected-slot" : "c-glyph-inventory__slot";
     },
     isNew(index) {
-      return player.options.showNewGlyphIcon && this.newGlyphs.includes(this.inventory[index].id);
+      return player.options.showNewGlyphIcon && this.newGlyphs.length > 0 && this.newGlyphs.includes(this.inventory[index].id);
     },
     isUnequipped(index) {
-      return player.options.showUnequippedGlyphIcon && this.unequippedGlyphs.includes(this.inventory[index].id);
+      return player.options.showUnequippedGlyphIcon && this.unequippedGlyphs.length > 0 && this.unequippedGlyphs.includes(this.inventory[index].id);
     }
   }
 };
@@ -120,5 +120,11 @@ export default {
 </template>
 
 <style scoped>
+.l-glyph-inventory {
+  contain: layout style paint;
+}
 
+.l-glyph-inventory__row {
+  contain: layout style paint;
+}
 </style>

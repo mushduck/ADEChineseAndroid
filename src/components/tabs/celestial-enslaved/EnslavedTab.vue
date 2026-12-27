@@ -25,19 +25,18 @@ export default {
     storedRealEffiency: 0,
     storedRealCap: 0,
     autoRelease: false,
-    autoReleaseSpeed: new Decimal(0),
-    unlocks: [],
     buyableUnlocks: [],
-    quote: "",
     currentSpeedUp: new Decimal(0),
     hintsUnlocked: false,
     canModifyGameTimeStorage: false,
-    canChangeStoreTime: false,
     canChangeStoreRealTime: false,
     canDischarge: false,
     canAutoRelease: false,
     hasNoCharge: true,
     hasReachedCurrentCap: false,
+    isDoomed: false,
+    isPelleDoomed: false,
+    hasBlackHoleDestruction: false,
   }),
   computed: {
     storedRealEfficiencyDesc() {
@@ -47,10 +46,10 @@ export default {
       return timeDisplayShort(new Decimal(this.storedRealCap));
     },
     storedBHDesc() {
-      return timeDisplayShort(new Decimal(this.storedBlackHole));
+      return timeDisplayShort(this.storedBlackHole);
     },
     nerfedBHTimeDesc() {
-      return timeDisplayShort(new Decimal(this.nerfedBlackHoleTime));
+      return timeDisplayShort(this.nerfedBlackHoleTime);
     },
     storedRealDesc() {
       return timeDisplayShort(new Decimal(this.storedReal));
@@ -83,14 +82,13 @@ export default {
     },
     // Use this here since Nameless has a fairly non-standard character, and SFCs don't support using \uf0c1
     enslavedSymbol: () => Enslaved.symbol,
-    isDoomed: () => Pelle.isDoomed || Slabdrill.isCursed,
     storeGameTimeClass() {
       return {
         "o-enslaved-mechanic-button": true,
         "o-enslaved-mechanic-button--clickable": this.canModifyGameTimeStorage,
         "o-enslaved-mechanic-button--storing-time": this.isStoringBlackHole,
         "l-fixed-setting": !this.canModifyGameTimeStorage,
-        "o-pelle-disabled": this.isDoomed && !PelleDestructionUpgrade.blackHole.canBeApplied
+        "o-pelle-disabled": this.isDoomed && !this.hasBlackHoleDestruction
       };
     },
     storeRealTimeClass() {
@@ -99,7 +97,7 @@ export default {
         "o-enslaved-mechanic-button--clickable": !this.isDoomed,
         "o-enslaved-mechanic-button--storing-time": this.isStoringReal,
         "l-fixed-setting": !this.canChangeStoreRealTime,
-        "o-pelle-disabled": this.isDoomed && !PelleDestructionUpgrade.blackHole.canBeApplied
+        "o-pelle-disabled": this.isDoomed && !this.hasBlackHoleDestruction
       };
     },
     dischargeClass() {
@@ -107,7 +105,7 @@ export default {
         "o-enslaved-mechanic-button": true,
         "o-enslaved-mechanic-button--clickable": !this.isDoomed,
         "l-fixed-setting": !this.canDischarge || this.hasNoCharge,
-        "o-pelle-disabled": this.isDoomed && !PelleDestructionUpgrade.blackHole.canBeApplied
+        "o-pelle-disabled": this.isDoomed && !this.hasBlackHoleDestruction
       };
     },
     doomedDisabledClass() {
@@ -116,11 +114,11 @@ export default {
     mechanicButtonClass() {
       return {
         "o-enslaved-mechanic-button": true,
-        "o-enslaved-mechanic-button--clickable": !this.isDoomed && !PelleDestructionUpgrade.blackHole.canBeApplied
+        "o-enslaved-mechanic-button--clickable": !(this.isDoomed && !this.hasBlackHoleDestruction)
       };
     },
     BHDescClass() {
-      return { "o-pelle-disabled": Pelle.isDoomed && !PelleDestructionUpgrade.blackHole.canBeApplied };
+      return { "o-pelle-disabled": this.isPelleDoomed && !this.hasBlackHoleDestruction };
     }
   },
   watch: {
@@ -130,6 +128,9 @@ export default {
   },
   methods: {
     update() {
+      this.isPelleDoomed = Pelle.isDoomed;
+      this.isDoomed = this.isPelleDoomed || Slabdrill.isCursed;
+      this.hasBlackHoleDestruction = PelleDestructionUpgrade.blackHole.canBeApplied;
       this.isStoringBlackHole = Enslaved.isStoringGameTime;
       this.storedBlackHole.copyFrom(player.celestials.enslaved.stored);
       this.isStoringReal = Enslaved.isStoringRealTime;
@@ -141,21 +142,27 @@ export default {
       this.storedReal = player.celestials.enslaved.storedReal;
       this.storedRealEffiency = Enslaved.storedRealTimeEfficiency;
       this.storedRealCap = Enslaved.storedRealTimeCap;
-      if (this.unlocks.length !== player.celestials.enslaved.unlocks.length) {
-        this.unlocks = Array.from(player.celestials.enslaved.unlocks);
+      if (!this._unlockValues) this._unlockValues = Object.values(ENSLAVED_UNLOCKS);
+      const unlockValues = this._unlockValues;
+      let buyablesChanged = this.buyableUnlocks.length !== unlockValues.length;
+      if (!buyablesChanged) {
+        for (let i = 0; i < unlockValues.length; i++) {
+          const canBuy = !Enslaved.has(unlockValues[i]) && Enslaved.canBuy(unlockValues[i]);
+          if (canBuy !== this.buyableUnlocks[i]) {
+            buyablesChanged = true;
+            break;
+          }
+        }
       }
-      const nextBuyables = Object.values(ENSLAVED_UNLOCKS).map(x => Enslaved.canBuy(x));
-      if (this.buyableUnlocks.length !== nextBuyables.length ||
-        nextBuyables.some((v, i) => v !== this.buyableUnlocks[i])) {
-        this.buyableUnlocks = nextBuyables;
+      if (buyablesChanged) {
+        this.buyableUnlocks = unlockValues.map(x => !Enslaved.has(x) && Enslaved.canBuy(x));
       }
-      this.quote = Enslaved.quote;
       this.autoRelease = player.celestials.enslaved.isAutoReleasing;
-      this.autoReleaseSpeed.copyFrom(Enslaved.isAutoReleasing ? Enslaved.autoReleaseSpeed : DC.D0);
-      this.currentSpeedUp.copyFrom(Enslaved.currentBlackHoleStoreAmountPerMs);
+      if (this.isStoringBlackHole) {
+        this.currentSpeedUp.copyFrom(Enslaved.currentBlackHoleStoreAmountPerMs);
+      }
       this.hintsUnlocked = EnslavedProgress.hintsUnlocked.hasProgress;
       this.canModifyGameTimeStorage = Enslaved.canModifyGameTimeStorage;
-      this.canChangeStoreTime = Enslaved.canModifyGameTimeStorage;
       this.canChangeStoreRealTime = Enslaved.canModifyRealTimeStorage;
       this.canDischarge = Enslaved.canRelease(false);
       this.canAutoRelease = Enslaved.canRelease(true);
@@ -179,6 +186,7 @@ export default {
       return timeDisplayShort(ms);
     },
     timeUntilBuy(price) {
+      if (this.currentSpeedUp.lte(0)) return DC.D0;
       return Decimal.max((price.sub(this.storedBlackHole)).div(this.currentSpeedUp), 0);
     },
     buyUnlock(info) {

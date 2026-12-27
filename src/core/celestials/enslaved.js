@@ -129,7 +129,7 @@ export const Enslaved = {
     let release = player.celestials.enslaved.stored;
     if (Enslaved.isRunning) {
       release = Enslaved.storedTimeInsideEnslaved(release);
-      if (Time.thisReality.totalYears.add(TimeSpan.fromMilliseconds(new Decimal(release)).totalYears.gt(1))) {
+      if (Time.thisReality.totalYears.add(TimeSpan.fromMilliseconds(new Decimal(release)).totalYears).gt(1)) {
         EnslavedProgress.storedTime.giveProgress();
       }
     }
@@ -224,7 +224,7 @@ export const Enslaved = {
   },
   spendTimeForHint() {
     if (player.celestials.enslaved.stored.lt(this.nextHintCost)) return false;
-    player.celestials.enslaved.stored.subtract(this.nextHintCost);
+    player.celestials.enslaved.stored = player.celestials.enslaved.stored.sub(this.nextHintCost);
     if (Enslaved.hintCostIncreases === 0) {
       player.celestials.enslaved.zeroHintTime = Date.now() + TimeSpan.fromDays(new Decimal(1)).totalMilliseconds.toNumber();
     } else {
@@ -278,7 +278,7 @@ export const Tesseracts = {
   },
 
   get canBeBoughtRaw() {
-    const estimate = Currency.infinityPoints.value.gt(Decimal.pow10(6e7)) ? Decimal.round(Decimal.exp(Decimal.lambertw(Decimal.ln(Decimal.pow(Decimal.log10(Currency.infinityPoints.value.add(1)).div(6e7), 2).div(Math.E)).div(Math.E))).times(Math.E).sub(1).div(2).add(3)) : Decimal.floor(Currency.infinityPoints.value.add(1).log10().div(2e7));
+    const estimate = Currency.infinityPoints.value.gt(Decimal.pow10(6e7)) ? Decimal.round(Decimal.exp(Decimal.lambertw(Decimal.max(Decimal.ln(Decimal.pow(Decimal.log10(Currency.infinityPoints.value.add(1)).div(6e7), 2).div(Math.E)).div(Math.E), -1 / Math.E))).times(Math.E).sub(1).div(2).add(3)) : Decimal.floor(Currency.infinityPoints.value.add(1).log10().div(2e7));
     const costValue = Decimal.pow10(new Decimal(2e7).times(Decimal.min(estimate, 3)).times(Decimal.max(estimate.sub(3), 1).factorial()).times(Decimal.pow(2, Decimal.max(estimate.sub(3), 0))));
     if (Currency.infinityPoints.value.gte(costValue)) return estimate;
     return estimate.sub(1);
@@ -302,7 +302,7 @@ export const Tesseracts = {
     const diff = raw - softcap;
     const capped = Math.min(raw, softcap);
     return Math.max(
-      Math.max(diff * (1 / (1 + (diff / softcap))), 0) + capped,
+      (diff > 0 ? diff / (1 + (diff / softcap)) : 0) + capped,
       Alpha.isDestroyed ? (capped * (Math.log10(Math.max(diff, 1)) + 1)) : 0
     );
   },
@@ -326,7 +326,9 @@ export const Tesseracts = {
   buyMaxTesseract() {
     if (!this.canBuyTesseract) return;
     if (GameEnd.creditsEverClosed) return;
-    player.celestials.enslaved.tesseracts += this.amountNeeded.toNumber();
+    const amount = this.amountNeeded;
+    if (!Decimal.isFinite(amount) || amount.lte(0)) return;
+    player.celestials.enslaved.tesseracts += amount.toNumber();
     InfinityDimensions._capIncreaseCache.invalidate();
   },
 

@@ -35,8 +35,6 @@ export default {
       isCapped: false,
       isAffordable: false,
       boughtAmount: 0,
-      currentTR: new Decimal(0),
-      currentTRGain: new Decimal(0),
       timeEstimate: "",
       isHovering: false,
       hideEstimate: false,
@@ -58,20 +56,18 @@ export default {
   methods: {
     update() {
       const upgrade = this.upgrade;
-      this.currentTR.copyFrom(Currency.thermalRadiation.value);
-      this.currentTRGain.copyFrom(getThermalRadiationGainPerSecond());
-      this.hideEstimate = this.isAffordable || this.isCapped || this.upgrade.isBought;
-      this.timeEstimate = this.hideEstimate ? null : getThermalRadiationTimeEstimate(this.upgrade.cost);
       if (this.isRebuyable) {
         this.isAffordable = upgrade.isAffordable;
         this.isCapped = upgrade.isCapped;
         this.boughtAmount = upgrade.boughtAmount;
-        return;
+      } else {
+        this.isBought = upgrade.isBought;
+        if (!this.isBought) {
+          this.isAffordable = upgrade.isAffordable;
+        }
       }
-      this.isBought = upgrade.isBought;
-      if (!this.isBought) {
-        this.isAffordable = upgrade.isAffordable;
-      }
+      this.hideEstimate = this.isAffordable || this.isCapped || this.isBought;
+      this.timeEstimate = this.hideEstimate ? null : getThermalRadiationTimeEstimate(upgrade.cost);
     },
     onHoverStart() {
       if (!this.isTouchDevice) this.isHovering = true;

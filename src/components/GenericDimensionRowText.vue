@@ -1,4 +1,8 @@
 <script>
+const narrowRowMq = typeof window !== "undefined" && window.matchMedia
+  ? window.matchMedia("(max-width: 1572px)")
+  : null;
+
 export default {
   name: "GenericDimensionRowText",
   props: {
@@ -25,33 +29,32 @@ export default {
   },
   data() {
     return {
-      isSmall: window.innerWidth < 1573,
+      isSmall: narrowRowMq ? narrowRowMq.matches : window.innerWidth < 1573,
       isCursedCore: false
     };
   },
   mounted() {
-    this._onResize = () => {
-      this.isSmall = window.innerWidth < 1573;
-    };
-    window.addEventListener("resize", this._onResize);
+    if (narrowRowMq) {
+      this._onMqChange = e => {
+        this.isSmall = e.matches;
+      };
+      narrowRowMq.addEventListener?.("change", this._onMqChange);
+    }
   },
   beforeDestroy() {
-    if (this._onResize) window.removeEventListener("resize", this._onResize);
+    if (narrowRowMq && this._onMqChange) {
+      narrowRowMq.removeEventListener?.("change", this._onMqChange);
+    }
   },
   computed: {
     rateText() {
-      return this.rate.neq(0)
-        ? (this.rate.gte(900) ? ` (+${format(this.rate.div(100).add(1).log10(), 2, 2)} 个数量级 / 秒)` : ` (+${format(this.rate, 2, 2)}%/秒)`)
-        : "";
+      if (!this.showPercentage || this.rate.eq(0)) return "";
+      return this.rate.gte(900)
+        ? ` (+${format(this.rate.div(100).add(1).log10(), 2, 2)} 个数量级 / 秒)`
+        : ` (+${format(this.rate, 2, 2)}%/秒)`;
     },
     showPercentage() {
       return player.options.showHintText.showPercentage || ui.view.shiftDown;
-    },
-
-  },
-  methods: {
-    update() {
-      this.isCursedCore = player.celestials.slabdrill.core.isActive;
     },
     adjustableTextClass() {
       return {
@@ -66,13 +69,18 @@ export default {
         "l-cursed-dimension-text-container": this.isCursedCore
       };
     }
+  },
+  methods: {
+    update() {
+      this.isCursedCore = player.celestials.slabdrill.core.isActive;
+    }
   }
 };
 </script>
 
 <template>
-  <div :class="dimensionClass()">
-    <div :class="adjustableTextClass()">
+  <div :class="dimensionClass">
+    <div :class="adjustableTextClass">
       <span class="c-dim-row__large">
         {{ name }}
       </span>
@@ -85,13 +93,13 @@ export default {
     </div>
     <div
       v-if="isCursedCore"
-      :class="adjustableTextClass()"
+      :class="adjustableTextClass"
     >
       <span class="c-dim-row__small">
         {{ multiplierText }}
       </span>
     </div>
-    <div :class="adjustableTextClass()">
+    <div :class="adjustableTextClass">
       <span class="c-dim-row__large">
         {{ amountText }}
       </span>

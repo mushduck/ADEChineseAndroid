@@ -27,18 +27,39 @@ export default {
     PerkNetwork.initialStabilization = false;
     PerkNetwork.currentLayout = PerkLayouts[player.options.perkLayout];
     PerkNetwork.initializeIfNeeded();
+    this.$refs.tab.appendChild(PerkNetwork.container);
     if (ui.view.theme === "S9") PerkNetwork.setLabelVisibility(false);
     else PerkNetwork.setLabelVisibility(ui.view.shiftDown || player.options.showHintText.perks);
     PerkNetwork.updatePerkColor();
     PerkNetwork.updatePerkSize();
-    this.$refs.tab.appendChild(PerkNetwork.container);
     PerkNetwork.moveToDefaultLayoutPositions(player.options.perkLayout);
-    if (isMobilePerksViewport() && PerkLayouts[player.options.perkLayout]?.forcePhysics !== true) {
-      PerkNetwork.network?.stopSimulation();
+    if (PerkNetwork.currentLayout?.forcePhysics === false ||
+      (isMobilePerksViewport() && PerkNetwork.currentLayout?.forcePhysics !== true)) {
+      PerkNetwork.pauseSimulation();
+    }
+    this.$nextTick(() => PerkNetwork.resetPosition(false));
+  },
+  activated() {
+    if (PerkNetwork.container && this.$refs.tab && PerkNetwork.container.parentElement !== this.$refs.tab) {
+      this.$refs.tab.appendChild(PerkNetwork.container);
+    }
+    const layout = PerkLayouts[player.options.perkLayout];
+    if (PerkNetwork.currentLayout !== layout) {
+      PerkNetwork.currentLayout = layout;
+      PerkNetwork.moveToDefaultLayoutPositions(player.options.perkLayout);
+    } else {
+      PerkNetwork.resetPosition(false);
+    }
+    if (PerkNetwork.currentLayout?.forcePhysics === false ||
+      (isMobilePerksViewport() && PerkNetwork.currentLayout?.forcePhysics !== true)) {
+      PerkNetwork.pauseSimulation();
     }
   },
+  deactivated() {
+    PerkNetwork.pauseSimulation();
+  },
   beforeDestroy() {
-    PerkNetwork.network?.stopSimulation();
+    PerkNetwork.pauseSimulation();
   }
 };
 
@@ -133,7 +154,7 @@ export const PerkLayouts = [
     centerOffset: new Vector(50, 0),
     forcePhysics: false,
     straightEdges: true,
-    isUnlocked: () => Themes.available().map(t => t.name).includes("S11"),
+    isUnlocked: () => Themes.available().some(t => t.name === "S11"),
   }
 ];
 
@@ -172,6 +193,10 @@ export const PerkNetwork = {
       const tooltip = this.container.getElementsByClassName("vis-tooltip")[0];
       if (tooltip !== undefined) {
         tooltip.style.visibility = "hidden";
+      }
+      if (this.currentLayout?.forcePhysics === false) {
+        this.network.stopSimulation();
+        return;
       }
       const isPan = !params.nodes || params.nodes.length === 0;
       if (isMobilePerksViewport()) {
@@ -221,6 +246,10 @@ export const PerkNetwork = {
     });
 
     this.network.on("stabilizationIterationsDone", () => {
+      if (!this.container?.isConnected) {
+        this.pauseSimulation();
+        return;
+      }
       // Centering the perk tree doesn't work until the physics-based movement has stopped after the initial creation
       if (!this.initialStabilization) {
         this.resetPosition(false);
@@ -230,6 +259,10 @@ export const PerkNetwork = {
     });
   },
   makeNetwork() {
+    if (this.network) {
+      this.network.destroy();
+      this.network = undefined;
+    }
     // Need to do some html to be able to apply some css for when in doomed
     function htmlTitle(html) {
       const container = document.createElement("div");
@@ -296,7 +329,7 @@ export const PerkNetwork = {
       edges: {
         width: 4,
         shadow: !isMobile,
-        smooth: isMobile ? false : { enabled: true },
+        smooth: (isMobile || PerkLayouts[player.options.perkLayout]?.straightEdges) ? false : { enabled: true },
         hoverWidth: width => width,
         selectionWidth: width => width,
         color: {
@@ -305,11 +338,12 @@ export const PerkNetwork = {
         hidden: ui.view.theme === "S9"
       },
       physics: {
+        enabled: false,
         minVelocity: isMobile ? 4 : 0.75,
         maxVelocity: isMobile ? 40 : 50,
         timestep: 0.5,
         stabilization: {
-          enabled: true,
+          enabled: false,
           iterations: isMobile ? 100 : 500,
         },
       },
@@ -325,16 +359,29 @@ export const PerkNetwork = {
 
     this.network = new Network(container, nodeData, nodeOptions);
   },
+  pauseSimulation() {
+    if (!this.network) return;
+    this.network.setOptions({ physics: { enabled: false } });
+    this.network.stopSimulation();
+  },
   setPhysics(state) {
+    if (!this.network) return;
+    if (!this.container?.isConnected) {
+      this.pauseSimulation();
+      return;
+    }
     const newState = this.currentLayout.forcePhysics === undefined ? state : this.currentLayout.forcePhysics;
     this.network.setOptions({ physics: { enabled: newState } });
+    if (!newState) this.network.stopSimulation();
   },
   setEdgeCurve(state) {
+    if (!this.network) return;
     const newState = this.currentLayout.straightEdges === undefined ? state : !this.currentLayout.straightEdges;
     const useSmooth = newState && !isMobilePerksViewport();
     this.network.setOptions({ edges: { smooth: useSmooth ? { enabled: true } : false } });
   },
   moveToDefaultLayoutPositions(layoutIndex) {
+    if (!this.network) return;
     // Things go wonky if we don't turn these off before moving
     this.setPhysics(false);
     this.setEdgeCurve(false);
@@ -352,10 +399,21 @@ export const PerkNetwork = {
     this.setEdgeCurve(true);
   },
   forceNetworkRemake() {
+    const parent = this.container?.isConnected ? this.container.parentElement : null;
+    if (this.network) {
+      this.network.destroy();
+      this.network = undefined;
+    }
+    if (this.container?.parentElement) {
+      this.container.parentElement.removeChild(this.container);
+    }
     this.container = undefined;
+    this.nodes = undefined;
+    if (!parent) return;
     this.initializeIfNeeded();
+    parent.appendChild(this.container);
     // Tangled trees use physics to bring it to a semi-usable state; it gets set properly again after stabilization
-    this.setPhysics(true);
+    this.setPhysics(player.options.perkPhysicsEnabled);
   },
   resetPosition(centerOnStart) {
     const center = centerOnStart
@@ -375,6 +433,7 @@ export const PerkNetwork = {
     this.network.setOptions(options);
   },
   updatePerkColor() {
+    if (!this.nodes) return;
     this.perkColorList = this.perkColorList ?? perkColors();
     const perkColorList = this.perkColorList;
 
@@ -434,6 +493,7 @@ export const PerkNetwork = {
     this.nodes.update(data);
   },
   updatePerkSize() {
+    if (!this.nodes) return;
     function nodeSize(perk) {
       PerkNetwork.pulseTimer += 0.1;
       // Make the nodes pulse continuously on Cancer theme
@@ -463,5 +523,7 @@ export const PerkNetwork = {
 </template>
 
 <style scoped>
-
+.c-perk-tab {
+  contain: layout style paint;
+}
 </style>

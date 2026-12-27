@@ -9,11 +9,12 @@ export default {
       ecCount: 0,
       missingAchievements: 0,
       unpurchasedDilationUpgrades: 0,
-      currLog10EP: new Decimal(),
+      needsMoreTD: false,
+      needsMoreEPMult: false,
       cheapestLog10TD: new Decimal(),
       multEPLog10Cost: new Decimal(),
       purchasableTS: 0,
-      hasDilated: 0,
+      hasDilated: false,
       availableCharges: 0,
     };
   },
@@ -30,11 +31,11 @@ export default {
       if (this.unpurchasedDilationUpgrades > 0) {
         arr.push(`购买剩余的膨胀升级 （剩余 ${formatInt(this.unpurchasedDilationUpgrades)} 个）`);
       }
-      if (this.currLog10EP.gt(this.cheapestLog10TD.times(1.3))) {
-        arr.push(`购买更多时间维度（最小价格：${format(Decimal.pow(10, this.cheapestLog10TD))} 永恒点数）`);
+      if (this.needsMoreTD) {
+        arr.push(`购买更多时间维度（最小价格：${format(Decimal.pow10(this.cheapestLog10TD))} 永恒点数）`);
       }
-      if (this.currLog10EP.gt(this.multEPLog10Cost.times(1.3))) {
-        arr.push(`购买更多 ${formatX(5)} 永恒点数倍增（价格：${format(Decimal.pow(10, this.multEPLog10Cost))} 永恒点数）`);
+      if (this.needsMoreEPMult) {
+        arr.push(`购买更多 ${formatX(5)} 永恒点数倍增（价格：${format(Decimal.pow10(this.multEPLog10Cost))} 永恒点数）`);
       }
       if (this.ecCount < 60) {
         arr.push(`完成剩余的永恒挑战（已完成：${formatInt(this.ecCount)}/${formatInt(60)}）`);
@@ -78,16 +79,30 @@ export default {
   },
   methods: {
     update() {
-      this.canReality = TimeStudy.reality.isBought;
       this.isVisible = !isInCelestialReality();
+      if (!this.isVisible) return;
+      this.canReality = TimeStudy.reality.isBought;
+      if (!this.canReality) return;
       this.ecCount = EternityChallenges.completions;
       this.missingAchievements = Achievements.preReality.countWhere(a => !a.isUnlocked);
       // Repeatable dilation upgrades don't have isBought, but do have boughtAmount
       this.unpurchasedDilationUpgrades = DilationUpgrade.all
         .countWhere(u => (u.isBought === undefined ? u.boughtAmount === 0 : !u.isBought) && !u.config.pelleOnly);
-      this.currLog10EP = player.eternityPoints.add(1).log10();
-      this.cheapestLog10TD = Decimal.min(...TimeDimensions.all.map(x => x.cost.add(1).log10()));
-      this.multEPLog10Cost = EternityUpgrade.epMult.cost.add(1).log10();
+      const currLog10EP = player.eternityPoints.add(1).log10();
+      let cheapestLog10TD = TimeDimensions.all[0].cost.add(1).log10();
+      for (let i = 1; i < TimeDimensions.all.length; i++) {
+        const c = TimeDimensions.all[i].cost.add(1).log10();
+        if (c.lt(cheapestLog10TD)) cheapestLog10TD = c;
+      }
+      const multEPLog10Cost = EternityUpgrade.epMult.cost.add(1).log10();
+      this.needsMoreTD = currLog10EP.gt(cheapestLog10TD.times(1.3));
+      this.needsMoreEPMult = currLog10EP.gt(multEPLog10Cost.times(1.3));
+      if (this.needsMoreTD && !this.cheapestLog10TD.eq(cheapestLog10TD)) {
+        this.cheapestLog10TD.copyFrom(cheapestLog10TD);
+      }
+      if (this.needsMoreEPMult && !this.multEPLog10Cost.eq(multEPLog10Cost)) {
+        this.multEPLog10Cost.copyFrom(multEPLog10Cost);
+      }
       this.purchasableTS = NormalTimeStudyState.studies.countWhere(s => s && s.canBeBought && !s.isBought);
       this.hasDilated = Perk.startTP.canBeApplied ? player.dilation.lastEP.gt(0)
         : player.dilation.tachyonParticles.gt(0);

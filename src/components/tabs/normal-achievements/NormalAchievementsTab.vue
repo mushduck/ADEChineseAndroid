@@ -117,34 +117,48 @@ export default {
   },
   methods: {
     update() {
-      const gameSpeedupFactor = getGameSpeedupFactor();
-      this.achievementPower.copyFrom(Achievements.power);
-      this.achTPEffect.copyFrom(RealityUpgrade(8).config.effect());
-      this.achCDEffect.copyFrom(EndgameMastery(191).effectOrDefault(DC.D1));
-      this.achVDEffect.copyFrom(EndgameMastery(192).effectOrDefault(DC.D1));
-      this.achEnEffect.copyFrom(EndgameMastery(201).effectOrDefault(DC.D1));
-      this.achCountdown.copyFrom(new Decimal(Achievements.timeToNextAutoAchieve).div(gameSpeedupFactor));
-      this.totalCountdown.copyFrom(new Decimal(Achievements.preReality.countWhere(a => !a.isUnlocked) - 1).times(Achievements.period).plus(
-        Achievements.timeToNextAutoAchieve).div(gameSpeedupFactor));
-      this.missingAchievements = Achievements.preReality.countWhere(a => !a.isUnlocked);
+      const power = Achievements.power;
+      this.achievementPower.copyFrom(power);
+      this.achMultToTP = RealityUpgrade(8).isBought && (!Pelle.isDoomed || PelleRealityUpgrade.paradoxicallyAttain.canBeApplied) && !player.disablePostReality;
+      this.achMultToCDS = EndgameMastery(191).isBought;
+      this.achMultToVDS = EndgameMastery(192).isBought;
+      this.achMultToEnt = EndgameMastery(201).isBought;
+      const tpEff = this.achMultToTP ? RealityUpgrade(8).config.effect() : DC.D1;
+      const cdEff = this.achMultToCDS ? EndgameMastery(191).effectOrDefault(DC.D1) : DC.D1;
+      const vdEff = this.achMultToVDS ? EndgameMastery(192).effectOrDefault(DC.D1) : DC.D1;
+      const enEff = this.achMultToEnt ? EndgameMastery(201).effectOrDefault(DC.D1) : DC.D1;
+      if (this.achMultToTP) this.achTPEffect.copyFrom(tpEff);
+      if (this.achMultToCDS) this.achCDEffect.copyFrom(cdEff);
+      if (this.achMultToVDS) this.achVDEffect.copyFrom(vdEff);
+      if (this.achMultToEnt) this.achEnEffect.copyFrom(enEff);
       this.showAutoAchieve = PlayerProgress.realityUnlocked() && !Perk.achievementGroup5.isBought;
+      if (this.showAutoAchieve) {
+        const gameSpeedupFactor = getGameSpeedupFactor();
+        const missing = Achievements.preReality.countWhere(a => !a.isUnlocked);
+        const timeToNext = Achievements.timeToNextAutoAchieve;
+        this.missingAchievements = missing;
+        this.achCountdown.copyFrom(Decimal.div(timeToNext, gameSpeedupFactor));
+        this.totalCountdown.copyFrom(
+          Decimal.times(missing - 1, Achievements.period).plus(timeToNext).div(gameSpeedupFactor)
+        );
+      } else {
+        this.missingAchievements = 0;
+      }
       this.isAutoAchieveActive = player.reality.autoAchieve;
       this.hideCompletedRows = player.options.hideCompletedAchievementRows;
       this.achMultBreak = BreakInfinityUpgrade.achievementMult.canBeApplied;
       this.achMultToIDS = Achievement(75).isUnlocked;
       this.achMultToTDS = EternityUpgrade.tdMultAchs.isBought;
-      this.achMultToCDS = EndgameMastery(191).isBought;
-      this.achMultToVDS = EndgameMastery(192).isBought;
-      this.achMultToTP = RealityUpgrade(8).isBought && (!Pelle.isDoomed || PelleRealityUpgrade.paradoxicallyAttain.canBeApplied) && !player.disablePostReality;
       this.achMultToBH = VUnlocks.achievementBH.canBeApplied || PelleCelestialUpgrade.vMilestones3.canBeApplied;
       this.achMultToTT = Ra.unlocks.achievementTTMult.canBeApplied;
-      this.achMultToEnt = EndgameMastery(201).isBought;
       this.showPowers = ResurgenceUpgrade.achSurge.isBought && !player.disablePostReality;
-      this.achPowers = Achievements.powerConv(Achievements.power);
-      this.achPowToTP = Achievements.powerConv(RealityUpgrade(8).config.effect());
-      this.achPowToCD = Achievements.powerConv(EndgameMastery(191).effectOrDefault(DC.D1));
-      this.achPowToVD = Achievements.powerConv(EndgameMastery(192).effectOrDefault(DC.D1));
-      this.achPowToEn = Achievements.powerConv(EndgameMastery(201).effectOrDefault(DC.D1));
+      if (this.showPowers) {
+        this.achPowers = Achievements.powerConv(power);
+        if (this.achMultToTP) this.achPowToTP = Achievements.powerConv(tpEff);
+        if (this.achMultToCDS) this.achPowToCD = Achievements.powerConv(cdEff);
+        if (this.achMultToVDS) this.achPowToVD = Achievements.powerConv(vdEff);
+        if (this.achMultToEnt) this.achPowToEn = Achievements.powerConv(enEff);
+      }
       this.isFlipped = player.universes.current === 2;
       this.isDoomed = Pelle.isDoomed;
       this.isDestroyed = PelleDestructionUpgrade.achievementMultiplier.canBeApplied;

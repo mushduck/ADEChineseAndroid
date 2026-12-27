@@ -26,28 +26,30 @@ export default {
       isRunning: false,
       vIsFlipped: false,
       relicShardRarityAlwaysMax: false,
-      hasSecondShop: false
+      hasSecondShop: false,
+      extendRunUnlocked: false,
+      isDoomed: false,
     };
   },
   computed: {
-    shopUnlocks: () => {
-      let u = [
+    shopUnlocks() {
+      const u = [
         EffarigUnlock.adjuster,
         EffarigUnlock.glyphFilter,
         EffarigUnlock.setSaves
       ];
-      if (Achievement(227).isUnlocked) u.push(EffarigUnlock.maintainRS, EffarigUnlock.glyphGenerationBoost,
+      if (this.hasSecondShop) u.push(EffarigUnlock.maintainRS, EffarigUnlock.glyphGenerationBoost,
         EffarigUnlock.maxMomentum, EffarigUnlock.maxRarityBoost, EffarigUnlock.extendRun);
       return u;
     },
     runUnlock: () => EffarigUnlock.run,
-    runUnlocks: () => {
-      let r = [
+    runUnlocks() {
+      const r = [
         EffarigUnlock.infinity,
         EffarigUnlock.eternity,
         EffarigUnlock.reality,
       ];
-      if (EffarigUnlock.extendRun.isUnlocked) r.push(EffarigUnlock.endgame);
+      if (this.extendRunUnlocked) r.push(EffarigUnlock.endgame);
       return r;
     },
     symbol: () => GLYPH_SYMBOLS.effarig,
@@ -71,7 +73,6 @@ export default {
     showShardsRate() {
       return this.currentShardsRate;
     },
-    isDoomed: () => Pelle.isDoomed || Slabdrill.isCursed,
   },
   watch: {
     isRunning() {
@@ -80,22 +81,25 @@ export default {
   },
   methods: {
     update() {
+      this.isDoomed = Pelle.isDoomed || Slabdrill.isCursed;
       this.relicShards.copyFrom(Currency.relicShards.value);
       this.shardRarityBoost = Effarig.maxRarityBoost / 100;
       this.shardPower = player.disablePostReality && !SlabdrillUnlocks.timeStudy181.isUnlocked
         ? 1 : Ra.unlocks.maxGlyphRarityAndShardSacrificeBoost.effectOrDefault(1);
       this.shardMaxRarityIncrease = Effarig.rarityCapIncrease / 100;
       this.shardsGained.copyFrom(Effarig.shardsGained);
-      this.currentShardsRate.copyFrom(this.shardsGained.div(Time.thisRealityRealTime.totalMinutes));
+      const mins = Time.thisRealityRealTime.totalMinutes;
+      this.currentShardsRate.copyFrom(Decimal.gt(mins, 0) ? this.shardsGained.div(mins) : DC.D0);
       this.amplification = simulatedRealityCount(false);
       this.amplifiedShards.copyFrom(this.shardsGained.times(1 + this.amplification));
-      this.amplifiedShardsRate.copyFrom(this.amplifiedShards.div(Time.thisRealityRealTime.totalMinutes));
+      this.amplifiedShardsRate.copyFrom(Decimal.gt(mins, 0) ? this.amplifiedShards.div(mins) : DC.D0);
       this.quote = Effarig.quote;
       this.runUnlocked = EffarigUnlock.run.isUnlocked;
       this.isRunning = Effarig.isRunning;
       this.vIsFlipped = V.isFlipped;
       this.relicShardRarityAlwaysMax = (Ra.unlocks.extraGlyphChoicesAndRelicShardRarityAlwaysMax.canBeApplied || EndgameMilestone.startRa.isReached) && !player.disablePostReality;
       this.hasSecondShop = Achievement(227).isUnlocked;
+      this.extendRunUnlocked = EffarigUnlock.extendRun.isUnlocked;
     },
     startRun() {
       if (this.isDoomed) return;

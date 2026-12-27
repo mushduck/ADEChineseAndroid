@@ -22,7 +22,12 @@ export class CelestialDimensionAutobuyerState extends IntervaledAutobuyerState {
   }
 
   get interval() {
-    return 1000 / CelestialBreakInfinityUpgrade.betterAuto.effectOrDefault(1) / (CelestialEternityUpgrade.instaAutos.isBought ? 1e300 : 1);
+    const tick = Lazy._tickCounter;
+    if (CelestialDimensionAutobuyerState._intTick === tick) return CelestialDimensionAutobuyerState._intVal;
+    const val = 1000 / CelestialBreakInfinityUpgrade.betterAuto.effectOrDefault(1) / (CelestialEternityUpgrade.instaAutos.isBought ? 1e300 : 1);
+    CelestialDimensionAutobuyerState._intTick = tick;
+    CelestialDimensionAutobuyerState._intVal = val;
+    return val;
   }
 
   get isUnlocked() {

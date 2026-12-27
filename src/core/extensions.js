@@ -68,9 +68,12 @@ Decimal.prototype.copyFrom = function(decimal) {
   if (!(decimal instanceof Decimal) && !(decimal instanceof DecimalCurrency)) {
     throw "Copy value is not Decimal or DecimalCurrency";
   }
-  this.sign = decimal.sign;
-  this.mag = decimal.mag;
-  this.layer = decimal.layer;
+  const s = decimal.sign;
+  const m = decimal.mag;
+  const l = decimal.layer;
+  if (this.sign !== s) this.sign = s;
+  if (this.mag !== m) this.mag = m;
+  if (this.layer !== l) this.layer = l;
 };
 
 window.copyToClipboard = (function() {

@@ -22,6 +22,7 @@ export default {
     return {
       isBought: false,
       isAffordable: false,
+      isUncapped: false,
       cost: new Decimal()
     };
   },
@@ -30,7 +31,7 @@ export default {
       return this.upgrade.config;
     },
     costText() {
-      if (this.cost.gte(DC.NUMMAX) && !DualityUpgrade(26).isBought) return `价格：无限 虚物质`;
+      if (this.cost.gte(DC.NUMMAX) && !this.isUncapped) return `价格：无限 虚物质`;
       return `价格：${format(this.cost, 2)} 虚物质`;
     },
     classObject() {
@@ -46,7 +47,8 @@ export default {
     update() {
       const upgrade = this.upgrade;
       this.isBought = upgrade.isBought || upgrade.isCapped;
-      this.isAffordable = upgrade.isAffordable;
+      this.isUncapped = DualityUpgrade(26).isBought;
+      if (!this.isBought) this.isAffordable = upgrade.isAffordable;
       this.cost.copyFrom(upgrade.cost);
     }
   }
@@ -68,7 +70,7 @@ export default {
       </HintText>
       <DescriptionDisplay :config="upgrade.config" />
       <EffectDisplay :config="upgrade.config" />
-      <span v-html="costText" />
+      <span>{{ costText }}</span>
     </button>
   </div>
 </template>

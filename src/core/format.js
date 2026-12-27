@@ -1,9 +1,10 @@
 function isEND() {
+  // Using the Pelle.isDoomed getter here causes this to not update properly after a game restart
+  if (!player.celestials.pelle.doomed) return false;
   const threshold = GameEnd.endState > END_STATE_MARKERS.END_NUMBERS
     ? 1
     : (GameEnd.endState - END_STATE_MARKERS.FADE_AWAY) / 2;
-  // Using the Pelle.isDoomed getter here causes this to not update properly after a game restart
-  return player.celestials.pelle.doomed && Math.random() < threshold;
+  return Math.random() < threshold;
 }
 
 window.format = function format(value, places = 0, placesUnder1000 = 0) {
@@ -52,13 +53,10 @@ window.format = function format(value, places = 0, placesUnder1000 = 0) {
 
     if (!Decimal.isFinite(valueBeforeFmt)) {
       // Infinity 和 NaN 都会走这里
-      fmtResult = valueBeforeFmt.toString();
-    }
-
-    // 如果 new Decimal(Infinity) 的话它的 mag 和 layer 都是 Infinity
-    // 原游戏里如果 format(new Decimal(Infinity)) 的话就返回字符串 "Infinity"
-    if (valueBeforeFmt.mag === Infinity && valueBeforeFmt.layer === Infinity) {
-      return valueBeforeFmt.sign === 1 ? "无限" : "负无限";
+      const str = valueBeforeFmt.toString();
+      if (str === "Infinity") return "无限";
+      if (str === "-Infinity") return "负无限";
+      return str;
     }
 
     if (valueBeforeFmt.lt(DC.E9E15)) {
@@ -123,23 +121,39 @@ window.formatPostBreak = function formatPostBreak(value, places, placesUnder1000
 
   const decimal = Decimal.fromValue_noAlloc(value);
 
-  if (decimal.eq(0)) return notation.formatUnder1000(0, placesUnder1000);
-
-  if (decimal.abs().log10().lt(-300)) {
-    return decimal.sign < 0
-      ? notation.formatVerySmallNegativeDecimal(decimal.abs(), placesUnder1000)
-      : notation.formatVerySmallDecimal(decimal, placesUnder1000);
+  if (!Decimal.isFinite(decimal)) {
+    return decimal.isNan() ? "NaN" : notation.infinite;
   }
 
-  if (decimal.abs().log10().lt(3)) {
-    const number = decimal.toNumber();
-    return number < 0
-      ? notation.formatNegativeUnder1000(Math.abs(number), placesUnder1000)
-      : notation.formatUnder1000(number, placesUnder1000);
-  }
+  if (decimal.sign === 0) return notation.formatUnder1000(0, placesUnder1000);
 
   if (decimal.layer >= 2) {
     return lNotation.formatLDecimal(decimal, 3);
+  }
+
+  if (decimal.layer === 1) {
+    if (decimal.mag < -300) {
+      return decimal.sign < 0
+        ? notation.formatVerySmallNegativeDecimal(decimal.abs(), placesUnder1000)
+        : notation.formatVerySmallDecimal(decimal, placesUnder1000);
+    }
+    if (decimal.mag < 3) {
+      const number = decimal.toNumber();
+      return number < 0
+        ? notation.formatNegativeUnder1000(Math.abs(number), placesUnder1000)
+        : notation.formatUnder1000(number, placesUnder1000);
+    }
+  } else {
+    if (decimal.mag < 1e-300) {
+      return decimal.sign < 0
+        ? notation.formatVerySmallNegativeDecimal(decimal.abs(), placesUnder1000)
+        : notation.formatVerySmallDecimal(decimal, placesUnder1000);
+    }
+    if (decimal.mag < 1000) {
+      return decimal.sign < 0
+        ? notation.formatNegativeUnder1000(decimal.mag, placesUnder1000)
+        : notation.formatUnder1000(decimal.mag, placesUnder1000);
+    }
   }
 
   return decimal.sign < 0

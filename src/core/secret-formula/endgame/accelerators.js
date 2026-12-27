@@ -7,7 +7,7 @@ export const accelerators = {
     baseEffect1: x => `${player.universes.current === 2 ? "正物质" : "反物质"}产量 ${formatPow(x, 2, 3)}`,
     baseEffect2: x => `熵获取量 ${formatX(x, 2, 2)}`,
     baseEffect3: x => `神性物质/神性能量产量 ${formatX(x, 2, 2)}`,
-    percentage: totalFill => Decimal.log10(totalFill.plus(1).log10().div(1e200)).div(100).toNumber(),
+    percentage: totalFill => Decimal.log10(totalFill.plus(1).log10().div(1e200).max(1)).div(100).toNumber(),
     percentageToFill: percentage => Decimal.pow10(Decimal.pow10(percentage * 100).times(1e200)).sub(1),
     effects: {
       alpha: percentage => player.disablePostReality ? DC.D1 : Decimal.pow10(percentage / 10),
@@ -59,14 +59,14 @@ export const accelerators = {
         resource: "emptiness",
         requirement: 0.07,
         description: () => `在虚无中，基于在被毁灭的现实外产生的总${player.universes.current === 2 ? "正物质" : "反物质"}数量为${player.universes.current === 2 ? "正物质" : "反物质"}维度提供指数加成`,
-        effect: () => Decimal.log10(Decimal.log10(player.records.totalAntimatterOutsideDoom)).div(200).add(1),
+        effect: () => Decimal.log10(Decimal.log10(player.records.totalAntimatterOutsideDoom.max(10))).div(200).add(1),
         formatEffect: value => formatPow(value, 2, 3)
       },
       {
         resource: "emptiness",
         requirement: 0.3,
         description: () => `基于在虚无中最高${player.universes.current === 2 ? "正物质" : "反物质"}数量为神性维度提供指数加成`,
-        effect: () => player.disablePostReality ? DC.D1 : Decimal.log10(Decimal.log10(player.endgame.largeHadronCollider.void.highestAntimatter)).div(100).add(1),
+        effect: () => player.disablePostReality ? DC.D1 : Decimal.log10(Decimal.log10(player.endgame.largeHadronCollider.void.highestAntimatter.max(10))).div(100).add(1),
         formatEffect: value => formatPow(value, 2, 3)
       },
       {

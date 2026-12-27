@@ -42,7 +42,7 @@ export default {
     classObject() {
       return {
         "o-eternity-upgrade": true,
-        "o-eternity-upgrade--bought": this.isBought && !this.charged &&
+        "o-eternity-upgrade--bought": this.isBought && !this.isCharged &&
           !(this.chargePossible && (this.showingCharged || this.shiftDown)),
         "o-eternity-upgrade--available": !this.isBought && this.isAffordable,
         "o-eternity-upgrade--unavailable": !this.isBought && !this.isAffordable,
@@ -81,7 +81,7 @@ export default {
       :config="config"
     />
     <div v-if="!isBought && hasEU2">
-      自动：{{ format(config.cost / 1e10) }} 永恒点数
+      自动：{{ format(Decimal.div(config.cost, 1e10)) }} 永恒点数
     </div>
     <CostDisplay
       v-else-if="!isBought"

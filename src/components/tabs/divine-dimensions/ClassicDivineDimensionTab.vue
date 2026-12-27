@@ -43,7 +43,7 @@ export default {
     update() {
       this.divineMatter.copyFrom(Currency.divineMatter);
       this.divineEnergy.copyFrom(Currency.divineEnergy);
-      this.matterPerSecond.copyFrom(DivineDimension(1).productionPerRealSecond);
+      this.matterPerSecond.copyFrom(DivineDimension(1).productionPerSecond);
       this.energyPerSecond.copyFrom(DivineDimensions.energyPerSecond);
       this.incomeType = player.celestials.pelle.divinity.isProducingEnergy ? "神性能量" : "神性物质";
       this.dispBoth = DivinityUpgrade.divineL2U10.isBought;

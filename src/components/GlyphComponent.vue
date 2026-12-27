@@ -691,12 +691,16 @@ export default {
     },
     update() {
       if (this.$viewModel.draggingUIID !== -1) return;
-      this.logTotalSacrifice = GameCache.logTotalGlyphSacrifice.value;
+      if (this.tooltipLoaded) {
+        this.logTotalSacrifice = GameCache.logTotalGlyphSacrifice.value;
+      }
       // This needs to be reactive in order to animate while using our low-lag workaround, but we also need to make
       // sure it only animates when that color is actually active
-      this.realityColor = player.reality.glyphs.cosmetics.colorMap.reality
-        ? null
-        : GlyphAppearanceHandler.realityColor;
+      if (this.isRealityGlyph) {
+        this.realityColor = player.reality.glyphs.cosmetics.colorMap.reality
+          ? null
+          : GlyphAppearanceHandler.realityColor;
+      }
       const options = player.options.showHintText;
       const showInfo = this.isInventoryGlyph &&
         (options.showGlyphInfoByDefault || this.$viewModel.shiftDown);

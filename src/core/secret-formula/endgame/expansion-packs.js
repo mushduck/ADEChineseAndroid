@@ -35,7 +35,7 @@ export const expansionPacks = {
       return ` 充能黑洞总是消耗 ${formatPercents(0.99)} 的游戏速度；
       解锁多样化黑洞充能，用于调整黑洞时间释放量以及释放间隔；
       有效超立方体的效力翻倍；解锁超立方体自动购买器。
-      基于超立方体数量提高终局次数获取量并略微降低无限维度的软上限强度（当前：${formatX(Math.floor(1 + Math.pow(Math.log10(Math.min(Tesseracts.effectiveCount, 1000) * Math.max(Math.log10(Tesseracts.effectiveCount) - 2, 1) + 1), Math.log10(player.endgames + 1))), 2, 2)}, ${formatX(Math.pow(1 / Math.log10(Tesseracts.effectiveCount + 1), 0.2), 2, 3)}）；
+      基于超立方体数量提高终局次数获取量并略微降低无限维度的软上限强度（当前：${formatX(Math.floor(1 + Math.pow(Math.log10(Math.min(Tesseracts.effectiveCount, 1000) * Math.max(Math.log10(Tesseracts.effectiveCount) - 2, 1) + 1), Math.log10(player.endgames + 1))), 2, 2)}, ${formatX(Tesseracts.effectiveCount > 0 ? Math.pow(1 / Math.log10(Tesseracts.effectiveCount + 1), 0.2) : 1, 2, 3)}）；
       开始终局时自动完成无名氏的现实。`
     },
     cost: Decimal.pow(10, 1e70),
@@ -89,7 +89,7 @@ export const expansionPacks = {
     symbol: "♅",
     get description() {
       return ` 星系生成器不稳定性减少 ${formatInt(1)}；
-      基于星系数量最大值为前三种维度提供指数加成（当前：${formatPow(Decimal.pow(Decimal.log10(player.records.bestEndgame.galaxies).div(100), 1.5).add(1), 2, 3)}）；
+      基于星系数量最大值为前三种维度提供指数加成（当前：${formatPow(Decimal.pow(Decimal.log10(player.records.bestEndgame.galaxies.max(1)).div(100), 1.5).add(1), 2, 3)}）；
       解锁可重复购买的星系生成器升级的自动购买器。`
     },
     cost: Decimal.pow(10, 1e150),

@@ -5,7 +5,6 @@ export default {
     return {
       isBroken: false,
       isUnlocked: false,
-      antimatterReq: new Decimal(0)
     };
   },
   computed: {
@@ -25,8 +24,7 @@ export default {
   methods: {
     update() {
       this.isBroken = player.break2;
-      this.isUnlocked = PlayerProgress.endgameUnlocked() && player.antimatter.gte(this.antimatterReq) || this.isBroken;
-      this.antimatterReq = new Decimal("e9e15");
+      this.isUnlocked = (PlayerProgress.endgameUnlocked() && player.antimatter.gte(DC.E9E15)) || this.isBroken;
     },
     clicked() {
       if (!this.isBroken && this.isUnlocked) Modal.breakEternity.show();

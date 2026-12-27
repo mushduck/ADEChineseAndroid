@@ -32,8 +32,27 @@ export default {
   },
   methods: {
     update() {
-      this.milestoneTimes = [...player.speedrun.records];
-      this.maxMilestone = this.milestoneTimes.map(i => Boolean(i)).lastIndexOf(true) + 1;
+      const records = player.speedrun.records;
+      let changed = this.milestoneTimes.length !== records.length;
+      if (!changed) {
+        for (let i = 0; i < records.length; i++) {
+          if (this.milestoneTimes[i] !== records[i]) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      if (changed) {
+        this.milestoneTimes = [...records];
+        let maxIdx = 0;
+        for (let i = records.length - 1; i >= 0; i--) {
+          if (records[i]) {
+            maxIdx = i + 1;
+            break;
+          }
+        }
+        this.maxMilestone = maxIdx;
+      }
       this.startTimeStr = player.speedrun.startDate === 0
         ? "未开始速通"
         : `速通开始于 ${Time.toDateTimeString(player.speedrun.startDate)}`;

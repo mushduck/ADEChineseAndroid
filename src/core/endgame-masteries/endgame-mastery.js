@@ -44,24 +44,29 @@ export class EndgameMasteryState extends EndgameMasteriesState {
     const check = req => (typeof req === "number"
       ? EndgameMastery(req).isBought
       : req());
-    const currTree = GameCache.currentMasteryTree.value;
     switch (this.config.reqType) {
       case EM_REQUIREMENT_TYPE.AT_LEAST_ONE:
         return this.config.requirement.some(r => check(r));
       case EM_REQUIREMENT_TYPE.ALL:
         return this.config.requirement.every(r => check(r));
-      case EM_REQUIREMENT_TYPE.COMPRESSION_PATH:
+      case EM_REQUIREMENT_TYPE.COMPRESSION_PATH: {
+        const currTree = GameCache.currentMasteryTree.value;
         return this.config.requirement.every(r => check(r)) && currTree &&
           currTree.currCompPathCount < currTree.allowedCompPathCount;
-      case EM_REQUIREMENT_TYPE.CURRENCY_PATH:
+      }
+      case EM_REQUIREMENT_TYPE.CURRENCY_PATH: {
+        const currTree = GameCache.currentMasteryTree.value;
         return this.config.requirement.every(r => check(r)) && currTree &&
           currTree.currCurrPathCount < currTree.allowedCurrPathCount;
+      }
       case EM_REQUIREMENT_TYPE.EXPANDED:
         return EndgameMastery.permaMasteries.isBought && this.config.requirement.every(r => check(r));
-      case EM_REQUIREMENT_TYPE.ENTANGLEMENT:
+      case EM_REQUIREMENT_TYPE.ENTANGLEMENT: {
+        const currTree = GameCache.currentMasteryTree.value;
         return EndgameMastery.timeCompression.isBought &&
           this.config.requirement.every(r => check(r)) && currTree &&
           currTree.currEntanglePathCount < currTree.allowedEntanglePathCount;
+      }
       default:
         throw Error(`Unrecognized EM requirement type: ${this.reqType}`);
     }
@@ -89,7 +94,7 @@ export class EndgameMasteryState extends EndgameMasteriesState {
     }
     if ((!EndgameMastery.permaMasteries.isBought || this.id >= 180) && this.id < 280) Currency.endgameSkills.subtract(this.cost);
     GameCache.endgameMasteries.invalidate();
-    EndgameMasteryTree.commitToGameState([EndgameMastery(this.id)]);
+    GameCache.currentMasteryTree.invalidate();
     this.onPurchased();
     return true;
   }
