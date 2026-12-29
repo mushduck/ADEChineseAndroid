@@ -24,8 +24,10 @@ export default {
     },
     styleObject() {
       if (!this.isUnlocked) return undefined;
+      const x = ((this.achievement.column - 1) / 7) * 100;
+      const y = ((this.achievement.row - 1) / 3) * 100;
       return {
-        "background-position": `-${(this.achievement.column - 1) * 104}px -${(this.achievement.row - 1) * 104}px`
+        "background-position": `${x}% ${y}%`
       };
     },
     classObject() {

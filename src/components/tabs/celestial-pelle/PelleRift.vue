@@ -143,7 +143,6 @@ export default {
   border-radius: var(--var-border-radius, 0.5rem);
   margin-top: 1.2rem;
   padding: 0.5rem;
-  contain: layout style paint;
 }
 
 .t-s1 .c-pelle-rift {

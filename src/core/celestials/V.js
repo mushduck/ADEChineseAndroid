@@ -219,15 +219,24 @@ export const V = {
     this.quotes.realityEnter.show();
   },
   updateTotalRunUnlocks() {
-    let sum = 0;
-    for (let i = 0; i < player.celestials.v.runUnlocks.length; i++) {
-      if (i < 6) sum += player.celestials.v.runUnlocks[i];
-      else sum += player.celestials.v.runUnlocks[i] * 2;
+    if (player.disablePostReality) {
+      this.spaceTheorems = 0;
+      return;
     }
-    this.spaceTheorems = player.disablePostReality ? 0 : new Decimal(sum).times(ExpansionPack.vPack.isBought ? 2 : 1).times(
+    let sum = 0;
+    const runUnlocks = player.celestials.v.runUnlocks;
+    for (let i = 0; i < runUnlocks.length; i++) {
+      if (i < 6) sum += runUnlocks[i];
+      else sum += runUnlocks[i] * 2;
+    }
+    if (sum === 0) {
+      this.spaceTheorems = 0;
+      return;
+    }
+    this.spaceTheorems = new Decimal(sum).times(ExpansionPack.vPack.isBought ? 2 : 1).times(
       Ra.unlocks.spaceTheoremBoost.effectOrDefault(1)).times(Effects.product(ResurgenceUpgrade.synergy3)).times(
       ReplicantiMultipliers.stMult).pow(
-      (ResurgenceUpgrade.repSurge.isBought && !player.disablePostReality) ? ReplicantiMultipliers.stPow : 1)
+      ResurgenceUpgrade.repSurge.isBought ? ReplicantiMultipliers.stPow : 1)
       .clampMax(Number.MAX_VALUE).toNumber();
   },
   reset() {
@@ -276,6 +285,6 @@ EventHub.logic.on(GAME_EVENT.TAB_CHANGED, () => {
 });
 
 EventHub.logic.on(GAME_EVENT.GAME_TICK_AFTER, () => {
-  if (EndgameMilestone.vReduction.isReached) GameDatabase.celestials.v.mainUnlock.realities.requirement = 100;
-  if (!EndgameMilestone.vReduction.isReached) GameDatabase.celestials.v.mainUnlock.realities.requirement = 1250;
+  GameDatabase.celestials.v.mainUnlock.realities.requirement =
+    EndgameMilestone.vReduction.isReached ? 100 : 1250;
 });

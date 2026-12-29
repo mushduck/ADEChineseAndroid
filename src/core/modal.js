@@ -131,6 +131,9 @@ export class Modal {
 
   show(modalConfig) {
     if (!GameUI.initialized) return;
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
     this._uniqueID = nextModalID++;
     this._props = Object.assign({}, modalConfig || {});
     if (this._closeEvent) this.applyCloseListeners(this._closeEvent);

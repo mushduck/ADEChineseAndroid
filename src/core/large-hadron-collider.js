@@ -80,6 +80,7 @@ class AcceleratorState extends GameMechanicState {
 
   set amountFilled(value) {
     this.accelerator.fill = value;
+    LHC._hadronSpeedTick = -1;
   }
 
   get isActive() {
@@ -193,16 +194,32 @@ export const Accelerators = mapGameDataToObject(
 Accelerators.totalMilestones = () => Accelerators.all.flatMap(x => x.milestones).countWhere(x => x.canBeApplied);
 
 export const LHC = {
+  _hadronSpeedTick: -1,
+  _hadronSpeedVal: 0,
+  _hadronCVal: 0,
+
   get hadronSpeed() {
-    let sum = 0;
-    for (let i = 0; i < Accelerators.all.length; i++) {
-      sum += Accelerators.all[i].percentage * 100;
+    const tick = Lazy._tickCounter;
+    if (this._hadronSpeedTick !== tick) {
+      let sum = 0;
+      const all = Accelerators.all;
+      for (let i = 0; i < all.length; i++) {
+        sum += all[i].percentage * 100;
+      }
+      this._hadronSpeedVal = 299792458 / (27000000 / Math.pow(sum, 3));
+      this._hadronCVal = this._hadronSpeedVal / 299792458;
+      this._hadronSpeedTick = tick;
     }
-    return 299792458 / (27000000 / Math.pow(sum, 3));
+    return this._hadronSpeedVal;
   },
 
   get hadronC() {
-    return this.hadronSpeed / 299792458;
+    const tick = Lazy._tickCounter;
+    if (this._hadronSpeedTick !== tick) {
+      // Populate both cached values together
+      void this.hadronSpeed;
+    }
+    return this._hadronCVal;
   },
 
   get acceleratorSpeed() {
@@ -486,4 +503,10 @@ export const NullUpgrade = mapGameDataToObject(
 
 export function getNullParticleGainPerSecond() {
   return player.antimatter.max(1).log10().div(1e15).add(1).pow(10);
+}
+
+for (const ev of [GAME_EVENT.GAME_LOAD, GAME_EVENT.ENDGAME_RESET_AFTER]) {
+  EventHub.logic.on(ev, () => {
+    LHC._hadronSpeedTick = -1;
+  });
 }

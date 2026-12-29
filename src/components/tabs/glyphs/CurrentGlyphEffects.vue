@@ -29,6 +29,8 @@ export default {
       logTotalSacrifice: 0,
       pelleChaosEffect: {},
       maxSpecialGlyphs: 1,
+      pelleGlyphText: "",
+      slabbyGlyphText: "",
     };
   },
   computed: {
@@ -49,20 +51,6 @@ export default {
     },
     glyphSet() {
       return Glyphs.activeList;
-    },
-    pelleGlyphText() {
-      return Pelle.isDoomed
-        ? (!PelleDestructionUpgrade.glyphRarity.canBeApplied
-          ? `符文稀有度固定为 ${formatPercents(strengthToRarity(Pelle.glyphStrength))}，`
-          : "")
-          + `符文等级的上限为 ${formatInt(Pelle.glyphMaxLevel)}`
-        : "";
-    },
-    slabbyGlyphText() {
-      return Slabdrill.isCursed
-        ? `符文稀有度固定为 ${formatPercents(Math.clamp((Slabdrill.currentStage - 4) * 20, 0, 100) / 100)}，
-          符文等级的上限为 ${formatInt(Decimal.floor(Decimal.pow(Slabdrill.power, 0.2)))}`
-        : "";
     },
     showChaosText() {
       return this.pelleChaosEffect.isUnlocked && !this.noEffects;
@@ -93,6 +81,16 @@ export default {
 
       this.pelleChaosEffect = Pelle.specialGlyphEffect;
       this.maxSpecialGlyphs = Slabdrill.isCursed ? 0 : ((Achievement(196).isUnlocked && !player.disablePostReality) ? 2 : 1);
+      this.pelleGlyphText = Pelle.isDoomed
+        ? (!PelleDestructionUpgrade.glyphRarity.canBeApplied
+          ? `符文稀有度固定为 ${formatPercents(strengthToRarity(Pelle.glyphStrength))}，`
+          : "")
+          + `符文等级的上限为 ${formatInt(Pelle.glyphMaxLevel)}`
+        : "";
+      this.slabbyGlyphText = Slabdrill.isCursed
+        ? `符文稀有度固定为 ${formatPercents(Math.clamp((Slabdrill.currentStage - 4) * 20, 0, 100) / 100)}，
+          符文等级的上限为 ${formatInt(Decimal.floor(Decimal.pow(Slabdrill.power, 0.2)))}`
+        : "";
     },
     glyphsChanged() {
       this.effects = getActiveGlyphEffects();
@@ -149,7 +147,4 @@ export default {
 </template>
 
 <style scoped>
-.l-current-glyph-effects {
-  contain: layout style paint;
-}
 </style>

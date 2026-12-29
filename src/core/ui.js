@@ -11,6 +11,10 @@ import GameUIComponent from "@/components/GameUIComponent";
 const DEFAULT_UPDATE_PERIODS = {
   ModernTabButton: 4, ModernSidebar: 4, NewsTicker: 4,
   MobileToolbar: 6, MobileNavDrawer: 6, MobileBottomNav: 6, MobileUpgradeNotification: 6,
+  HeaderBlackHole: 4, HeaderBlackHoleStatusText: 4,
+  HeaderChallengeDisplay: 4, HeaderChallengeEffects: 4,
+  HeaderTickspeedInfo: 3, GameSpeedDisplay: 3,
+  PerkPointLabel: 4,
   TimeStudyButton: 4, TimeStudySaveLoadButton: 6, DilationTimeStudy: 4,
   EndgameMasteryButton: 4, EffectDisplay: 4, DescriptionDisplay: 4,
   RealityUpgradeButton: 4, ImaginaryUpgradeButton: 4, DualityUpgradeButton: 4, EndgameUpgradeButton: 4,
@@ -20,7 +24,7 @@ const DEFAULT_UPDATE_PERIODS = {
   EnslavedTab: 4,
   VTab: 4, VUpgradeButton: 4,
   RaTab: 4, RaPet: 4, RaPetLevelBar: 4, RaUpgradeIcon: 8,
-  LaitelaTab: 4, SingularityPane: 4,
+  LaitelaTab: 4, LaitelaRunButton: 4, DarkMatterDimensionRow: 3, SingularityPane: 4,
   SingularityMilestonePane: 6, SingularityMilestoneComponent: 8,
   LaitelaAutobuyerPane: 4, HadronsPane: 4,
   PelleTab: 4, PelleUpgradePanel: 4, PelleUpgrade: 4, PelleRift: 4, PelleRiftBar: 4,
@@ -42,10 +46,9 @@ Vue.mixin({
     }
   },
   created() {
-    // Following is used to force the recomputation of computed values
-    // from this fiddle https://codepen.io/sirlancelot/pen/JBeXeV
+    // Only wrap computed watchers for components whose options actually call $recompute
     const watchers = this._computedWatchers;
-    if (watchers) {
+    if (watchers && needsRecompute(this.$options)) {
       const recomputed = Object.create(null);
       for (const key in watchers) makeRecomputable(watchers[key], key, recomputed);
 
@@ -180,12 +183,46 @@ const ReactivityComplainer = {
   }
 };
 
+const recomputeFlagCache = new WeakMap();
+function needsRecompute(options) {
+  if (!options) return false;
+  if (recomputeFlagCache.has(options)) return recomputeFlagCache.get(options);
+  let needed = false;
+  const checkMap = obj => {
+    if (!obj || needed) return;
+    for (const k in obj) {
+      const v = obj[k];
+      const fn = typeof v === "function" ? v : (v && typeof v.handler === "function" ? v.handler : null);
+      if (fn && Function.prototype.toString.call(fn).includes("$recompute")) {
+        needed = true;
+        return;
+      }
+    }
+  };
+  checkMap(options.methods);
+  checkMap(options.watch);
+  if (!needed && typeof options.created === "function" &&
+    Function.prototype.toString.call(options.created).includes("$recompute")) {
+    needed = true;
+  } else if (!needed && Array.isArray(options.created)) {
+    for (let i = 0; i < options.created.length; i++) {
+      if (Function.prototype.toString.call(options.created[i]).includes("$recompute")) {
+        needed = true;
+        break;
+      }
+    }
+  }
+  recomputeFlagCache.set(options, needed);
+  return needed;
+}
+
 export const GameUI = {
   notify,
   _uiTick: 0,
   events: [],
   flushPromise: undefined,
   _flushRafId: undefined,
+  _boundFlushEvents: undefined,
   initialized: false,
   globalClickListener: null,
   touchDevice: ("ontouchstart" in window ||
@@ -218,8 +255,9 @@ export const GameUI = {
       this._flushRafId = undefined;
     }
     if (this.flushPromise) return;
+    if (!this._boundFlushEvents) this._boundFlushEvents = this.flushEvents.bind(this);
     this.flushPromise = Promise.resolve()
-      .then(this.flushEvents.bind(this));
+      .then(this._boundFlushEvents);
   },
   flushEvents() {
     this.flushPromise = undefined;

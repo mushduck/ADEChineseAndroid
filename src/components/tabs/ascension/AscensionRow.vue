@@ -66,6 +66,5 @@ export default {
 
 <style scoped>
 .l-ascension-row {
-  contain: layout style paint;
 }
 </style>

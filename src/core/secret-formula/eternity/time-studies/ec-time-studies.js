@@ -20,7 +20,7 @@ export const ecTimeStudies = [
       resource: () => "来自于时间维度的计数频率升级",
       current: () => player.totalTickGained,
       required: completions => new Decimal(1300 + Math.min(completions, 4) * 150),
-      formatValue: value => formatInt(Math.floor(value.toNumber()))
+      formatValue: value => formatInt(Decimal.floor(value))
     }
   },
   {
@@ -32,7 +32,7 @@ export const ecTimeStudies = [
       resource: () => `第八${player.universes.current === 2 ? "正物质" : "反物质"}维度`,
       current: () => AntimatterDimension(8).totalAmount,
       required: completions => new Decimal(17300 + Math.min(completions, 4) * 1250),
-      formatValue: value => formatInt(Math.floor(value.toNumber()))
+      formatValue: value => formatInt(Decimal.floor(value))
     }
   },
   {
@@ -44,7 +44,7 @@ export const ecTimeStudies = [
       resource: () => "无限次数",
       current: () => Currency.infinitiesTotal.value,
       required: completions => new Decimal(1e8 + Math.min(completions, 4) * 2.5e7),
-      formatValue: value => formatInt(Math.floor(value.toNumber()))
+      formatValue: value => formatInt(Decimal.floor(value))
     }
   },
   {

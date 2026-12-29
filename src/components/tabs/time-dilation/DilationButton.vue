@@ -13,19 +13,20 @@ export default {
       remnantRequirement: 0,
       showRequirement: false,
       creditsClosed: false,
-      isFlipped: false
+      isFlipped: false,
+      isPermanentDilation: false
     };
   },
   computed: {
     disableText() {
-      // Doesn't need to be reactive or check strike status; it's always permanent once entered in Doomed
-      return Pelle.isDoomed && !PelleStrikes.dilation.isDestroyed() ? "时间膨胀永久生效。" : "退出时间膨胀";
+      return this.isPermanentDilation ? "时间膨胀永久生效。" : "退出时间膨胀";
     }
   },
   methods: {
     update() {
       this.isUnlocked = PlayerProgress.dilationUnlocked();
       this.isRunning = player.dilation.active;
+      this.isPermanentDilation = Pelle.isDoomed && !PelleStrikes.dilation.isDestroyed();
       this.remnantRequirement = Pelle.remnantRequirementForDilation;
       this.showRequirement = Pelle.isDoomed && !Pelle.canDilateInPelle;
       if (!this.isRunning) return;

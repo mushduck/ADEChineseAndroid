@@ -298,12 +298,13 @@ Set.prototype.toBitmask = function() {
 };
 
 Array.fromBitmask = function(mask) {
+  if (!Number.isFinite(mask) || mask === 0) return [];
   const bitIndices = [];
+  let bits = mask < 0 ? (mask >>> 0) : Math.floor(mask);
   let currentIndex = 0;
-  while (mask !== 0) {
-    if (mask & 1) bitIndices.push(currentIndex);
-    // eslint-disable-next-line no-param-reassign
-    mask >>= 1;
+  while (bits > 0) {
+    if (bits % 2 !== 0) bitIndices.push(currentIndex);
+    bits = Math.floor(bits / 2);
     ++currentIndex;
   }
   return bitIndices;

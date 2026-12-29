@@ -10,6 +10,7 @@ export default {
     return {
       count: 0,
       initialized: false,
+      isActive: true,
       sizeEpoch: 0,
       bounds: {
         x: 0,
@@ -19,26 +20,48 @@ export default {
     };
   },
   mounted() {
+    this.isActive = true;
     window.addEventListener("resize", this.updateSize);
     this.$nextTick(() => {
       requestAnimationFrame(() => {
+        if (!this.isActive) return;
         this.updateSize();
         this.initialized = true;
         this.$nextTick(() => {
-          if (typeof ResizeObserver !== "undefined" && this.$el?.nodeType === 1) {
-            this._ro = new ResizeObserver(() => this.updateSize());
-            this._ro.observe(this.$el);
-          }
+          this.attachObserver();
         });
       });
     });
   },
-  destroyed() {
+  activated() {
+    this.isActive = true;
+    window.addEventListener("resize", this.updateSize);
+    this.$nextTick(() => {
+      this.updateSize();
+      this.initialized = true;
+      this.attachObserver();
+    });
+  },
+  deactivated() {
+    this.isActive = false;
     window.removeEventListener("resize", this.updateSize);
     this._ro?.disconnect();
+    this._ro = null;
+  },
+  destroyed() {
+    this.isActive = false;
+    window.removeEventListener("resize", this.updateSize);
+    this._ro?.disconnect();
+    this._ro = null;
   },
   methods: {
+    attachObserver() {
+      if (this._ro || typeof ResizeObserver === "undefined" || this.$el?.nodeType !== 1) return;
+      this._ro = new ResizeObserver(() => this.updateSize());
+      this._ro.observe(this.$el);
+    },
     update() {
+      if (!this.isActive) return;
       this.count = Currency.tachyonParticles.gte(1)
         ? Decimal.clampMin(Decimal.floor(Decimal.log10(Currency.tachyonParticles.value.add(10).log10()).times(20)), 1).toNumber()
         : 0;
@@ -66,7 +89,7 @@ export default {
 
 <template>
   <svg
-    v-if="initialized"
+    v-if="initialized && isActive"
     :key="sizeEpoch"
     class="c-tachyon-particle-container"
   >

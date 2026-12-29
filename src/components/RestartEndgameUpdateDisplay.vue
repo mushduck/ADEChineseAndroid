@@ -29,8 +29,13 @@ export default {
   },
   methods: {
     update() {
-      this.visible = player.endgame.creditsTick > 13005000 && player.endgame.creditsTick < 13017500;
-      this.opacity = Math.min((player.endgame.creditsTick - 13005000) / 5000, (13017500 - player.endgame.creditsTick) / 2500);
+      const tick = player.endgame.creditsTick;
+      this.visible = tick > 13005000 && tick < 13017500;
+      if (!this.visible) {
+        this.opacity = 0;
+        return;
+      }
+      this.opacity = Math.clamp(Math.min((tick - 13005000) / 5000, (13017500 - tick) / 2500), 0, 1);
       this.currentCompletions = player.endgame.fullCompletions + 1;
     },
     restartGame() {

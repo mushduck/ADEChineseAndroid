@@ -23,6 +23,7 @@ export default {
       toMaxTooltip: "",
       isHovering: false,
       isEndgameUnlocked: false,
+      hasMaxText: false,
       scaleStart: new Decimal(),
       viewSoftcap: false,
       softcapStart: new Decimal()
@@ -75,7 +76,6 @@ export default {
     baseGalaxyText() {
       return `${formatHybridLarge(this.baseGalaxies, 3)} 基础值`;
     },
-    hasMaxText: () => PlayerProgress.realityUnlocked() && !Pelle.isDoomed,
     allRebuyables() {
       const upgradeRows = [];
       upgradeRows.push(this.rebuyables);
@@ -118,6 +118,7 @@ export default {
       }
       this.tachyonGalaxyGain *= DilationUpgrade.galaxyMultiplier.effectValue;
       this.maxDT.copyFrom(player.records.thisReality.maxDT);
+      this.hasMaxText = PlayerProgress.realityUnlocked() && !Pelle.isDoomed;
 
       if (this.hasMaxText) {
         const estimateText = getDilationTimeEstimate(this.maxDT);

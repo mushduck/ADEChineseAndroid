@@ -281,7 +281,6 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  contain: layout style paint;
 }
 
 .c-void-run-text {

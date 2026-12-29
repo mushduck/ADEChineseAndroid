@@ -40,11 +40,26 @@ export default {
     this.$nextTick(() => PerkNetwork.resetPosition(false));
   },
   activated() {
+    const prevNetwork = PerkNetwork.network;
+    const layout = PerkLayouts[player.options.perkLayout];
+    if (!PerkNetwork.network || !PerkNetwork.container) {
+      PerkNetwork.initialStabilization = false;
+      PerkNetwork.currentLayout = layout;
+    }
+    PerkNetwork.initializeIfNeeded();
+    const wasRecreated = PerkNetwork.network !== prevNetwork;
     if (PerkNetwork.container && this.$refs.tab && PerkNetwork.container.parentElement !== this.$refs.tab) {
       this.$refs.tab.appendChild(PerkNetwork.container);
     }
-    const layout = PerkLayouts[player.options.perkLayout];
-    if (PerkNetwork.currentLayout !== layout) {
+    if (wasRecreated) {
+      PerkNetwork.currentLayout = layout;
+      if (ui.view.theme === "S9") PerkNetwork.setLabelVisibility(false);
+      else PerkNetwork.setLabelVisibility(ui.view.shiftDown || player.options.showHintText.perks);
+      PerkNetwork.updatePerkColor();
+      PerkNetwork.updatePerkSize();
+      PerkNetwork.moveToDefaultLayoutPositions(player.options.perkLayout);
+      this.$nextTick(() => PerkNetwork.resetPosition(false));
+    } else if (PerkNetwork.currentLayout !== layout) {
       PerkNetwork.currentLayout = layout;
       PerkNetwork.moveToDefaultLayoutPositions(player.options.perkLayout);
     } else {
@@ -56,10 +71,14 @@ export default {
     }
   },
   deactivated() {
-    PerkNetwork.pauseSimulation();
+    if (!PerkNetwork.container || PerkNetwork.container.parentElement === this.$refs.tab) {
+      PerkNetwork.pauseSimulation();
+    }
   },
   beforeDestroy() {
-    PerkNetwork.pauseSimulation();
+    if (!PerkNetwork.container || PerkNetwork.container.parentElement === this.$refs.tab) {
+      PerkNetwork.pauseSimulation();
+    }
   }
 };
 
@@ -416,12 +435,15 @@ export const PerkNetwork = {
     this.setPhysics(player.options.perkPhysicsEnabled);
   },
   resetPosition(centerOnStart) {
+    if (!this.network) return;
     const center = centerOnStart
-      ? PerkNetwork.network.body.nodes[GameDatabase.reality.perks.firstPerk.id]
+      ? this.network.body.nodes[GameDatabase.reality.perks.firstPerk.id]
       : (PerkLayouts[player.options.perkLayout].centerOffset ?? new Vector(0, 0));
+    if (!center) return;
     this.network.moveTo({ position: { x: center.x, y: center.y }, scale: 0.4, offset: { x: 0, y: 0 } });
   },
   setLabelVisibility(areVisible) {
+    if (!this.network) return;
     const options = {
       nodes: {
         font: {
@@ -524,6 +546,5 @@ export const PerkNetwork = {
 
 <style scoped>
 .c-perk-tab {
-  contain: layout style paint;
 }
 </style>

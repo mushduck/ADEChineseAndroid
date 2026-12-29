@@ -70,6 +70,7 @@ export default defineConfig(({ mode }) => {
       outDir: isSteam ? "../AppFiles" : "dist",
       emptyOutDir: true,
       target: "esnext",
+      cssCodeSplit: false,
       sourcemap: isDev ? "inline" : false,
       minify: "esbuild",
       reportCompressedSize: false,

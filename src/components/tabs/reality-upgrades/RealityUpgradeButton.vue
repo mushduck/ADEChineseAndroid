@@ -34,6 +34,7 @@ export default {
       isAutobuyerOn: false,
       canBeLocked: false,
       hasRequirementLock: false,
+      isUseless: false,
     };
   },
   computed: {
@@ -57,9 +58,6 @@ export default {
     canLock() {
       return this.config.canLock && !(this.isAvailableForPurchase || this.isBought);
     },
-    isUseless() {
-      return Pelle.isDoomed && Pelle.disabledRUPGsSet.has(this.upgrade.id);
-    },
   },
   watch: {
     isAutobuyerOn(newValue) {
@@ -69,6 +67,7 @@ export default {
   methods: {
     update() {
       const upgrade = this.upgrade;
+      this.isUseless = Pelle.isDoomed && Pelle.disabledRUPGsSet.has(upgrade.id);
       this.isAvailableForPurchase = upgrade.isAvailableForPurchase;
       this.automatorPoints = this.config.automatorPoints;
       this.canBeBought = upgrade.canBeBought;

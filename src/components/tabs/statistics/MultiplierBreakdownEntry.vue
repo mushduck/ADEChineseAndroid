@@ -41,6 +41,7 @@ export default {
       lastNotEmptyAt: 0,
       dilationExponent: 1,
       isDilated: false,
+      hasSeenPowers: false,
       // This is used to temporarily remove the transition function from the bar styling when changing the way
       // multipliers are split up; the animation which results from not doing this looks very awkward
       lastLayoutChange: Date.now(),
@@ -79,15 +80,6 @@ export default {
         ? `无法获取此资源（未满足重置要求）`
         : `当前无资源加成（重置时将获得 ${format(1)}）`;
     },
-    // IC4 is the first time the player sees a power-based effect, not counting how infinity power is handled.
-    // This doesn't need to be reactive because completing IC4 for the first time forces a tab switch
-    hasSeenPowers() {
-      return InfinityChallenge(4).isCompleted || PlayerProgress.eternityUnlocked();
-    },
-    // While infinity power is a power-based effect, we want to disallow showing that as an equivalent multiplier
-    // since that it doesn't make a whole lot of sense to do that. We also want to hide this for entries related
-    // to tickspeed/galaxies because we already mostly hack those with fake values and should thus not allow those
-    // to be changed either.
     allowPowerToggle() {
       const forbiddenEntries = ["AD_infinityPower", "galaxies", "tickspeed"];
       // Uses startsWith instead of String equality since it has to match both the top-level entry and any
@@ -107,6 +99,7 @@ export default {
   },
   methods: {
     update() {
+      this.hasSeenPowers = InfinityChallenge(4).isCompleted || PlayerProgress.eternityUnlocked();
       for (let i = 0; i < this.entries.length; i++) {
         const entry = this.entries[i];
         entry.update();

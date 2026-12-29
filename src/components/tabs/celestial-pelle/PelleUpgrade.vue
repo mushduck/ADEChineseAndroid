@@ -91,20 +91,33 @@ export default {
       this.isCapped = this.upgrade.isCapped;
       this.purchases = player.celestials.pelle.rebuyables[this.upgrade.config.id];
       if (this.hasTimeEstimate && (this.hovering || this.shouldEstimateImprovement)) {
-        this.currentTimeEstimate = TimeSpan
-          .fromSeconds((this.galaxyGenerator && this.config.currencyLabel === "星系")
-            ? GalaxyGenerator.gainPerSecondDisplay(this.upgrade.cost)
-            : this.secondsUntilRSCost(Pelle.realityShardGainPerSecond))
-          .toTimeEstimate();
-        this.projectedTimeEstimate = TimeSpan
-          .fromSeconds(this.secondsUntilRSCost(Pelle.nextRealityShardGain))
-          .toTimeEstimate();
+        this.updateTimeEstimate();
       }
       this.hasRemnants = Pelle.cel.remnants.gt(0);
       this.galaxyCap = GalaxyGenerator.generationCap;
       const genDB = GameDatabase.celestials.pelle.galaxyGeneratorUpgrades;
       this.notAffordable = (this.config === genDB.additive || this.config === genDB.multiplicative) &&
         Decimal.gt(this.upgrade.cost, Decimal.sub(this.galaxyCap, GalaxyGenerator.generatedGalaxies).add(player.galaxies).add(GalaxyGenerator.galaxies));
+    },
+    updateTimeEstimate() {
+      this.currentTimeEstimate = TimeSpan
+        .fromSeconds((this.galaxyGenerator && this.config.currencyLabel === "星系")
+          ? GalaxyGenerator.gainPerSecondDisplay(this.upgrade.cost)
+          : this.secondsUntilRSCost(Pelle.realityShardGainPerSecond))
+        .toTimeEstimate();
+      this.projectedTimeEstimate = TimeSpan
+        .fromSeconds(this.secondsUntilRSCost(Pelle.nextRealityShardGain))
+        .toTimeEstimate();
+    },
+    onHoverStart() {
+      this.hovering = true;
+      if (this.hasTimeEstimate) {
+        this.updateTimeEstimate();
+      }
+    },
+    onTouchStartWithHover(e) {
+      this.onHoverStart();
+      this.onBtnTouchStart(e);
     },
     secondsUntilRSCost(rate) {
       if (Decimal.lte(rate, 0)) return Decimal.dInf;
@@ -138,11 +151,11 @@ export default {
     }"
     @click="handleUpgradeClick"
     @contextmenu.prevent="onUpgradeContextMenu"
-    @touchstart.passive="onBtnTouchStart"
+    @touchstart.passive="onTouchStartWithHover"
     @touchmove.passive="onBtnTouchMove"
     @touchend="clearLongPress"
     @touchcancel="clearLongPress"
-    @mouseover="hovering = true"
+    @mouseover="onHoverStart"
     @mouseleave="hovering = false"
   >
     <CustomizeableTooltip
@@ -207,7 +220,6 @@ export default {
   margin: 0.6rem 0.55rem;
   padding: 1rem;
   cursor: pointer;
-  contain: layout style paint;
 }
 
 .c-pelle-upgrade:hover {

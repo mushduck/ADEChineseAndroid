@@ -46,14 +46,17 @@ export default {
     confirmClass() {
       return {
         "o-primary-btn--width-medium c-modal-message__okay-btn c-modal__confirm-btn": true,
-        "o-primary-btn--long": ui.view.modal.current._component.name === "ExitTheCurseModal"
+        "o-primary-btn--long": ui.view.modal.current?._component?.name === "ExitTheCurseModal"
       };
     }
   },
   created() {
-    this.on$(GAME_EVENT.ENTER_PRESSED, this.doConfirm);
+    this.on$(GAME_EVENT.ENTER_PRESSED, this.onEnterPressed);
   },
   methods: {
+    onEnterPressed() {
+      if (this.showConfirm) this.doConfirm();
+    },
     doConfirm() {
       if (this.confirmFn) this.confirmFn();
       else {

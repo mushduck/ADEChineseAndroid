@@ -25,17 +25,17 @@ export default {
       displayEffect: false,
       chargesLeft: 0,
       viewingCharge: false,
+      isPelleDisabled: false,
     };
   },
   computed: {
-    isDoomed: () => Pelle.isDoomed,
     classObject() {
       return {
         "o-teresa-shop-button": true,
         "o-teresa-shop-button--available": ((this.isAvailableForPurchase && !this.isCapped) ||
           (this.chargesLeft > 0 && !this.isCharged)) && !(this.viewingCharge && this.chargesLeft <= 0),
         "o-teresa-shop-button--capped": (this.isCapped && !this.viewingCharge) || this.isCharged,
-        "o-teresa-shop-button--pelle-disabled": (this.isDoomed && !PelleDestructionUpgrade.teresaShop.canBeApplied) &&
+        "o-teresa-shop-button--pelle-disabled": this.isPelleDisabled &&
           (this.upgrade === PerkShopUpgrade.musicGlyph || this.upgrade === PerkShopUpgrade.fillMusicGlyph)
       };
     },
@@ -56,6 +56,7 @@ export default {
       this.displayEffect = this.upgrade.displayEffect;
       this.chargesLeft = Teresa.chargesLeft;
       this.viewingCharge = this.upgrade.viewCharge;
+      this.isPelleDisabled = Pelle.isDoomed && !PelleDestructionUpgrade.teresaShop.canBeApplied;
     },
     performActions() {
       if (!this.viewingCharge) this.upgrade.purchase();

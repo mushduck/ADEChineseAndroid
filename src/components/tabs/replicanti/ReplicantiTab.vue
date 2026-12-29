@@ -59,12 +59,14 @@ export default {
       scrambledText: "",
       maxReplicanti: new Decimal(),
       estimateToMax: new Decimal(),
+      isDoomed: false,
+      hasMaxText: false,
+      isCursedReplicanti: false,
     };
   },
   computed: {
-    isDoomed: () => Pelle.isDoomed,
     replicantiChanceSetup() {
-      const isCursed = SlabdrillUnlocks.replicanti.isUnlocked;
+      const isCursed = this.isCursedReplicanti;
       return new ReplicantiUpgradeButtonSetup(
         ReplicantiUpgrade.chance,
         value => `复制概率：${isCursed ? formatDecimalPercents(value, 1, 1) : formatDecimalPercents(value)}`,
@@ -138,7 +140,6 @@ export default {
       if (boostList.length === 2) return `${boostList[0]}<br>以及${boostList[1]}。`;
       return `${boostList.slice(0, -1).join("，<br>")}，<br>以及${boostList[boostList.length - 1]}。`;
     },
-    hasMaxText: () => PlayerProgress.realityUnlocked() && !Pelle.isDoomed,
     toMaxTooltip() {
       if (this.amount.lte(this.replicantiCap)) return null;
       return this.estimateToMax.lt(0.01)
@@ -148,6 +149,9 @@ export default {
   },
   methods: {
     update() {
+      this.isDoomed = Pelle.isDoomed;
+      this.hasMaxText = PlayerProgress.realityUnlocked() && !this.isDoomed;
+      this.isCursedReplicanti = SlabdrillUnlocks.replicanti.isUnlocked;
       this.isUnlocked = Replicanti.areUnlocked;
       if (this.isDoomed) this.scrambledText = this.vacuumText();
       if (!this.isUnlocked) {

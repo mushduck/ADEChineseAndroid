@@ -13,7 +13,12 @@ export default {
   },
   computed: {
     willHardReset() {
-      return this.input === "如果这样的话，会一直看不到明天的哦？就算那样也不错。";
+      const normalized = this.input
+        .trim()
+        .replace(/,/gu, "，")
+        .replace(/\?/gu, "？")
+        .replace(/\./gu, "。");
+      return normalized === "如果这样的话，会一直看不到明天的哦？就算那样也不错。";
     },
     hasExtraNG() {
       return player.records.fullGameCompletions > 0;
@@ -62,9 +67,11 @@ export default {
     </div>
     <input
       ref="input"
-      v-model="input"
+      :value="input"
       type="text"
       class="c-modal-input c-modal-hard-reset__input"
+      @input="input = $event.target.value"
+      @compositionend="input = $event.target.value"
       @keyup.esc="emitClose"
     >
     <div class="c-modal-hard-reset-info">

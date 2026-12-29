@@ -12,6 +12,7 @@ export default {
       dcount: 0,
       ecount: 0,
       initialized: false,
+      isActive: true,
       isMobileViewport: false,
       sizeEpoch: 0,
       bounds: {
@@ -36,12 +37,24 @@ export default {
       });
     });
   },
+  activated() {
+    this.isActive = true;
+    this.updateSize();
+    if (this._ro && this.$el?.nodeType === 1) {
+      this._ro.observe(this.$el);
+    }
+  },
+  deactivated() {
+    this.isActive = false;
+    this._ro?.disconnect();
+  },
   destroyed() {
     window.removeEventListener("resize", this.updateSize);
     this._ro?.disconnect();
   },
   methods: {
     update() {
+      if (!this.isActive) return;
       const mobile = window.innerWidth <= 768;
       this.isMobileViewport = mobile;
       if (mobile) {
@@ -82,7 +95,7 @@ export default {
 
 <template>
   <svg
-    v-if="initialized && !isMobileViewport"
+    v-if="initialized && isActive && !isMobileViewport"
     :key="sizeEpoch"
     class="c-tachyon-particle-container"
   >

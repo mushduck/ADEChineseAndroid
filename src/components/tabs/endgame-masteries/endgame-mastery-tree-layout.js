@@ -129,30 +129,39 @@ export class EndgameMasteryTreeLayout {
     this.connections = masteryConnections().map(c => new EndgameMasteryConnectionSetup(c));
 
     this.width = this.rows.map(row => row.width).max();
-    const heightNoSpacing = this.rows.map(r => r.layout.itemHeight).sum();
-    this.height = heightNoSpacing + (this.rows.length - 1) * this.spacing;
+    this._rowPositions = new Array(this.rows.length);
+    let yAcc = 0;
+    for (let i = 0; i < this.rows.length; i++) {
+      this._rowPositions[i] = yAcc;
+      yAcc += this.rows[i].layout.itemHeight + this.spacing;
+    }
+    this.height = this.rows.length > 0 ? yAcc - this.spacing : 0;
 
+    const masteryMap = new Map();
     for (const mastery of this.masteries) {
       mastery.setPosition(this);
+      masteryMap.set(mastery.mastery, mastery);
     }
 
     for (const connection of this.connections) {
-      connection.setPosition(this.masteries, this.width, this.height);
+      connection.setPosition(this.masteries, this.width, this.height, masteryMap);
     }
   }
 
   itemPosition(row) {
-    const rows = this.rows.slice(0, row);
-    const heightNoSpacing = rows.map(r => r.layout.itemHeight).sum();
-    return heightNoSpacing + rows.length * this.spacing;
+    return this._rowPositions[row];
   }
 
-  static create(type, scaling = 1) {
+  static create(type, scaling = 1, unlockMask = 0) {
     if (this._instances === undefined) {
-      this._instances = [];
+      this._instances = Object.create(null);
+    }
+    const key = `${type}__${scaling}__${unlockMask}`;
+    if (this._instances[key] !== undefined) {
+      return this._instances[key];
     }
     const layout = new EndgameMasteryTreeLayout(type, scaling);
-    this._instances[`${type}__${scaling}`] = layout;
+    this._instances[key] = layout;
     return layout;
   }
 }

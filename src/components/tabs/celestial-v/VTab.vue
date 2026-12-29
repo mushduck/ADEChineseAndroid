@@ -29,6 +29,7 @@ export default {
       isRunning: false,
       hasAlchemy: false,
       hasUpgrades: false,
+      isDoomed: false,
     };
   },
   computed: {
@@ -92,7 +93,6 @@ export default {
     runDescription() {
       return GameDatabase.celestials.descriptions[3].effects().replace(/^\w/u, c => c.toUpperCase());
     },
-    isDoomed: () => Pelle.isDoomed || Slabdrill.isCursed,
   },
   methods: {
     update() {
@@ -121,6 +121,7 @@ export default {
       this.isRunning = V.isRunning;
       this.hasAlchemy = Ra.unlocks.unlockGlyphAlchemy.canBeApplied;
       this.hasUpgrades = ExpansionPack.vPack.isBought && !player.disablePostReality;
+      this.isDoomed = Pelle.isDoomed || Slabdrill.isCursed;
     },
     unlockCelestial() {
       if (V.canUnlockCelestial) V.unlockCelestial();

@@ -4,6 +4,7 @@ import { DEV } from "@/env";
 import { devMigrations } from "./dev-migrations";
 import { migrations } from "./migrations";
 import { decimalMigration } from "./decimal-migrations";
+import { repairAndroidSaveFields } from "./mobile-save-converter";
 
 import { deepmergeAll } from "@/utility/deepmerge";
 import { exportTextFile } from "./file-export";
@@ -427,9 +428,16 @@ export const GameStorage = {
   },
 
   hardReset() {
+    Modal.hideAll();
+    Quote.clearAll();
+    AutomatorBackend.clearEditor();
+    GameEnd.creditsClosed = false;
+    GameEnd.creditsEverClosed = false;
+    GameEnd.removeAdditionalEnd = false;
+    GameEnd.creditsFastForward = false;
     this.loadPlayerObject(Player.defaultStart);
     this.save(true);
-    Tab.dimensions.antimatter.show();
+    Tab.dimensions.antimatter.show(true);
     Cloud.resetTempState();
   },
 
@@ -475,6 +483,7 @@ export const GameStorage = {
     }
 
     decimalMigration(player);
+    repairAndroidSaveFields(player);
 
     const opt = player.options;
     for (const key of ["hiddenSubtabBits", "lastOpenSubtab"]) {
@@ -595,6 +604,12 @@ export const GameStorage = {
     V.updateTotalRunUnlocks();
     Enslaved.boostReality = false;
     GameEnd.additionalEnd = 0;
+    GameEnd.creditsFastForward = false;
+    GameEnd.removeAdditionalEnd = false;
+    if (!player.isGameEnd) {
+      GameEnd.creditsClosed = false;
+      GameEnd.creditsEverClosed = false;
+    }
     Theme.set(Theme.currentName());
     Glyphs.unseen = [];
     Glyphs.unequipped = [];

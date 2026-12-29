@@ -90,10 +90,10 @@ export default {
         case AUTOMATOR_EVENT_TIMESTAMP_MODE.THIS_REALITY:
           return `，现实 ${TimeSpan.fromSeconds(entry.thisReality).toStringShort()} （现实时间）`;
         case AUTOMATOR_EVENT_TIMESTAMP_MODE.RELATIVE_NOW:
-          return `，${TimeSpan.fromMilliseconds(Math.max(0, this.currentTime - entry.timestamp)).toStringShort()} 前`;
+          return `，${TimeSpan.fromMilliseconds(new Decimal(Math.max(0, this.currentTime - entry.timestamp))).toStringShort()} 前`;
         case AUTOMATOR_EVENT_TIMESTAMP_MODE.RELATIVE_PREV:
           if (entry.timegap === entry.timestamp) return `，第一个已记录的事件`;
-          return `，上一事件 ${TimeSpan.fromMilliseconds(entry.timegap).toStringShort()} 后`;
+          return `，上一事件 ${TimeSpan.fromMilliseconds(new Decimal(entry.timegap)).toStringShort()} 后`;
         case AUTOMATOR_EVENT_TIMESTAMP_MODE.DATE_TIME:
           return `，${Time.toDateTimeString(entry.timestamp)}`;
         default:

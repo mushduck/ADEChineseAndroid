@@ -13,6 +13,8 @@ export default {
       isAutobuyerActive: false,
       isAutoUnlocked: false,
       isAffordable: false,
+      isDoomed: false,
+      isEpAscended: false,
       multiplier: new Decimal(),
       cost: new Decimal()
     };
@@ -39,13 +41,12 @@ export default {
         "o-eternity-upgrade--unavailable": !this.isAffordable
       };
     },
-    isDoomed: () => Pelle.isDoomed && !PelleDestructionUpgrade.x5EPUpgrade.canBeApplied,
     epEffectText() {
-      if (Ascensions.epA.isUnlocked) return `将所有来源的永恒点数指数 +${formatPow(1.01, 2, 2)}`;
+      if (this.isEpAscended) return `将所有来源的永恒点数指数 +${formatPow(1.01, 2, 2)}`;
       return `将所有来源的永恒点数乘以 ${formatX(5)}`;
     },
     totalEPEffectText() {
-      if (Ascensions.epA.isUnlocked) return `当前：${formatPow(this.multiplier, 2, 2)}`;
+      if (this.isEpAscended) return `当前：${formatPow(this.multiplier, 2, 2)}`;
       return `当前：${formatX(this.multiplier, 2, 0)}`;
     }
   },
@@ -59,6 +60,8 @@ export default {
       const upgrade = this.upgrade;
       this.isAutoUnlocked = this.autobuyer.isUnlocked;
       this.isAutobuyerActive = this.autobuyer.isActive;
+      this.isDoomed = Pelle.isDoomed && !PelleDestructionUpgrade.x5EPUpgrade.canBeApplied;
+      this.isEpAscended = Ascensions.epA.isUnlocked;
       this.multiplier.copyFrom(upgrade.effectValue);
       this.cost.copyFrom(upgrade.cost);
       this.isAffordable = upgrade.isAffordable;

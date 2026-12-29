@@ -27,66 +27,80 @@ export default {
       this.activeTabKey = ui.view.tab;
       this.activeSubtabKey = ui.view.subtab;
 
-      const tabsOut = [];
+      const prevTabs = this.visibleTabs;
+      let tabIdx = 0;
       let tabsChanged = false;
       for (const tab of Tabs.newUI) {
         if (tab.isHidden || !tab.isAvailable) continue;
-        const idx = tabsOut.length;
-        const prev = this.visibleTabs[idx];
-        const hasNotification = tab.hasNotification;
-        const isOpen = tab.isOpen;
+        const prev = prevTabs[tabIdx++];
         if (!prev || prev.key !== tab.key || prev.name !== tab.name ||
-            prev.hasNotification !== hasNotification || prev.isOpen !== isOpen) {
+            prev.hasNotification !== tab.hasNotification) {
           tabsChanged = true;
+          break;
         }
-        tabsOut.push({
-          key: tab.key,
-          name: tab.name,
-          meta: prev && prev.key === tab.key ? prev.meta : getMobileTabMeta(tab.key),
-          hasNotification,
-          isOpen,
-          ref: tab
-        });
       }
-      if (tabsChanged || tabsOut.length !== this.visibleTabs.length) {
+      if (tabsChanged || tabIdx !== prevTabs.length) {
+        const tabsOut = [];
+        const prevByKey = Object.create(null);
+        for (let i = 0; i < prevTabs.length; i++) {
+          prevByKey[prevTabs[i].key] = prevTabs[i];
+        }
+        for (const tab of Tabs.newUI) {
+          if (tab.isHidden || !tab.isAvailable) continue;
+          const prev = prevByKey[tab.key];
+          tabsOut.push({
+            key: tab.key,
+            name: tab.name,
+            meta: prev ? prev.meta : getMobileTabMeta(tab.key),
+            hasNotification: tab.hasNotification,
+            ref: tab
+          });
+        }
         this.visibleTabs = tabsOut;
       }
 
       const currentTab = Tabs.current;
-      const subsOut = [];
-      let subsChanged = false;
-      if (currentTab) {
+      const prevSubs = this.visibleSubtabs;
+      const prevSubTabKey = this._subsTabKey;
+      let subIdx = 0;
+      let subsChanged = prevSubTabKey !== this.activeTabKey;
+      if (!subsChanged && currentTab) {
         for (const sub of currentTab.subtabs) {
           if (!sub.isAvailable) continue;
-          const idx = subsOut.length;
-          const prev = this.visibleSubtabs[idx];
-          const hasNotification = sub.hasNotification;
-          const isOpen = sub.isOpen;
+          const prev = prevSubs[subIdx++];
           if (!prev || prev.key !== sub.key || prev.name !== sub.name ||
-              prev.symbol !== sub.symbol || prev.hasNotification !== hasNotification || prev.isOpen !== isOpen) {
+              prev.symbol !== sub.symbol || prev.hasNotification !== sub.hasNotification) {
             subsChanged = true;
+            break;
           }
-          subsOut.push({
-            key: sub.key,
-            name: sub.name,
-            symbol: sub.symbol,
-            hasNotification,
-            isOpen,
-            ref: sub
-          });
         }
+        if (!subsChanged && subIdx !== prevSubs.length) subsChanged = true;
+      } else if (!currentTab && prevSubs.length > 0) {
+        subsChanged = true;
       }
-      if (subsChanged || subsOut.length !== this.visibleSubtabs.length) {
+      if (subsChanged) {
+        this._subsTabKey = this.activeTabKey;
+        const subsOut = [];
+        if (currentTab) {
+          for (const sub of currentTab.subtabs) {
+            if (!sub.isAvailable) continue;
+            subsOut.push({
+              key: sub.key,
+              name: sub.name,
+              symbol: sub.symbol,
+              hasNotification: sub.hasNotification,
+              ref: sub
+            });
+          }
+        }
         this.visibleSubtabs = subsOut;
       }
     },
     selectTab(tabEntry) {
       tabEntry.ref.show(true);
-      this.update();
     },
     selectSubtab(subEntry) {
       subEntry.ref.show(true);
-      this.update();
     },
     openH2P() {
       Modal.h2p.show();
@@ -107,7 +121,7 @@ export default {
         :key="tab.key"
         type="button"
         class="c-mobile-bottom-main__btn"
-        :class="{ 'is-active': tab.isOpen }"
+        :class="{ 'is-active': tab.key === activeTabKey }"
         :style="{ color: tab.meta.color }"
         :aria-label="tab.name"
         @click="selectTab(tab)"
@@ -143,7 +157,7 @@ export default {
         :key="activeTabKey + '-' + sub.key"
         type="button"
         class="c-mobile-bottom-sub__btn"
-        :class="{ 'is-active': sub.isOpen }"
+        :class="{ 'is-active': sub.key === activeSubtabKey }"
         :aria-label="sub.name"
         @click="selectSubtab(sub)"
       >

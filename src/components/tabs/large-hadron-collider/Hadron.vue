@@ -27,8 +27,20 @@ export default {
     this.blob = blobs[Math.floor(Math.random() * blobs.length)];
     this.fly();
   },
+  activated() {
+    if (!this.tween) this.fly();
+  },
+  deactivated() {
+    if (this.tween) {
+      TWEEN.remove(this.tween);
+      this.tween = null;
+    }
+  },
   beforeDestroy() {
-    TWEEN.remove(this.tween);
+    if (this.tween) {
+      TWEEN.remove(this.tween);
+      this.tween = null;
+    }
   },
   methods: {
     fly() {

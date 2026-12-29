@@ -155,7 +155,6 @@ export default {
 
 <style scoped>
 .o-laitela-run-button {
-  contain: layout style paint;
 }
 
 .o-laitela-run-button__icon--running {

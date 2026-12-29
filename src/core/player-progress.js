@@ -1,3 +1,9 @@
+function isPositive(val) {
+  if (val instanceof Decimal) return val.sign > 0 && (val.layer > 0 || val.mag > 0);
+  if (typeof val === "number") return val > 0;
+  return val ? new Decimal(val).gt(0) : false;
+}
+
 export class PlayerProgress {
   constructor(player) {
     this._player = player;
@@ -8,16 +14,16 @@ export class PlayerProgress {
     // or after the reality update, but this also gets checked in the import modal before any migration code is run.
     // Thus, it needs to manually support "before" and "after" states by converting both to Decimal.
     const infinityData = this._player.infinitied ? this._player.infinitied : this._player.infinities;
-    return new Decimal(infinityData).gt(0) || this.isEternityUnlocked;
+    return isPositive(infinityData) || this.isEternityUnlocked;
   }
 
   get isEternityUnlocked() {
     // Similarly to above, player.eternities is a number pre-reality update and a Decimal post-reality update
-    return new Decimal(this._player.eternities).gt(0) || this.isRealityUnlocked;
+    return isPositive(this._player.eternities) || this.isRealityUnlocked;
   }
 
   get isRealityUnlocked() {
-    return new Decimal(this._player.realities).gt(0) || this.isEndgameUnlocked;
+    return isPositive(this._player.realities) || this.isEndgameUnlocked;
   }
 
   get isEndgameUnlocked() {
@@ -25,11 +31,11 @@ export class PlayerProgress {
   }
 
   get isCelestialInfinityUnlocked() {
-    return new Decimal(this._player.endgame.celDimExpansion.celestialInfinities).gt(0) || this.isCelestialEternityUnlocked;
+    return isPositive(this._player.endgame.celDimExpansion.celestialInfinities) || this.isCelestialEternityUnlocked;
   }
 
   get isCelestialEternityUnlocked() {
-    return new Decimal(this._player.endgame.celDimExpansion.celestialEternities).gt(0);
+    return isPositive(this._player.endgame.celDimExpansion.celestialEternities);
   }
 
   get isDivinityUnlocked() {
@@ -37,11 +43,11 @@ export class PlayerProgress {
   }
 
   get isCondenseUnlocked() {
-    return new Decimal(this._player.celestials.pelle.divinity.condenses).gt(0) || this.isSupernovaUnlocked;
+    return isPositive(this._player.celestials.pelle.divinity.condenses) || this.isSupernovaUnlocked;
   }
 
   get isSupernovaUnlocked() {
-    return new Decimal(this._player.celestials.pelle.divinity.supernovae).gt(0);
+    return isPositive(this._player.celestials.pelle.divinity.supernovae);
   }
 
   get hasFullCompletion() {
@@ -57,7 +63,8 @@ export class PlayerProgress {
   }
 
   static infinityUnlocked() {
-    return PlayerProgress.current.isInfinityUnlocked;
+    const infinityData = player.infinitied ? player.infinitied : player.infinities;
+    return isPositive(infinityData) || this.eternityUnlocked();
   }
 
   static hasBroken() {
@@ -69,7 +76,7 @@ export class PlayerProgress {
   }
 
   static eternityUnlocked() {
-    return PlayerProgress.current.isEternityUnlocked;
+    return isPositive(player.eternities) || this.realityUnlocked();
   }
 
   static dilationUnlocked() {
@@ -77,31 +84,33 @@ export class PlayerProgress {
   }
 
   static realityUnlocked() {
-    return PlayerProgress.current.isRealityUnlocked;
+    return isPositive(player.realities) || player.endgames > 0;
   }
 
   static endgameUnlocked() {
-    return PlayerProgress.current.isEndgameUnlocked;
+    return player.endgames > 0;
   }
 
   static divinityUnlocked() {
-    return PlayerProgress.current.isDivinityUnlocked;
+    return player.celestials.pelle.divinities > 0;
   }
 
   static celestialInfinityUnlocked() {
-    return PlayerProgress.current.isCelestialInfinityUnlocked;
+    const exp = player.endgame.celDimExpansion;
+    return isPositive(exp.celestialInfinities) || isPositive(exp.celestialEternities);
   }
 
   static celestialEternityUnlocked() {
-    return PlayerProgress.current.isCelestialEternityUnlocked;
+    return isPositive(player.endgame.celDimExpansion.celestialEternities);
   }
 
   static condenseUnlocked() {
-    return PlayerProgress.current.isCondenseUnlocked;
+    const div = player.celestials.pelle.divinity;
+    return isPositive(div.condenses) || isPositive(div.supernovae);
   }
 
   static supernovaUnlocked() {
-    return PlayerProgress.current.isSupernovaUnlocked;
+    return isPositive(player.celestials.pelle.divinity.supernovae);
   }
 
   static compressionUnlocked() {
@@ -118,10 +127,18 @@ export class PlayerProgress {
   }
 
   static challengeCompleted() {
-    return NormalChallenges.all.slice(1).some(c => c.isCompleted);
+    const all = NormalChallenges.all;
+    for (let i = 1; i < all.length; i++) {
+      if (all[i].isCompleted) return true;
+    }
+    return false;
   }
 
   static infinityChallengeCompleted() {
-    return InfinityChallenges.all.some(c => c.isCompleted);
+    const all = InfinityChallenges.all;
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].isCompleted) return true;
+    }
+    return false;
   }
 }

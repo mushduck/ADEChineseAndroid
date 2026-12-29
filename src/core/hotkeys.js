@@ -304,7 +304,7 @@ export const shortcuts = [
     type: "bind",
     function: () => {
       EventHub.dispatch(GAME_EVENT.ENTER_PRESSED);
-      return true;
+      return !(Modal.isOpen || Quote.isOpen);
     },
     visible: true
   }, {

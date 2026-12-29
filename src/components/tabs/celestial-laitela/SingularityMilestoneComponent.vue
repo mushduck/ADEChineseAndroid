@@ -32,6 +32,7 @@ export default {
     lastCheckedMilestones: new Decimal(),
     autoSingActive: false,
     isMetro: false,
+    isDoomed: false,
   }),
   computed: {
     // The bar is a mask that inverts colors for any element with a lower z-index (including text).
@@ -71,8 +72,11 @@ export default {
       return `${pluralize("完成次数", this.completions)} ${formatInt(this.completions)}/${maxStr} `;
     },
     progressDisplay() {
-      const condenseCount = this.remainingSingularities.div(this.singularitiesPerCondense);
-      let thisSingularityTime, extraTime, timeText;
+      const condenseCount = this.singularitiesPerCondense.gt(0)
+        ? this.remainingSingularities.div(this.singularitiesPerCondense)
+        : DC.D0;
+      const extraCondenses = Decimal.ceil(condenseCount.sub(1)).max(0);
+      let thisSingularityTime, extraTime, totalTime, timeText;
       switch (this.milestoneMode) {
         case SINGULARITY_MILESTONE_RESOURCE.SINGULARITIES:
           return `还需 ${quantify("奇点", this.remainingSingularities, 2)}`;
@@ -80,18 +84,23 @@ export default {
           return `凝聚 ${quantify("次", condenseCount, 2, 2)}`;
         case SINGULARITY_MILESTONE_RESOURCE.MANUAL_TIME:
           thisSingularityTime = Decimal.clampMin(0, this.currentCondenseTime);
-          extraTime = Decimal.ceil(condenseCount.sub(1)).mul(this.baseCondenseTime);
-          return `需 ${TimeSpan.fromSeconds(new Decimal(thisSingularityTime.add(extraTime))).toStringShort()}（手动）`;
+          extraTime = extraCondenses.gt(0) ? extraCondenses.mul(this.baseCondenseTime) : DC.D0;
+          totalTime = thisSingularityTime.add(extraTime);
+          return totalTime.isFinite()
+            ? `需 ${TimeSpan.fromSeconds(new Decimal(totalTime)).toStringShort()}（手动）`
+            : `需 无限时间（手动）`;
         case SINGULARITY_MILESTONE_RESOURCE.AUTO_TIME:
           thisSingularityTime = Decimal.clampMin(0, this.currentCondenseTime.add(this.autoCondenseDelay));
-          extraTime = Decimal.ceil(condenseCount.sub(1)).times(this.baseCondenseTime.add(this.autoCondenseDelay));
-          timeText = `需 ${TimeSpan.fromSeconds(new Decimal(thisSingularityTime.add(extraTime))).toStringShort()}（自动）`;
+          extraTime = extraCondenses.gt(0) ? extraCondenses.times(this.baseCondenseTime.add(this.autoCondenseDelay)) : DC.D0;
+          totalTime = thisSingularityTime.add(extraTime);
+          timeText = totalTime.isFinite()
+            ? `需 ${TimeSpan.fromSeconds(new Decimal(totalTime)).toStringShort()}（自动）`
+            : `需 无限时间（自动）`;
           return this.autoSingActive ? timeText : `自动凝聚已关闭`;
         default:
           throw new Error("Unrecognized Singularity Milestone mode");
       }
     },
-    isDoomed: () => Pelle.isDoomed && !PelleDestructionUpgrade.singularityMilestones.canBeApplied,
   },
   methods: {
     update() {
@@ -112,6 +121,7 @@ export default {
       this.autoCondenseDelay.copyFrom(Singularity.timeDelayFromAuto);
       this.lastCheckedMilestones.copyFrom(player.celestials.laitela.lastCheckedMilestones);
       this.isMetro = Theme.current().isMetro;
+      this.isDoomed = Pelle.isDoomed && !PelleDestructionUpgrade.singularityMilestones.canBeApplied;
     },
   }
 };
@@ -147,7 +157,6 @@ export default {
 
 <style scoped>
 .c-laitela-milestone {
-  contain: layout style paint;
 }
 
 .o-laitela-milestone--glow {

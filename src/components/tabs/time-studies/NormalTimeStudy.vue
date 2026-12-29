@@ -20,7 +20,8 @@ export default {
   },
   data: () => ({
     showCost: true,
-    showSTCost: false
+    showSTCost: false,
+    isUseless: false
   }),
   computed: {
     study() {
@@ -32,12 +33,10 @@ export default {
       const pathEntry = NormalTimeStudies.pathList.find(p => p.path === this.setup.path);
       return `${id} ${pathEntry.name}`;
     },
-    isUseless() {
-      return Pelle.isDoomed && Pelle.uselessTimeStudiesSet.has(this.study.id);
-    }
   },
   methods: {
     update() {
+      this.isUseless = Pelle.isDoomed && Pelle.uselessTimeStudiesSet.has(this.study.id);
       this.showCost = this.study.id !== 192 || !Enslaved.isRunning;
       // We don't show ST cost if purchased because the first 1-2 of each "set" won't actually cost ST. There's no
       // particularly sensible way to accurately display the actual ST spent other than tracing through buy order

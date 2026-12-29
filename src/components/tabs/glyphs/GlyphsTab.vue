@@ -284,7 +284,6 @@ export default {
 
 <style scoped>
 .l-glyphs-tab {
-  contain: layout style paint;
 }
 
 .l-glyph-level-factors {

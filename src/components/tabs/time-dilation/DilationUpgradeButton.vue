@@ -46,6 +46,7 @@ export default {
       timeEstimate: "",
       isHovering: false,
       hideEstimate: false,
+      isUseless: false,
     };
   },
   computed: {
@@ -56,7 +57,7 @@ export default {
         // similar to the rest of the game - as strictly disabled.
         return {
           "o-dilation-upgrade o-pelle-disabled-pointer": true,
-          "o-pelle-disabled o-dilation-upgrade--useless": (this.upgrade.id === 7 && !PelleDestructionUpgrade.reenableIPDilationUpgrade.canBeApplied) || (this.upgrade.id === 3 && !PelleDestructionUpgrade.x3TPUpgrade.canBeApplied),
+          "o-pelle-disabled o-dilation-upgrade--useless": true,
         };
       }
       return {
@@ -67,10 +68,6 @@ export default {
         "o-dilation-upgrade--bought": this.isBought,
         "o-dilation-upgrade--capped": this.isCapped,
       };
-    },
-    isUseless() {
-      const tpip = (this.upgrade.id === 3 && !PelleDestructionUpgrade.x3TPUpgrade.canBeApplied) || (this.upgrade.id === 7 && !PelleDestructionUpgrade.reenableIPDilationUpgrade.canBeApplied);
-      return Pelle.isDoomed && tpip;
     },
     isTouchDevice: () => GameUI.touchDevice || window.innerWidth <= 768
   },
@@ -85,6 +82,9 @@ export default {
   methods: {
     update() {
       const upgrade = this.upgrade;
+      const tpip = (upgrade.id === 3 && !PelleDestructionUpgrade.x3TPUpgrade.canBeApplied) ||
+        (upgrade.id === 7 && !PelleDestructionUpgrade.reenableIPDilationUpgrade.canBeApplied);
+      this.isUseless = Pelle.isDoomed && tpip;
       this.currentDT.copyFrom(Currency.dilatedTime.value);
       this.currentDTGain.copyFrom(getDilationGainPerSecond());
       this.hideEstimate = this.isAffordable || this.isCapped || this.upgrade.isBought || this.isUseless;

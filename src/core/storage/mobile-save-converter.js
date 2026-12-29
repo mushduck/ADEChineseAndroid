@@ -34,6 +34,9 @@ const BREAK_INFINITY_UPGRADE_BITS = [
 
 const RA_CHARGED_BITS = INFINITY_UPGRADE_BITS.slice(0, 12);
 const DILATION_UPGRADE_IDS = [4, 5, 6, 7, 8, 9, 10, 14, 15];
+const RA_REMEMBRANCE_NAMES = ["", "Teresa", "Effarig", "Enslaved", "V"];
+const NON_GENERATED_GLYPH_TYPES = new Set(["cursed", "reality", "companion"]);
+const ANDROID_NON_GENERATED_GLYPH_BIT_SHIFT = 268435456; // 2 ** 28
 const PELLE_REBUYABLE_KEYS = [
   "antimatterDimensionMult",
   "timeSpeedMult",
@@ -115,6 +118,33 @@ function padNumberArray(arr, targetLength, fill = 0) {
   return out;
 }
 
+function normalizeNonGeneratedGlyphEffects(glyph) {
+  if (
+    glyph &&
+    NON_GENERATED_GLYPH_TYPES.has(glyph.type) &&
+    typeof glyph.effects === "number" &&
+    glyph.effects >= ANDROID_NON_GENERATED_GLYPH_BIT_SHIFT
+  ) {
+    glyph.effects = Math.floor(glyph.effects / ANDROID_NON_GENERATED_GLYPH_BIT_SHIFT);
+  }
+}
+
+function convertOneBasedRebuyables(arr, count) {
+  const obj = {};
+  for (let i = 0; i < count; i++) {
+    obj[i + 1] = arr[i] ?? 0;
+  }
+  return obj;
+}
+
+function decodeRaUnlockBits(bits) {
+  const unlocks = [];
+  for (let i = 0; i < 28; i++) {
+    if ((bits & (1 << i)) !== 0) unlocks.push(i);
+  }
+  return unlocks;
+}
+
 function convertGlyphItem(glyph) {
   if (!glyph || typeof glyph !== "object") return glyph;
   const converted = { ...glyph };
@@ -125,6 +155,7 @@ function convertGlyphItem(glyph) {
   if (converted.level !== undefined) {
     converted.level = String(converted.level);
   }
+  normalizeNonGeneratedGlyphEffects(converted);
   return converted;
 }
 
@@ -245,6 +276,12 @@ function convertAutoSection(out) {
 function convertRealityAndCelestials(out) {
   if (out.reality && typeof out.reality === "object") {
     const real = out.reality;
+    if (Array.isArray(real.rebuyables)) {
+      real.rebuyables = convertOneBasedRebuyables(real.rebuyables, 5);
+    }
+    if (Array.isArray(real.imaginaryRebuyables)) {
+      real.imaginaryRebuyables = convertOneBasedRebuyables(real.imaginaryRebuyables, 10);
+    }
     if (real.upgradeRequirementBits !== undefined) {
       real.upgReqs = real.upgradeRequirementBits;
       delete real.upgradeRequirementBits;
@@ -252,6 +289,20 @@ function convertRealityAndCelestials(out) {
     if (real.imaginaryRequirementBits !== undefined) {
       real.imaginaryUpgReqs = real.imaginaryRequirementBits;
       delete real.imaginaryRequirementBits;
+    }
+    if (typeof real.upgradeBits === "number" && real.upgradeBits > 0 && (real.upgradeBits & 0x3f) !== 0) {
+      real.upgradeBits = (real.upgradeBits & 0xfffff) << 6;
+    }
+    if (typeof real.upgReqs === "number" && real.upgReqs > 0 && (real.upgReqs & 0x3f) !== 0) {
+      real.upgReqs = (real.upgReqs & 0xfffff) << 6;
+    }
+    if (typeof real.imaginaryUpgradeBits === "number" && real.imaginaryUpgradeBits > 0 &&
+      (real.imaginaryUpgradeBits & 0x7ff) !== 0) {
+      real.imaginaryUpgradeBits = (real.imaginaryUpgradeBits & 0x7fff) << 11;
+    }
+    if (typeof real.imaginaryUpgReqs === "number" && real.imaginaryUpgReqs > 0 &&
+      (real.imaginaryUpgReqs & 0x7ff) !== 0) {
+      real.imaginaryUpgReqs = (real.imaginaryUpgReqs & 0x7fff) << 11;
     }
     if (real.partSimulated !== undefined) {
       out.partSimulatedReality = real.partSimulated;
@@ -301,11 +352,23 @@ function convertRealityAndCelestials(out) {
 
   if (out.celestials && typeof out.celestials === "object") {
     const cel = out.celestials;
-    if (cel.teresa && Array.isArray(cel.teresa.bestAMSet)) {
-      cel.teresa.bestAMSet = convertGlyphArray(cel.teresa.bestAMSet);
+    if (cel.teresa) {
+      if (Array.isArray(cel.teresa.bestAMSet)) {
+        cel.teresa.bestAMSet = convertGlyphArray(cel.teresa.bestAMSet);
+      }
+      if (Array.isArray(cel.teresa.perkShop) && cel.teresa.perkShop.length < 7) {
+        cel.teresa.perkShop = padNumberArray(cel.teresa.perkShop, 7, 0);
+      }
     }
-    if (cel.v && Array.isArray(cel.v.runGlyphs)) {
-      cel.v.runGlyphs = cel.v.runGlyphs.map(set => convertGlyphArray(set));
+    if (cel.v) {
+      if (Array.isArray(cel.v.runGlyphs)) {
+        cel.v.runGlyphs = cel.v.runGlyphs.map(set => convertGlyphArray(set));
+      }
+      if (Array.isArray(cel.v.runRecords)) {
+        const records = cel.v.runRecords.map(v => (v instanceof Decimal ? v : new Decimal(v)));
+        while (records.length < 9) records.push(DC.D0);
+        cel.v.runRecords = records;
+      }
     }
     if (cel.ra) {
       if (typeof cel.ra.chargedBits === "number") {
@@ -315,6 +378,12 @@ function convertRealityAndCelestials(out) {
       if (typeof cel.ra.discharge === "boolean") {
         cel.ra.disCharge = cel.ra.discharge;
         delete cel.ra.discharge;
+      }
+      if (typeof cel.ra.unlockBits === "number" && cel.ra.unlockBits > 0 && !Array.isArray(cel.ra.unlocks)) {
+        cel.ra.unlocks = decodeRaUnlockBits(cel.ra.unlockBits);
+      }
+      if (typeof cel.ra.petWithRemembrance === "number") {
+        cel.ra.petWithRemembrance = RA_REMEMBRANCE_NAMES[cel.ra.petWithRemembrance] ?? "";
       }
     }
     if (cel.laitela && Array.isArray(cel.laitela.dimensions)) {
@@ -326,6 +395,16 @@ function convertRealityAndCelestials(out) {
         }
         return next;
       });
+      while (cel.laitela.dimensions.length < 8) {
+        cel.laitela.dimensions.push({
+          amount: "0",
+          intervalUpgrades: "0",
+          powerDMUpgrades: "0",
+          powerDEUpgrades: "0",
+          timeSinceLastUpdate: 0,
+          ascensionCount: "0",
+        });
+      }
     }
     if (cel.pelle) {
       if (Array.isArray(cel.pelle.rebuyables)) {
@@ -334,6 +413,10 @@ function convertRealityAndCelestials(out) {
           rebuyObj[PELLE_REBUYABLE_KEYS[i]] = cel.pelle.rebuyables[i] ?? 0;
         }
         cel.pelle.rebuyables = rebuyObj;
+      }
+      if (cel.pelle.rifts?.chaos && typeof cel.pelle.rifts.chaos.fill !== "number") {
+        const num = Number(cel.pelle.rifts.chaos.fill);
+        cel.pelle.rifts.chaos.fill = Number.isFinite(num) ? num : 0;
       }
       if (cel.pelle.records && typeof cel.pelle.records.totalAntimatter === "string") {
         cel.pelle.records.totalEndgameAntimatter = cel.pelle.records.totalAntimatter;
@@ -489,14 +572,14 @@ export function convertAndroidNativeSave(rawSave) {
   }
 
   if (typeof out.eternityUpgradeBits === "number") {
-    out.eternityUpgrades = decodeBitmaskIds(out.eternityUpgradeBits, [1, 2, 3, 4, 5, 6], true);
+    out.eternityUpgrades = decodeBitmaskIds(out.eternityUpgradeBits, [1, 2, 3, 4, 5, 6], false);
     delete out.eternityUpgradeBits;
   }
 
   if (out.dilation && typeof out.dilation === "object") {
     const dil = out.dilation;
     if (typeof dil.upgradeBits === "number") {
-      dil.upgrades = decodeBitmaskIds(dil.upgradeBits, DILATION_UPGRADE_IDS, true);
+      dil.upgrades = decodeBitmaskIds(dil.upgradeBits, DILATION_UPGRADE_IDS, false);
       delete dil.upgradeBits;
     }
     if (dil.baseFreeGalaxies !== undefined) {
@@ -535,7 +618,7 @@ export function convertAndroidNativeSave(rawSave) {
       if (Array.isArray(ch.eternity.completions)) {
         const ecs = {};
         for (let i = 0; i < ch.eternity.completions.length; i++) {
-          if (ch.eternity.completions[i] > 0) ecs[`ec${i + 1}`] = ch.eternity.completions[i];
+          if (ch.eternity.completions[i] > 0) ecs[`eterc${i + 1}`] = ch.eternity.completions[i];
         }
         out.eternityChalls = ecs;
         delete ch.eternity.completions;
@@ -548,6 +631,30 @@ export function convertAndroidNativeSave(rawSave) {
         out.eterc8repl = ch.eternity.ec8ReplicantiPurchasesLeft;
         delete ch.eternity.ec8ReplicantiPurchasesLeft;
       }
+    }
+  }
+
+  if (out.timestudy?.preferredPaths && !Array.isArray(out.timestudy.preferredPaths) &&
+    typeof out.timestudy.preferredPaths === "object") {
+    const pref = out.timestudy.preferredPaths;
+    out.timestudy.preferredPaths = [Array.isArray(pref.dimension) ? pref.dimension : [], pref.pace ?? 0];
+  }
+
+  if (out.dimensions && typeof out.dimensions === "object") {
+    if (Array.isArray(out.dimensions.antimatter) && out.dimensions.antimatter.length === 8) {
+      out.dimensions.antimatter.push({ bought: "0", costBumps: "0", amount: "0" });
+    }
+    if (Array.isArray(out.dimensions.infinity) && out.dimensions.infinity.length === 8) {
+      out.dimensions.infinity.push({
+        isUnlocked: false,
+        bought: "0",
+        amount: "0",
+        cost: "Infinity",
+        baseAmount: "0",
+      });
+    }
+    if (Array.isArray(out.dimensions.time) && out.dimensions.time.length === 8) {
+      out.dimensions.time.push({ cost: "Infinity", amount: "0", bought: "0" });
     }
   }
 
@@ -664,6 +771,119 @@ export function convertAdMobileRemakeSave(rawSave) {
   }
 
   return out;
+}
+
+export function repairAndroidSaveFields(save) {
+  if (!save || typeof save !== "object") return;
+
+  const real = save.reality;
+  if (real && typeof real === "object") {
+    if (Array.isArray(real.rebuyables)) {
+      real.rebuyables = convertOneBasedRebuyables(real.rebuyables, 5);
+    }
+    if (Array.isArray(real.imaginaryRebuyables)) {
+      real.imaginaryRebuyables = convertOneBasedRebuyables(real.imaginaryRebuyables, 10);
+    }
+    if (typeof real.upgradeBits === "number" && real.upgradeBits > 0 && (real.upgradeBits & 0x3f) !== 0) {
+      real.upgradeBits = (real.upgradeBits & 0xfffff) << 6;
+    }
+    if (typeof real.upgReqs === "number" && real.upgReqs > 0 && (real.upgReqs & 0x3f) !== 0) {
+      real.upgReqs = (real.upgReqs & 0xfffff) << 6;
+    }
+    if (typeof real.imaginaryUpgradeBits === "number" && real.imaginaryUpgradeBits > 0 &&
+      (real.imaginaryUpgradeBits & 0x7ff) !== 0) {
+      real.imaginaryUpgradeBits = (real.imaginaryUpgradeBits & 0x7fff) << 11;
+    }
+    if (typeof real.imaginaryUpgReqs === "number" && real.imaginaryUpgReqs > 0 &&
+      (real.imaginaryUpgReqs & 0x7ff) !== 0) {
+      real.imaginaryUpgReqs = (real.imaginaryUpgReqs & 0x7fff) << 11;
+    }
+  }
+
+  const cel = save.celestials;
+  if (cel && typeof cel === "object") {
+    if (cel.ra) {
+      if (typeof cel.ra.unlockBits === "number" && cel.ra.unlockBits > 0 &&
+        (!Array.isArray(cel.ra.unlocks) || cel.ra.unlocks.length === 0)) {
+        cel.ra.unlocks = decodeRaUnlockBits(cel.ra.unlockBits);
+      }
+      if (typeof cel.ra.petWithRemembrance === "number") {
+        cel.ra.petWithRemembrance = RA_REMEMBRANCE_NAMES[cel.ra.petWithRemembrance] ?? "";
+      }
+    }
+    if (cel.pelle?.rifts?.chaos && typeof cel.pelle.rifts.chaos.fill !== "number") {
+      const fill = cel.pelle.rifts.chaos.fill;
+      const num = fill instanceof Decimal ? fill.toNumber() : Number(fill);
+      cel.pelle.rifts.chaos.fill = Number.isFinite(num) ? num : 0;
+    }
+  }
+
+  if (save.timestudy?.preferredPaths && !Array.isArray(save.timestudy.preferredPaths) &&
+    typeof save.timestudy.preferredPaths === "object") {
+    const pref = save.timestudy.preferredPaths;
+    save.timestudy.preferredPaths = [Array.isArray(pref.dimension) ? pref.dimension : [], pref.pace ?? 0];
+  }
+
+  if (save.eternityChalls && typeof save.eternityChalls === "object") {
+    for (let i = 1; i <= 12; i++) {
+      const badKey = `ec${i}`;
+      const goodKey = `eterc${i}`;
+      if (badKey in save.eternityChalls) {
+        save.eternityChalls[goodKey] = Math.max(
+          save.eternityChalls[goodKey] ?? 0,
+          save.eternityChalls[badKey] ?? 0
+        );
+        delete save.eternityChalls[badKey];
+      }
+    }
+  }
+
+  if (save.dimensions && typeof save.dimensions === "object") {
+    if (Array.isArray(save.dimensions.antimatter) && save.dimensions.antimatter.length === 8) {
+      save.dimensions.antimatter.push({ bought: DC.D0, costBumps: DC.D0, amount: DC.D0 });
+    }
+    if (Array.isArray(save.dimensions.infinity) && save.dimensions.infinity.length === 8) {
+      save.dimensions.infinity.push({
+        isUnlocked: false,
+        bought: DC.D0,
+        amount: DC.D0,
+        cost: new Decimal(Infinity),
+        baseAmount: DC.D0,
+      });
+    }
+    if (Array.isArray(save.dimensions.time) && save.dimensions.time.length === 8) {
+      save.dimensions.time.push({ cost: new Decimal(Infinity), amount: DC.D0, bought: DC.D0 });
+    }
+  }
+
+  const glyphLists = [
+    real?.glyphs?.active,
+    real?.glyphs?.inventory,
+    cel?.teresa?.bestAMSet,
+    save.records?.bestReality?.RMSet,
+    save.records?.bestReality?.RMminSet,
+    save.records?.bestReality?.glyphLevelSet,
+    save.records?.bestReality?.bestEPSet,
+    save.records?.bestReality?.speedSet,
+    save.records?.bestReality?.iMCapSet,
+    save.records?.bestReality?.laitelaSet,
+  ];
+  for (const list of glyphLists) {
+    if (!Array.isArray(list)) continue;
+    for (const glyph of list) normalizeNonGeneratedGlyphEffects(glyph);
+  }
+  if (Array.isArray(real?.glyphs?.sets)) {
+    for (const preset of real.glyphs.sets) {
+      if (!Array.isArray(preset?.glyphs)) continue;
+      for (const glyph of preset.glyphs) normalizeNonGeneratedGlyphEffects(glyph);
+    }
+  }
+  if (Array.isArray(cel?.v?.runGlyphs)) {
+    for (const set of cel.v.runGlyphs) {
+      if (!Array.isArray(set)) continue;
+      for (const glyph of set) normalizeNonGeneratedGlyphEffects(glyph);
+    }
+  }
 }
 
 export function convertMobileSaveIfNeeded(parsed, sourcePlatform) {

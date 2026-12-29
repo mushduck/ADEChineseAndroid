@@ -200,7 +200,7 @@ export const Pelle = {
   },
 
   get isUnlocked() {
-    return ImaginaryUpgrade(25).isBought;
+    return ImaginaryUpgrade(25).isBought || this.isDoomed;
   },
   // This will check if a specific mechanic is disabled, like old PelleFlag(x).isActive,
   // Initially it will only have isDoomed check but we will have upgrades that let you get stuff back
@@ -793,9 +793,14 @@ EventHub.logic.on(GAME_EVENT.GAME_TICK_AFTER, () => {
   if (count >= 5) Pelle.quotes.strikeDisable5.show();
 });
 EventHub.logic.on(GAME_EVENT.GAME_TICK_AFTER, () => {
-  if (Pelle.isDoomed && player.requirementChecks.endgame.noGlyphsDoomed &&
-    Glyphs.activeWithoutCompanion.length > 0) {
-    player.requirementChecks.endgame.noGlyphsDoomed = false;
+  if (Pelle.isDoomed && player.requirementChecks.endgame.noGlyphsDoomed) {
+    const active = player.reality.glyphs.active;
+    for (let i = 0; i < active.length; i++) {
+      if (active[i] && active[i].type !== "companion") {
+        player.requirementChecks.endgame.noGlyphsDoomed = false;
+        break;
+      }
+    }
   }
 });
 

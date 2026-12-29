@@ -20,6 +20,10 @@ export default {
       shardsGained: new Decimal(0),
       weights: Object.assign({}, player.celestials.effarig.glyphWeights),
       rows: 3,
+      adjustVisible: false,
+      eternityVisible: false,
+      shardBoostUnlocked: false,
+      singularityVisible: false,
     };
   },
   computed: {
@@ -75,18 +79,9 @@ export default {
       rows.push("info2");
       return rows;
     },
-    adjustVisible() {
-      return EffarigUnlock.adjuster.isUnlocked;
-    },
-    eternityVisible() {
-      return RealityUpgrade(18).isBought;
-    },
     shardVisible() {
-      return Ra.unlocks.relicShardGlyphLevelBoost.canBeApplied && this.shardsGained.neq(0);
+      return this.shardBoostUnlocked && this.shardsGained.neq(0);
     },
-    singularityVisible() {
-      return SingularityMilestone.glyphLevelFromSingularities.canBeApplied;
-    }
   },
   watch: {
     isAutoAdjustWeightsOn(newValue) {
@@ -102,18 +97,42 @@ export default {
     if (Glyphs.factorsOpen) this.$parent.$emit("openrequest");
   },
   mounted() {
-    // Effarig unlock sets a flag to open this dropdown
-    if (this.$viewModel.tabs.reality.openGlyphWeights) {
-      this.$viewModel.tabs.reality.openGlyphWeights = false;
-      this.$parent.$emit("openrequest");
-    }
+    this.checkOpenGlyphWeights();
+  },
+  activated() {
+    this.checkOpenGlyphWeights();
   },
   destroyed() {
     // Matches substring since there are states for opening in progress, all of which have "open" as a substring
     Glyphs.factorsOpen = this.$parent.state.name.match("OPEN") !== null;
   },
   methods: {
+    checkOpenGlyphWeights() {
+      // Effarig unlock sets a flag to open this dropdown
+      if (this.$viewModel.tabs.reality.openGlyphWeights) {
+        this.$viewModel.tabs.reality.openGlyphWeights = false;
+        this.$parent.$emit("openrequest");
+        this.$nextTick(() => {
+          this.$parent.updateBaseWidth?.();
+          this.$parent.updateHeightInfo?.();
+          this.refreshSliders();
+        });
+      }
+    },
     update() {
+      this.checkOpenGlyphWeights();
+      const prevAdjustVisible = this.adjustVisible;
+      this.adjustVisible = EffarigUnlock.adjuster.isUnlocked;
+      this.eternityVisible = RealityUpgrade(18).isBought;
+      this.shardBoostUnlocked = Ra.unlocks.relicShardGlyphLevelBoost.canBeApplied;
+      this.singularityVisible = SingularityMilestone.glyphLevelFromSingularities.canBeApplied;
+      if (this.adjustVisible && !prevAdjustVisible) {
+        this.$nextTick(() => {
+          this.$parent.updateBaseWidth?.();
+          this.$parent.updateHeightInfo?.();
+          this.refreshSliders();
+        });
+      }
       const panelState = this.$parent && this.$parent.state ? this.$parent.state.name : "";
       if (panelState !== this._lastPanelState) {
         if (panelState === "OPEN" || panelState === "OPENING") {

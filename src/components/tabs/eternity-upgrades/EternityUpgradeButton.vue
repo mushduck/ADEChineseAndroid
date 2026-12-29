@@ -24,6 +24,7 @@ export default {
       isAffordable: false,
       isCharged: false,
       showingCharged: false,
+      hasEU2: false,
     };
   },
   computed: {
@@ -39,6 +40,9 @@ export default {
         ? config.charged
         : config;
     },
+    autoCost() {
+      return Decimal.div(this.config.cost, 1e10);
+    },
     classObject() {
       return {
         "o-eternity-upgrade": true,
@@ -50,9 +54,6 @@ export default {
           (this.showingCharged || this.shiftDown),
         "o-eternity-upgrade--charged": this.isCharged
       };
-    },
-    hasEU2() {
-      return Perk.autounlockEU2.canBeApplied && !player.disablePostReality;
     }
   },
   methods: {
@@ -63,6 +64,7 @@ export default {
       this.isAffordable = upgrade.isAffordable;
       this.canBeCharged = upgrade.canCharge;
       this.isCharged = upgrade.isCharged;
+      this.hasEU2 = Perk.autounlockEU2.canBeApplied && !player.disablePostReality;
     }
   }
 };
@@ -81,7 +83,7 @@ export default {
       :config="config"
     />
     <div v-if="!isBought && hasEU2">
-      自动：{{ format(Decimal.div(config.cost, 1e10)) }} 永恒点数
+      自动：{{ format(autoCost) }} 永恒点数
     </div>
     <CostDisplay
       v-else-if="!isBought"

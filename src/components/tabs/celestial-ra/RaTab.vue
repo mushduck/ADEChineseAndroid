@@ -23,11 +23,11 @@ export default {
       remembranceNerf: 1,
       petWithRemembrance: "",
       isRunning: false,
+      isDoomed: false,
       memoryBoosts: "",
     };
   },
   computed: {
-    laitelaUnlock: () => Laitela.isUnlocked,
     pets: () => [
       {
         pet: Ra.pets.teresa,
@@ -92,8 +92,7 @@ export default {
     },
     memoryDescription() {
       return `在太阳神的现实中，一些资源将基于它们的数量，生成记忆块，进而获得天神记忆。`;
-    },
-    isDoomed: () => Pelle.isDoomed || Slabdrill.isCursed,
+    }
   },
   methods: {
     update() {
@@ -107,6 +106,7 @@ export default {
       this.remembranceNerf = Ra.remembrance.nerf;
       this.petWithRemembrance = Ra.petWithRemembrance;
       this.isRunning = Ra.isRunning;
+      this.isDoomed = Pelle.isDoomed || Slabdrill.isCursed;
       this.memoryBoosts = Ra.memoryBoostResources;
     },
     startRun() {
@@ -206,7 +206,6 @@ export default {
 
 <style scoped>
 .l-ra-celestial-tab {
-  contain: layout style paint;
 }
 
 .c-ra-run-button__icon--running {

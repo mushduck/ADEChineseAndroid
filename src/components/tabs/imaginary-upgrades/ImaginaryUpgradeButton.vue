@@ -34,6 +34,7 @@ export default {
       etaText: "",
       canBeLocked: false,
       hasRequirementLock: false,
+      isPelleDisabled: false,
     };
   },
   computed: {
@@ -42,8 +43,8 @@ export default {
     },
     classObject() {
       return {
-        "c-reality-upgrade-btn--useless": this.upgrade.pelleDisabled,
-        "c-reality-upgrade-btn--bought": this.isBought && !this.upgrade.pelleDisabled,
+        "c-reality-upgrade-btn--useless": this.isPelleDisabled,
+        "c-reality-upgrade-btn--bought": this.isBought && !this.isPelleDisabled,
         "c-reality-upgrade-btn--unavailable": !this.isBought && !this.canBeBought && this.isAvailableForPurchase,
         "c-reality-upgrade-btn--possible": !this.isAvailableForPurchase && this.isPossible,
         "c-reality-upgrade-btn--locked": !this.isAvailableForPurchase && !this.isPossible,
@@ -57,7 +58,6 @@ export default {
     canLock() {
       return this.config.canLock && !(this.isAvailableForPurchase || this.isBought);
     },
-    isDoomed: () => Pelle.isDoomed,
   },
   watch: {
     isAutobuyerOn(newValue) {
@@ -67,6 +67,7 @@ export default {
   methods: {
     update() {
       const upgrade = this.upgrade;
+      this.isPelleDisabled = upgrade.pelleDisabled;
       this.isAvailableForPurchase = upgrade.isAvailableForPurchase;
       this.canBeBought = upgrade.canBeBought;
       this.isRebuyable = upgrade.isRebuyable;
@@ -118,7 +119,7 @@ export default {
       >
         {{ config.name }}
       </HintText>
-      <span :class="{ 'o-pelle-disabled': upgrade.pelleDisabled }">
+      <span :class="{ 'o-pelle-disabled': isPelleDisabled }">
         <DescriptionDisplay :config="config" />
         <template v-if="($viewModel.shiftDown === isAvailableForPurchase) && !isRebuyable">
           <br>

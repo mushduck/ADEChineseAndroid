@@ -208,7 +208,9 @@ export default {
         if (state.visible !== visible) state.visible = visible;
         if (!visible) continue;
         const rawComplete = entry.complete();
-        const complete = Number.isFinite(rawComplete) ? Math.round(rawComplete * 200) / 200 : 0;
+        const complete = Number.isFinite(rawComplete)
+          ? (rawComplete > 0 && rawComplete < 0.005 ? rawComplete : Math.round(rawComplete * 200) / 200)
+          : 0;
         if (state.complete !== complete) state.complete = complete;
       }
     },

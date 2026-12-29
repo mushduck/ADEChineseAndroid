@@ -37,6 +37,7 @@ export default {
     },
     refreshSnapshot() {
       const list = [];
+      let sig = "";
       for (const tab of Tabs.newUI) {
         if (!tab.isUnlocked || tab.isPermanentlyHidden) continue;
         if (!this.showAllTabs && tab.isHidden) continue;
@@ -44,25 +45,32 @@ export default {
         for (const sub of tab.subtabs) {
           if (!sub.isUnlocked || sub.isPermanentlyHidden) continue;
           if (!this.showAllTabs && sub.isHidden) continue;
+          const subNotif = sub.hasNotification;
+          sig += `${sub.key}:${sub.name}:${sub.symbol}:${subNotif ? 1 : 0},`;
           subtabs.push({
             key: sub.key,
             name: sub.name,
             symbol: sub.symbol,
-            hasNotification: sub.hasNotification,
+            hasNotification: subNotif,
             ref: sub
           });
         }
         if (subtabs.length === 0) continue;
+        const tabNotif = tab.hasNotification;
+        sig += `|${tab.key}:${tab.name}:${tabNotif ? 1 : 0};`;
         list.push({
           key: tab.key,
           name: tab.name,
           meta: getMobileTabMeta(tab.key),
-          hasNotification: tab.hasNotification,
+          hasNotification: tabNotif,
           subtabs,
           ref: tab
         });
       }
-      this.tabSnapshot = list;
+      if (this._snapshotSig !== sig) {
+        this._snapshotSig = sig;
+        this.tabSnapshot = list;
+      }
     },
     toggleShowAll() {
       this.showAllTabs = !this.showAllTabs;

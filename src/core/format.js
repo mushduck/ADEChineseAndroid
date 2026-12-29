@@ -98,7 +98,11 @@ window.formatInt = function formatInt(value) {
   if (Notations.current.isPainful && Notations.current.name !== "Standard") {
     return format(value, 2);
   }
-  return formatWithCommas(typeof value === "number" ? value.toFixed(0) : value.toNumber().toFixed(0));
+  const num = typeof value === "number" ? value : value.toNumber();
+  if (!Number.isFinite(num) || Math.abs(num) >= 1e21) {
+    return format(value);
+  }
+  return formatWithCommas(num.toFixed(0));
 };
 
 window.formatFloat = function formatFloat(value, digits) {

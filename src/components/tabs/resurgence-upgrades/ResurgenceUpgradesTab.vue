@@ -79,10 +79,8 @@ export default {
 
 <style scoped>
 .l-resurgence-upgrade-grid {
-  contain: layout style paint;
 }
 
 .l-resurgence-upgrade-grid__row {
-  contain: layout style paint;
 }
 </style>

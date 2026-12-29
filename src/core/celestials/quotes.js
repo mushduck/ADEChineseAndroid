@@ -8,6 +8,9 @@ export const Quote = {
   },
   advanceQueue() {
     ui.view.quotes.current = ui.view.quotes.queue.shift();
+    if (ui.view.quotes.current && document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
   },
   showHistory(history) {
     ui.view.quotes.history = history;

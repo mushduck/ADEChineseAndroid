@@ -20,7 +20,11 @@ export default {
   methods: {
     update() {
       this.visible = GameEnd.endState > END_STATE_MARKERS.SHOW_NEW_GAME && !GameEnd.removeAdditionalEnd;
-      this.opacity = (GameEnd.endState - END_STATE_MARKERS.SHOW_NEW_GAME) * 2;
+      if (!this.visible) {
+        this.opacity = 0;
+        return;
+      }
+      this.opacity = Math.clamp((GameEnd.endState - END_STATE_MARKERS.SHOW_NEW_GAME) * 2, 0, 1);
       this.hasMoreCosmetics = GlyphAppearanceHandler.lockedSets.length > 0;
       this.selectedSetName = GlyphAppearanceHandler.chosenFromModal?.name ?? "None (will choose randomly)";
     },

@@ -1,7 +1,11 @@
 window.EventHub = class EventHub {
   constructor() {
     this._handlers = {};
-    this._pausedUpdates = new Map();
+    this._targetHandlers = new Map();
+    this._dirtyEvents = new Set();
+    this._pausedTargets = new Set();
+    this._activeUpdateHandlers = [];
+    this._updateDirty = false;
   }
 
   on(event, fn, target) {
@@ -10,57 +14,101 @@ window.EventHub = class EventHub {
       handlers = [];
       this._handlers[event] = handlers;
     }
-    handlers.push({ fn, target });
+    const entry = { fn, target, event, removed: false };
+    handlers.push(entry);
+    if (target !== undefined && target !== null) {
+      let list = this._targetHandlers.get(target);
+      if (list === undefined) {
+        list = [];
+        this._targetHandlers.set(target, list);
+      }
+      list.push(entry);
+    }
+    if (event === GAME_EVENT.UPDATE) this._updateDirty = true;
   }
 
   pauseUpdate(target) {
-    const handlers = this._handlers[GAME_EVENT.UPDATE];
-    if (!handlers || handlers.length === 0) return;
-    const paused = [];
-    const remaining = [];
-    for (let i = 0; i < handlers.length; i++) {
-      if (handlers[i].target === target) paused.push(handlers[i]);
-      else remaining.push(handlers[i]);
-    }
-    if (paused.length === 0) return;
-    this._handlers[GAME_EVENT.UPDATE] = remaining;
-    const prev = this._pausedUpdates.get(target);
-    if (prev) prev.push(...paused);
-    else this._pausedUpdates.set(target, paused);
+    if (!target || this._pausedTargets.has(target)) return;
+    this._pausedTargets.add(target);
+    this._updateDirty = true;
   }
 
   resumeUpdate(target) {
-    const paused = this._pausedUpdates.get(target);
-    if (!paused || paused.length === 0) return;
-    this._pausedUpdates.delete(target);
-    let handlers = this._handlers[GAME_EVENT.UPDATE];
-    if (handlers === undefined) {
-      handlers = [];
-      this._handlers[GAME_EVENT.UPDATE] = handlers;
-    }
-    handlers.push(...paused);
+    if (!target || !this._pausedTargets.delete(target)) return;
+    this._updateDirty = true;
   }
 
   offAll(target) {
-    this._pausedUpdates.delete(target);
-    for (const handlers of Object.keys(this._handlers)) {
-      this._handlers[handlers] = this._handlers[handlers]
-        .filter(handler => handler.target !== target);
+    if (this._pausedTargets.delete(target)) {
+      this._updateDirty = true;
+    }
+    const entries = this._targetHandlers.get(target);
+    if (entries === undefined) return;
+    this._targetHandlers.delete(target);
+    for (let i = 0, len = entries.length; i < len; i++) {
+      const entry = entries[i];
+      if (entry.removed) continue;
+      entry.removed = true;
+      entry.fn = null;
+      entry.target = null;
+      const event = entry.event;
+      this._dirtyEvents.add(event);
+      if (event === GAME_EVENT.UPDATE) this._updateDirty = true;
     }
   }
 
+  _compactEvent(event) {
+    if (!this._dirtyEvents.delete(event)) return;
+    const handlers = this._handlers[event];
+    if (handlers === undefined) return;
+    const compacted = [];
+    for (let i = 0, len = handlers.length; i < len; i++) {
+      const handler = handlers[i];
+      if (!handler.removed) compacted.push(handler);
+    }
+    this._handlers[event] = compacted;
+  }
+
+  _rebuildActiveUpdates() {
+    this._compactEvent(GAME_EVENT.UPDATE);
+    const handlers = this._handlers[GAME_EVENT.UPDATE];
+    const active = [];
+    if (handlers !== undefined) {
+      const paused = this._pausedTargets;
+      for (let i = 0, len = handlers.length; i < len; i++) {
+        const handler = handlers[i];
+        if (!handler.removed && (!handler.target || !paused.has(handler.target))) {
+          active.push(handler);
+        }
+      }
+    }
+    this._activeUpdateHandlers = active;
+    this._updateDirty = false;
+  }
+
   hasHandlers(event) {
+    if (this._dirtyEvents.has(event)) this._compactEvent(event);
     const handlers = this._handlers[event];
     return handlers !== undefined && handlers.length > 0;
   }
 
   dispatch(event, args) {
+    if (event === GAME_EVENT.UPDATE) {
+      if (this._updateDirty) this._rebuildActiveUpdates();
+      const handlers = this._activeUpdateHandlers;
+      for (let i = 0, len = handlers.length; i < len; i++) {
+        const handler = handlers[i];
+        if (handler.removed || (handler.target && handler.target._inactive)) continue;
+        handler.fn(args);
+      }
+      return;
+    }
+    if (this._dirtyEvents.has(event)) this._compactEvent(event);
     const handlers = this._handlers[event];
     if (handlers === undefined) return;
-    const isTickUpdate = event === GAME_EVENT.UPDATE;
     for (let i = 0, len = handlers.length; i < len; i++) {
       const handler = handlers[i];
-      if (isTickUpdate && handler.target && handler.target._inactive) continue;
+      if (handler.removed) continue;
       handler.fn(args);
     }
   }
@@ -73,12 +121,18 @@ window.EventHub = class EventHub {
   static get stats() {
     // For debug/profiling purposes
     function countHandlers(eventHub) {
+      for (const event of Array.from(eventHub._dirtyEvents)) {
+        eventHub._compactEvent(event);
+      }
       return Object.values(eventHub._handlers)
         .map(handlers => handlers.length)
         .sum();
     }
-    return `UI(UPDATE/Total): ${EventHub.ui._handlers[GAME_EVENT.UPDATE].length}/${countHandlers(EventHub.ui)}; ` +
-      `Logic(Total): ${countHandlers(EventHub.logic)}`;
+    const uiTotal = countHandlers(EventHub.ui);
+    const logicTotal = countHandlers(EventHub.logic);
+    const uiUpdate = EventHub.ui._handlers[GAME_EVENT.UPDATE]?.length ?? 0;
+    return `UI(UPDATE/Total): ${uiUpdate}/${uiTotal}; ` +
+      `Logic(Total): ${logicTotal}`;
   }
 };
 

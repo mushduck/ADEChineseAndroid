@@ -15,6 +15,7 @@ export default {
       maxSacrifice: new Decimal(0),
       teresaMult: new Decimal(0),
       lastMachinesTeresa: new Decimal(0),
+      isDoomed: false,
     };
   },
   computed: {
@@ -28,9 +29,6 @@ export default {
     },
     dropDownIconClass() {
       return this.hideAlteration ? "far fa-plus-square" : "far fa-minus-square";
-    },
-    isDoomed() {
-      return (Pelle.isDisabled("glyphsac") && !PelleRealityUpgrade.scourToEmpower.canBeApplied);
     },
     addThreshold() {
       return GlyphAlteration.additionThreshold;
@@ -68,6 +66,7 @@ export default {
       this.maxSacrifice.copyFrom(GlyphSacrificeHandler.maxSacrificeForEffects);
       this.teresaMult.copyFrom(Teresa.runRewardMultiplier);
       this.lastMachinesTeresa.copyFrom(player.celestials.teresa.lastRepeatedMachines);
+      this.isDoomed = Pelle.isDisabled("glyphsac") && !PelleRealityUpgrade.scourToEmpower.canBeApplied;
     },
     dragover(event) {
       if (Pelle.isDoomed) return;

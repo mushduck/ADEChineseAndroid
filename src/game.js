@@ -1492,27 +1492,10 @@ export function gameLoop(passedDiff, options = {}) {
   }
 
   if (!Pelle.isDoomed) {
-    player.celestials.ra.alchemy[0].bestPreDoom = player.celestials.ra.alchemy[0].amount;
-    player.celestials.ra.alchemy[1].bestPreDoom = player.celestials.ra.alchemy[1].amount;
-    player.celestials.ra.alchemy[2].bestPreDoom = player.celestials.ra.alchemy[2].amount;
-    player.celestials.ra.alchemy[3].bestPreDoom = player.celestials.ra.alchemy[3].amount;
-    player.celestials.ra.alchemy[4].bestPreDoom = player.celestials.ra.alchemy[4].amount;
-    player.celestials.ra.alchemy[5].bestPreDoom = player.celestials.ra.alchemy[5].amount;
-    player.celestials.ra.alchemy[6].bestPreDoom = player.celestials.ra.alchemy[6].amount;
-    player.celestials.ra.alchemy[7].bestPreDoom = player.celestials.ra.alchemy[7].amount;
-    player.celestials.ra.alchemy[8].bestPreDoom = player.celestials.ra.alchemy[8].amount;
-    player.celestials.ra.alchemy[9].bestPreDoom = player.celestials.ra.alchemy[9].amount;
-    player.celestials.ra.alchemy[10].bestPreDoom = player.celestials.ra.alchemy[10].amount;
-    player.celestials.ra.alchemy[11].bestPreDoom = player.celestials.ra.alchemy[11].amount;
-    player.celestials.ra.alchemy[12].bestPreDoom = player.celestials.ra.alchemy[12].amount;
-    player.celestials.ra.alchemy[13].bestPreDoom = player.celestials.ra.alchemy[13].amount;
-    player.celestials.ra.alchemy[14].bestPreDoom = player.celestials.ra.alchemy[14].amount;
-    player.celestials.ra.alchemy[15].bestPreDoom = player.celestials.ra.alchemy[15].amount;
-    player.celestials.ra.alchemy[16].bestPreDoom = player.celestials.ra.alchemy[16].amount;
-    player.celestials.ra.alchemy[17].bestPreDoom = player.celestials.ra.alchemy[17].amount;
-    player.celestials.ra.alchemy[18].bestPreDoom = player.celestials.ra.alchemy[18].amount;
-    player.celestials.ra.alchemy[19].bestPreDoom = player.celestials.ra.alchemy[19].amount;
-    player.celestials.ra.alchemy[20].bestPreDoom = player.celestials.ra.alchemy[20].amount;
+    const alchemy = player.celestials.ra.alchemy;
+    for (let i = 0; i <= 20; i++) {
+      alchemy[i].bestPreDoom = alchemy[i].amount;
+    }
   }
 
   if (ExpansionPack.effarigPack.isBought && !player.disablePostReality) {

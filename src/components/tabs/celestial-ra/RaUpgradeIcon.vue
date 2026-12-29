@@ -10,6 +10,7 @@ export default {
   data() {
     return {
       isUnlocked: false,
+      isUseless: false,
       level: 0,
       description: "",
     };
@@ -30,15 +31,13 @@ export default {
         "c-ra-upgrade-icon--inactive": !this.isUnlocked,
         [`c-ra-upgrade-icon--${this.petID}`]: true
       };
-    },
-    isUseless() {
-      return this.unlock.disabledByPelle;
     }
   },
   methods: {
     update() {
       const unlock = this.unlock;
       const unlocked = unlock.isUnlocked;
+      this.isUseless = unlock.disabledByPelle;
       const univ = player.universes.current;
       if (this.isUnlocked !== unlocked || this._lastUniv !== univ || this.description === "") {
         this.isUnlocked = unlocked;
@@ -74,7 +73,6 @@ export default {
 .c-ra-upgrade-icon {
   font-weight: bold;
   box-shadow: none !important;
-  contain: layout style;
 }
 
 .c-ra-pet-upgrade__tooltip {

@@ -13,8 +13,16 @@ export default {
   name: "GameUIComponent",
   data() {
     return {
-      inCursedCore: false
+      inCursedCore: false,
+      cacheEpoch: 0
     };
+  },
+  created() {
+    this._cacheStateKey = "";
+    this.on$(GAME_EVENT.GAME_LOAD, () => {
+      this._cacheStateKey = "";
+      this.cacheEpoch++;
+    });
   },
   components: {
     ...TabComponents,
@@ -42,12 +50,49 @@ export default {
     },
     keepAliveTabs() {
       return [
-        "TimeStudiesTab",
-        "EndgameMasteriesTab",
-        "GlyphsTab",
-        "CelestialNavigationTab",
+        "AntimatterDimensionsTab",
+        "InfinityDimensionsTab",
+        "TimeDimensionsTab",
+        "CelestialDimensionsTab",
+        "DivineDimensionsTab",
+        "AutobuyersTab",
         "AutomatorTab",
-        "NormalAchievementsTab"
+        "InfinityUpgradesTab",
+        "BreakInfinityTab",
+        "ReplicantiTab",
+        "EternityUpgradesTab",
+        "EternityMilestonesTab",
+        "TimeDilationTab",
+        "TimeStudiesTab",
+        "GlyphsTab",
+        "RealityUpgradesTab",
+        "ImaginaryUpgradesTab",
+        "DualityUpgradesTab",
+        "PerksTab",
+        "BlackHoleTab",
+        "TeresaTab",
+        "EffarigTab",
+        "EnslavedTab",
+        "VTab",
+        "RaTab",
+        "LaitelaTab",
+        "PelleTab",
+        "AlphaTab",
+        "SlabdrillTab",
+        "CelestialNavigationTab",
+        "EndgameTab",
+        "EndgameMasteriesTab",
+        "EndgameMilestonesTab",
+        "EndgameUpgradesTab",
+        "LargeHadronColliderTab",
+        "AscensionTab",
+        "NormalAchievementsTab",
+        "SecretAchievementTab",
+        "StatisticsTab",
+        "MultiplierBreakdownTab",
+        "OptionsSavingTab",
+        "OptionsVisualTab",
+        "OptionsGameplayTab"
       ];
     },
     page() {
@@ -67,6 +112,16 @@ export default {
   methods: {
     update() {
       this.inCursedCore = player.celestials.slabdrill.core.isActive;
+      const stateKey =
+        `${Pelle.isDoomed ? 1 : 0}` +
+        `${Slabdrill.isCursed ? 1 : 0}` +
+        `${PlayerProgress.eternityUnlocked() ? 1 : 0}` +
+        `${EffarigUnlock.reality.canBeApplied ? 1 : 0}` +
+        `|${player.options.updateRate}`;
+      if (this._cacheStateKey && this._cacheStateKey !== stateKey) {
+        this.cacheEpoch++;
+      }
+      this._cacheStateKey = stateKey;
     }
   }
 };
@@ -84,7 +139,11 @@ export default {
       :class="gameUI"
     >
       <component :is="uiLayout">
-        <keep-alive :include="keepAliveTabs">
+        <keep-alive
+          :key="cacheEpoch"
+          :include="keepAliveTabs"
+          :max="45"
+        >
           <component
             :is="page"
             class="c-game-tab"

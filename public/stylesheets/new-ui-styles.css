@@ -5209,7 +5209,7 @@ body.t-s12 {
     padding: 0 0.3rem !important;
   }
   .c-perk-network {
-    contain: layout paint !important;
+    contain: style !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     touch-action: none !important;
@@ -8313,6 +8313,10 @@ body.t-s12 {
     pointer-events: none !important;
     box-sizing: border-box !important;
     text-align: center !important;
+  }
+  .l-achievement-grid__row:hover {
+    position: relative !important;
+    z-index: 30 !important;
   }
   .o-achievement:hover {
     z-index: 20 !important;
@@ -14978,11 +14982,8 @@ body.t-s5 .c-modern-sidebar .subtabs {
 
 /* === ROUND 5 MOBILE RENDER/LAYOUT/PAINT OPTIMIZATIONS === */
 .c-dimension-row,
-.c-autobuyer-box-row,
-.l-autobuyer-box,
 .c-challenge-box,
-.l-challenge-box,
-.l-achievement-grid__row {
+.l-challenge-box {
   contain: layout style;
 }
 
@@ -15031,8 +15032,7 @@ body.t-s5 .c-modern-sidebar .subtabs {
   }
 
   /* Flat native-Android (ADXML) GPU relief on dense cards & grids */
-  .c-mobile-prestige-matrix,
-  .o-achievement {
+  .c-mobile-prestige-matrix {
     contain: layout style;
   }
 

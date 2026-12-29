@@ -26,6 +26,7 @@ export default {
     return {
       isBought: false,
       isAvailableForPurchase: false,
+      isPermaMasteriesBought: false,
       longPressTimer: null,
       longPressResetTimer: null,
       longPressTriggered: false,
@@ -95,12 +96,12 @@ export default {
       return { ...this.mastery.config, formatCost: value => (value >= 1e6 ? format(value) : formatInt(value)) };
     },
     showDefaultCostDisplay() {
-      const showCostOverride = !EndgameMastery.permaMasteries.isBought || (this.mastery.id >= 180);
+      const showCostOverride = !this.isPermaMasteriesBought || (this.mastery.id >= 180);
       const costCond = this.showCost && showCostOverride;
       return !this.setup.isSmall && costCond;
     },
     customCostStr() {
-      const showCostOverride = !EndgameMastery.permaMasteries.isBought || (this.mastery.id >= 180);
+      const showCostOverride = !this.isPermaMasteriesBought || (this.mastery.id >= 180);
       const esStr = this.setup.isSmall
         ? `${formatInt(this.config.cost)} 终局能力`
         : quantifyInt("终局能力", this.config.cost);
@@ -109,6 +110,13 @@ export default {
       if (this.config.cost) costs.push(esStr);
       return showCostOverride ? "免费" : costs.join(" + ");
     },
+  },
+  deactivated() {
+    this.clearLongPress();
+    if (this.longPressResetTimer) {
+      clearTimeout(this.longPressResetTimer);
+      this.longPressResetTimer = null;
+    }
   },
   beforeDestroy() {
     this.clearLongPress();
@@ -121,6 +129,7 @@ export default {
     update() {
       const mastery = this.mastery;
       this.isBought = mastery.isBought;
+      this.isPermaMasteriesBought = EndgameMastery.permaMasteries.isBought;
       if (!this.isBought) {
         this.isAvailableForPurchase = mastery.canBeBought && mastery.isAffordable;
       }

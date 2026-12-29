@@ -61,44 +61,35 @@ export default {
   },
   methods: {
     update() {
-      this.currRole = Math.floor(player.endgame.creditsTick / 1000000);
-      this.currPerson = Math.floor((player.endgame.creditsTick % 1000000) / 10000);
+      const tick = player.endgame.creditsTick;
+      const role = Math.floor(tick / 1000000);
+      const roleTick = tick % 1000000;
+      const personTick = tick % 10000;
+      this.currRole = role;
+      this.currPerson = Math.floor(roleTick / 10000);
       let roleOpac = 0;
-      if (this.currRole === 0) {
-        roleOpac = Math.min(Math.min(((player.endgame.creditsTick % 1000000) - 10000) / 1000, 1), Math.min((
-          20000 - (player.endgame.creditsTick % 1000000)) / 1000, 1));
+      if (role === 0) {
+        roleOpac = Math.min(Math.min((roleTick - 10000) / 1000, 1), Math.min((20000 - roleTick) / 1000, 1));
+      } else if (role >= 1 && role <= 10) {
+        const count = this.currentRolePeople.length;
+        roleOpac = Math.min(Math.min(roleTick / 1000, 1), Math.min(((count * 10000 - 5500) - roleTick) / 1000, 1));
+      } else if (role === 11) {
+        const count = this.currentRolePeople.length;
+        roleOpac = Math.min(Math.min(roleTick / 1000, 1), Math.min(((count * 10000 - 3000) - roleTick) / 1000, 1));
+      } else if (role === 12) {
+        roleOpac = Math.min(Math.min(roleTick / 1000, 1), Math.min((10000 - roleTick) / 1000, 1));
       }
-      if (this.currRole >= 1 && this.currRole <= 10) {
-        roleOpac = Math.min(Math.min((player.endgame.creditsTick % 1000000) / 1000, 1), Math.min((((
-          GameDatabase.endgameCredits.people.countWhere(x => (typeof x.roles === "number" ? x.roles === Math.floor(
-            player.endgame.creditsTick / 1000000) : x.roles.includes(Math.floor(
-            player.endgame.creditsTick / 1000000)))) * 10000) - 5500) - (player.endgame.creditsTick % 1000000)) / 1000, 1));
-      }
-      if (this.currRole === 11) {
-        roleOpac = Math.min(Math.min((player.endgame.creditsTick % 1000000) / 1000, 1), Math.min((((
-          GameDatabase.endgameCredits.people.countWhere(x => (typeof x.roles === "number" ? x.roles === 11 : x.roles.includes(11)))
-          * 10000) - 3000) - (player.endgame.creditsTick % 1000000)) / 1000, 1));
-      }
-      if (this.currRole === 12) {
-        roleOpac = Math.min(Math.min((player.endgame.creditsTick % 1000000) / 1000, 1), Math.min((
-          10000 - (player.endgame.creditsTick % 1000000)) / 1000, 1));
-      }
-      this.roleOpacity = roleOpac;
+      this.roleOpacity = Math.clamp(roleOpac, 0, 1);
       let personOpac = 0;
-      if (this.currRole === 0 || this.currRole === 12) {
-        personOpac = Math.min(Math.min((player.endgame.creditsTick % 10000) / 1000, 1), Math.min((
-          10000 - (player.endgame.creditsTick % 10000)) / 1000, 1));
+      if (role === 0 || role === 12) {
+        personOpac = Math.min(Math.min(personTick / 1000, 1), Math.min((10000 - personTick) / 1000, 1));
+      } else if (role >= 1 && role <= 10) {
+        personOpac = Math.min(Math.min(personTick / 1000, 1), Math.min((4500 - personTick) / 1000, 1));
+      } else if (role === 11) {
+        personOpac = Math.min(Math.min(personTick / 1000, 1), Math.min((7000 - personTick) / 1000, 1));
       }
-      if (this.currRole >= 1 && this.currRole <= 10) {
-        personOpac = Math.min(Math.min((player.endgame.creditsTick % 10000) / 1000, 1), Math.min((
-          4500 - (player.endgame.creditsTick % 10000)) / 1000, 1));
-      }
-      if (this.currRole === 11) {
-        personOpac = Math.min(Math.min((player.endgame.creditsTick % 10000) / 1000, 1), Math.min((
-          7000 - (player.endgame.creditsTick % 10000)) / 1000, 1));
-      }
-      this.personOpacity = personOpac;
-      this.playAudio = player.endgame.creditsTick > 2000;
+      this.personOpacity = Math.clamp(personOpac, 0, 1);
+      this.playAudio = tick > 2000;
       if (this.playAudio && !this.isPlaying) {
         this.audio = new Audio(`audio/endgame-credits.mp3`);
         this.audio2 = new Audio(`audio/endgame-credits-2.mp3`);

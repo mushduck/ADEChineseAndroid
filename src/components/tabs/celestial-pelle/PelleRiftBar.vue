@@ -202,7 +202,6 @@ export default {
   border: var(--var-border-width, 0.2rem) solid var(--color-pelle--secondary);
   border-radius: var(--var-border-radius, 0.5rem);
   margin-bottom: 1rem;
-  contain: layout style paint;
 }
 
 .s-base--metro .c-pelle-rift-bar {

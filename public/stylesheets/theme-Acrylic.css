@@ -2214,11 +2214,9 @@
   box-shadow: none !important;
 }
 
-/* CSS containment on Acrylic rows and cards (no paint containment so hover tooltips never clip) */
+/* CSS containment on Acrylic rows and cards (no paint/layout trap on dropdowns or tooltips) */
 .t-acrylic .c-dimension-row,
-.t-acrylic .c-challenge-box,
-.t-acrylic .c-autobuyer-box-row,
-.t-acrylic .l-autobuyer-box {
+.t-acrylic .c-challenge-box {
   contain: layout style;
 }
 

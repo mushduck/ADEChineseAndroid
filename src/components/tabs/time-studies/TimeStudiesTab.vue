@@ -31,8 +31,8 @@ export default {
   data() {
     return {
       respec: player.respec,
-      layoutType: STUDY_TREE_LAYOUT_TYPE.NORMAL,
-      vLevel: 0,
+      layoutType: STUDY_TREE_LAYOUT_TYPE.current,
+      vLevel: Ra.pets.v.level,
       isEnslaved: false,
       delayTimer: 0,
       theoremAmount: new Decimal(0),
@@ -210,6 +210,10 @@ export default {
       this.canBuy.am = !this.isLockedTT && TimeTheoremPurchaseType.am.currency.gte(this.costs.am);
       this.canBuy.ip = !this.isLockedTT && TimeTheoremPurchaseType.ip.currency.gte(this.costs.ip);
       this.canBuy.ep = !this.isLockedTT && TimeTheoremPurchaseType.ep.currency.gte(this.costs.ep);
+    },
+    toggleRespec() {
+      player.respec = !player.respec;
+      this.respec = player.respec;
     },
     formatAM(am) {
       return format(am) + " " + (this.isFlipped ? "正物质" : "反物质");
@@ -470,7 +474,7 @@ export default {
       <div class="c-mobile-ts-row-respec">
         <PrimaryButton
           :class="respecClassObject"
-          @click="respec = !respec"
+          @click="toggleRespec"
         >
           下次永恒后重置时间研究树
         </PrimaryButton>

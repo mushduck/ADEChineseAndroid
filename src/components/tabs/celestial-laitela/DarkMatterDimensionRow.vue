@@ -246,7 +246,6 @@ export default {
 
 <style scoped>
 .c-dark-matter-dimension-container {
-  contain: layout style paint;
 }
 
 .o-dark-matter-dimension-button--available,

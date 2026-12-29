@@ -45,10 +45,20 @@ export default {
     },
   },
   mounted() {
+    this._isInactive = false;
     this.startAnimation();
   },
+  activated() {
+    this._isInactive = false;
+    this.startAnimation();
+  },
+  deactivated() {
+    this._isInactive = true;
+    this.stopAnimation();
+  },
   destroyed() {
-    if (this.animation) this.animation.unmount();
+    this._isInactive = true;
+    this.stopAnimation();
   },
   methods: {
     update() {
@@ -56,12 +66,13 @@ export default {
       this.isDisabled = player.disablePostReality;
       this.isUnlocked = BlackHoles.areUnlocked;
       this.isPaused = BlackHoles.arePaused;
-      // If stop running enslaved, re-mount the black hole animation as it reappears
-      if (this.isEnslaved && !Enslaved.isRunning) {
-        if (this.animation) this.animation.unmount();
+      this.isEnslaved = Enslaved.isRunning;
+      const isCanvasHidden = this.isEnslaved || this.isDoomed || this.isDisabled || !this.isUnlocked;
+      if (isCanvasHidden) {
+        this.stopAnimation();
+      } else if (!this.animation && !this._animationTimer && !this._isInactive) {
         this.startAnimation();
       }
-      this.isEnslaved = Enslaved.isRunning;
       this.isLaitela = Laitela.isRunning;
       this.isPermanent = BlackHoles.arePermanent;
       this.pauseMode = player.blackHoleAutoPauseMode;
@@ -132,9 +143,21 @@ export default {
       }
       player.blackHoleAutoPauseMode = (this.pauseMode + steps) % Object.values(BLACK_HOLE_PAUSE_MODE).length;
     },
+    stopAnimation() {
+      if (this._animationTimer) {
+        clearTimeout(this._animationTimer);
+        this._animationTimer = null;
+      }
+      if (this.animation) {
+        this.animation.unmount();
+        this.animation = null;
+      }
+    },
     startAnimation() {
-      setTimeout(() => {
-        if (this.$refs.canvas) {
+      this.stopAnimation();
+      this._animationTimer = setTimeout(() => {
+        this._animationTimer = null;
+        if (!this._isInactive && !this._isDestroyed && this.$refs.canvas) {
           this.animation = new BlackHoleAnimation(this.$refs.canvas.getContext("2d"));
         }
       }, 1);

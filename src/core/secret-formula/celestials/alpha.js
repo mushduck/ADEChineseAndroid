@@ -74,7 +74,7 @@ export const alphaUnlocks = {
   breakUpgrades: {
     id: 7,
     requirement: 8,
-    nerfDescription: () => `无限维度的购买上限降低至 ${formatInt(player.records.thisReality.galaxies.toNumber() * (EternityChallenge(1).isRunning ? 2 : 1))}（基于星系数量）`,
+    nerfDescription: () => `无限维度的购买上限降低至 ${format(player.records.thisReality.galaxies.times(EternityChallenge(1).isRunning ? 2 : 1))}（基于星系数量）`,
     buffDescription: () => `打破无限后计数频率提升的价格增长降低 ${format(0.15, 2, 2)}，打破无限后购买维度的价格增长降低 ${format(0.25, 2, 2)}`,
     effects: {
       nerf: () => player.records.thisReality.galaxies.toNumber() * (EternityChallenge(1).isRunning ? 2 : 1),

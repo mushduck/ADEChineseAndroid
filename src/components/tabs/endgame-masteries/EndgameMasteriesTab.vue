@@ -20,6 +20,8 @@ export default {
     return {
       respec: player.endgame.respec,
       layoutType: MASTERY_TREE_LAYOUT_TYPE.NORMAL,
+      layoutUnlockMask: (ResurgenceUpgrade.unl1.isBought ? 1 : 0) |
+        (EndgameMastery.timeCompression.isBought ? 2 : 0),
       skillAmount: new Decimal(0),
       skillGeneration: new Decimal(0),
       totalEndgameSkills: new Decimal(0),
@@ -54,7 +56,7 @@ export default {
   },
   computed: {
     layout() {
-      return EndgameMasteryTreeLayout.create(this.layoutType);
+      return EndgameMasteryTreeLayout.create(this.layoutType, 1, this.layoutUnlockMask);
     },
     allMasteries() {
       return this.layout.masteries;
@@ -132,28 +134,42 @@ export default {
     document.body.classList.add("l-ts-tab-active");
   },
   deactivated() {
-    document.body.classList.remove("l-ts-tab-active");
+    this.cleanupGestureState();
   },
   beforeDestroy() {
-    document.body.classList.remove("l-ts-tab-active");
-    if (this.pinchRafId !== null) {
-      cancelAnimationFrame(this.pinchRafId);
-      this.pinchRafId = null;
-    }
-    if (this.dragResetTimer !== null) {
-      clearTimeout(this.dragResetTimer);
-      this.dragResetTimer = null;
-    }
-    if (this.$refs.treeScaler) {
-      this.$refs.treeScaler.style.transform = "";
-      this.$refs.treeScaler.style.transformOrigin = "";
-      this.$refs.treeScaler.style.willChange = "";
-    }
+    this.cleanupGestureState();
   },
   methods: {
+    cleanupGestureState() {
+      document.body.classList.remove("l-ts-tab-active");
+      this.isPinching = false;
+      this.pinchZoomUnlocked = false;
+      this.pendingPinch = null;
+      this.pinchLastState = null;
+      window.__tsDragging = false;
+      if (this.pinchRafId !== null) {
+        cancelAnimationFrame(this.pinchRafId);
+        this.pinchRafId = null;
+      }
+      if (this.dragResetTimer !== null) {
+        clearTimeout(this.dragResetTimer);
+        this.dragResetTimer = null;
+      }
+      if (this.$refs.treeScaler) {
+        this.$refs.treeScaler.style.transform = "";
+        this.$refs.treeScaler.style.transformOrigin = "";
+        this.$refs.treeScaler.style.willChange = "";
+      }
+    },
+    toggleRespec() {
+      player.endgame.respec = !player.endgame.respec;
+      this.respec = player.endgame.respec;
+    },
     update() {
       this.respec = player.endgame.respec;
       this.layoutType = MASTERY_TREE_LAYOUT_TYPE.current;
+      this.layoutUnlockMask = (ResurgenceUpgrade.unl1.isBought ? 1 : 0) |
+        (EndgameMastery.timeCompression.isBought ? 2 : 0);
       this.skillAmount.copyFrom(Currency.endgameSkills);
       this.skillGeneration.copyFrom(getESPerSecond());
       this.totalEndgameSkills.copyFrom(Currency.endgameSkills.max);
@@ -411,7 +427,7 @@ export default {
       <div class="c-mobile-ts-row-respec">
         <PrimaryButton
           :class="respecClassObject"
-          @click="respec = !respec"
+          @click="toggleRespec"
         >
           下次终局时重置终局专精树
         </PrimaryButton>

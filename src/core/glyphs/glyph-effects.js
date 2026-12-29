@@ -115,11 +115,12 @@ export function getSingleGlyphEffectFromBitmask(effectName, glyph) {
 
 // Note this function is used for glyph bitmasks, news ticker bitmasks, and offline achievements
 export function countValuesFromBitmask(bitmask) {
+  if (!Number.isFinite(bitmask) || bitmask === 0) return 0;
   let numEffects = 0;
-  let bits = bitmask;
-  while (bits !== 0) {
-    numEffects += bits & 1;
-    bits >>= 1;
+  let bits = bitmask < 0 ? (bitmask >>> 0) : Math.floor(bitmask);
+  while (bits > 0) {
+    if (bits % 2 !== 0) numEffects++;
+    bits = Math.floor(bits / 2);
   }
   return numEffects;
 }

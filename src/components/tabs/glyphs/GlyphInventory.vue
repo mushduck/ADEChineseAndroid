@@ -14,7 +14,7 @@ export default {
       doubleClickTimeOut: null,
       clickedGlyphId: null,
       glyphSacrificeUnlocked: false,
-      protectedRows: 0,
+      protectedRows: player.reality.glyphs.protectedRows,
     };
   },
   computed: {
@@ -74,7 +74,7 @@ export default {
       this.inventory = Glyphs.inventory.map(GlyphGenerator.copy);
     },
     slotClass(index) {
-      return index < Glyphs.protectedSlots ? "c-glyph-inventory__protected-slot" : "c-glyph-inventory__slot";
+      return index < this.protectedRows * this.colCount ? "c-glyph-inventory__protected-slot" : "c-glyph-inventory__slot";
     },
     isNew(index) {
       return player.options.showNewGlyphIcon && this.newGlyphs.length > 0 && this.newGlyphs.includes(this.inventory[index].id);
@@ -91,7 +91,7 @@ export default {
     点击并拖动或双击以装备符文
     <div
       v-for="row in rowCount"
-      :key="protectedRows + row"
+      :key="row"
       class="l-glyph-inventory__row"
     >
       <div
@@ -121,10 +121,8 @@ export default {
 
 <style scoped>
 .l-glyph-inventory {
-  contain: layout style paint;
 }
 
 .l-glyph-inventory__row {
-  contain: layout style paint;
 }
 </style>

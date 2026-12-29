@@ -28,6 +28,7 @@ export default {
       handler(id, oldId) {
         this.unmarkActiveLine();
         const storedScripts = player.reality.automator.scripts;
+        if (!storedScripts[id]) return;
         if (!this.UI.documents[id] || this.UI.documents[id].getValue() !== storedScripts[id].content) {
           this.UI.documents[id] = CodeMirror.Doc(storedScripts[id].content, "automato");
         }
@@ -49,20 +50,38 @@ export default {
     this.on$(GAME_EVENT.AUTOMATOR_SAVE_CHANGED, () => this.onGameLoad());
   },
   mounted() {
-    this.$refs.container.appendChild(this.UI.container);
-    this.$nextTick(() => {
-      this.UI.editor.refresh();
-      this.UI.editor.performLint();
-      this.UI.editor.scrollTo(null, AutomatorTextUI.savedVertPos);
-    });
+    this.attachEditor();
+  },
+  activated() {
+    this.attachEditor();
+  },
+  deactivated() {
+    if (this.$refs.container && this.UI.container?.parentNode === this.$refs.container && AutomatorTextUI.editor) {
+      AutomatorTextUI.savedVertPos = AutomatorTextUI.editor.doc.scrollTop;
+    }
   },
   beforeDestroy() {
-    // This will stick around, otherwise
-    AutomatorHighlighter.clearAllHighlightedLines();
-    AutomatorTextUI.savedVertPos = AutomatorTextUI.editor.doc.scrollTop;
-    this.$refs.container.removeChild(this.UI.container);
+    if (this.$refs.container && this.UI.container?.parentNode === this.$refs.container) {
+      // This will stick around, otherwise
+      AutomatorHighlighter.clearAllHighlightedLines();
+      if (AutomatorTextUI.editor) {
+        AutomatorTextUI.savedVertPos = AutomatorTextUI.editor.doc.scrollTop;
+      }
+      this.$refs.container.removeChild(this.UI.container);
+    }
   },
   methods: {
+    attachEditor() {
+      if (this.$refs.container && this.UI.container && this.UI.container.parentNode !== this.$refs.container) {
+        this.$refs.container.appendChild(this.UI.container);
+      }
+      this.$nextTick(() => {
+        if (!this.UI.editor) return;
+        this.UI.editor.refresh();
+        this.UI.editor.performLint();
+        this.UI.editor.scrollTo(null, AutomatorTextUI.savedVertPos);
+      });
+    },
     update() {
       AutomatorBackend.jumpToActiveLine();
       if (this.unclearedLines && !AutomatorBackend.isOn) this.clearAllActiveLines();

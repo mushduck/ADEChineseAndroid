@@ -9,7 +9,8 @@ export default {
   },
   data() {
     return {
-      isUnlocked: false
+      isUnlocked: false,
+      isDoomed: false,
     };
   },
   computed: {
@@ -17,11 +18,11 @@ export default {
       return this.unlock.config.description.split("\n").map(x => x.trim());
     },
     symbol: () => GLYPH_SYMBOLS.effarig,
-    isDoomed: () => Pelle.isDoomed && !PelleCelestialUpgrade.effarigRewards.canBeApplied,
   },
   methods: {
     update() {
       this.isUnlocked = this.unlock.isUnlocked;
+      this.isDoomed = Pelle.isDoomed && !PelleCelestialUpgrade.effarigRewards.canBeApplied;
     }
   }
 };

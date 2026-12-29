@@ -120,9 +120,11 @@ export default {
     },
     toggleRespec() {
       player.reality.respec = !player.reality.respec;
+      this.respec = player.reality.respec;
     },
     toggleRespecIntoProtected() {
       player.options.respecIntoProtected = !player.options.respecIntoProtected;
+      this.respecIntoProtected = player.options.respecIntoProtected;
     },
     glyphsChanged() {
       this.glyphs = Glyphs.active.map(GlyphGenerator.copy);
@@ -237,7 +239,6 @@ export default {
 
 <style scoped>
 .l-equipped-glyphs {
-  contain: layout style paint;
 }
 
 .c-equipped-glyph {

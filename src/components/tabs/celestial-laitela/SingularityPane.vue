@@ -20,10 +20,10 @@ export default {
       hasAutoSingularity: false,
       nextLowerStep: new Decimal(),
       willCondenseOnDecrease: false,
+      isDoomed: false,
     };
   },
   computed: {
-    isDoomed: () => Pelle.isDoomed && !PelleDestructionUpgrade.singularityMilestones.canBeApplied,
     singularityFormText() {
       const formText = this.singularitiesGained.eq(1) ? "凝聚所有暗能量以得到一个奇点"
         : `凝聚所有暗能量以得到 ${quantify("个奇点", this.singularitiesGained, 2)}`;
@@ -37,25 +37,31 @@ export default {
       if (this.canPerformSingularity) {
         singularityTime = singularityTime.add(this.extraTimeAfterSingularity);
         if (!this.isAutoEnabled) return "";
+        if (!singularityTime.isFinite()) return "（无限时间后自动凝聚奇点）";
         return singularityTime.gt(0)
           ? `（${TimeSpan.fromSeconds(new Decimal(singularityTime)).toStringShort()} 后自动凝聚奇点）`
           : "（将立即自动凝聚）";
       }
+      if (!singularityTime.isFinite()) return "（无限时间后获得足够的暗能量）";
       return `（${TimeSpan.fromSeconds(new Decimal(singularityTime)).toStringShort()} 后获得足够的暗能量）`;
     },
     baseSingularityTime() {
+      if (!this.baseTimeToSingularity.isFinite()) return "无限";
       return TimeSpan.fromSeconds(new Decimal(this.baseTimeToSingularity)).toStringShort();
     },
     additionalSingularityTime() {
+      if (!this.extraTimeAfterSingularity.isFinite()) return "无限";
       return TimeSpan.fromSeconds(new Decimal(this.extraTimeAfterSingularity)).toStringShort();
     },
     manualSingularityRate() {
       const totalTime = this.baseTimeToSingularity;
+      if (!totalTime.isFinite() || totalTime.lte(0)) return this.formatRate(DC.D0);
       return this.formatRate(this.singularitiesGained.div(totalTime));
     },
     autoSingularityRate() {
       if (this.hasAutoSingularity && !this.isAutoEnabled) return "自动凝聚已关闭";
       const totalTime = this.baseTimeToSingularity.add(this.extraTimeAfterSingularity);
+      if (!totalTime.isFinite() || totalTime.lte(0)) return this.formatRate(DC.D0);
       return this.formatRate(this.singularitiesGained.div(totalTime));
     },
     decreaseTooltip() {
@@ -99,6 +105,7 @@ export default {
       this.hasAutoSingularity = Number.isFinite(this.autoSingularityFactor);
       this.nextLowerStep.copyFrom(this.singularityCap.mul(this.autoSingularityFactor).div(10));
       this.willCondenseOnDecrease = this.isAutoEnabled && this.darkEnergy.gt(this.nextLowerStep);
+      this.isDoomed = Pelle.isDoomed && !PelleDestructionUpgrade.singularityMilestones.canBeApplied;
     },
     doSingularity() {
       Singularity.perform();
@@ -185,7 +192,6 @@ export default {
 
 <style scoped>
 .c-laitela-singularity-container {
-  contain: layout style paint;
 }
 
 .c-laitela-singularity__cap-control {

@@ -318,7 +318,6 @@ export default {
 
 <style scoped>
 .l-ra-alchemy-tab {
-  contain: layout style paint;
 }
 
 .o-clickable {

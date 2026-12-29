@@ -22,6 +22,8 @@ export default {
       uniqueNews: 0,
       totalNews: 0,
       secretAchievementCount: 0,
+      fullGameCompletions: 0,
+      startDate: "",
       isFlipped: false,
       infinity: {
         isUnlocked: false,
@@ -180,12 +182,6 @@ export default {
         ? `${this.formatDecimalAmount(num)} ${pluralize("", num.floor())}`
         : "0";
     },
-    fullGameCompletions() {
-      return player.records.fullGameCompletions;
-    },
-    startDate() {
-      return Time.toDateTimeString(player.records.gameCreatedTime);
-    },
     saveAge() {
       return TimeSpan.fromMilliseconds(new Decimal(this.timeSinceCreation));
     },
@@ -193,6 +189,8 @@ export default {
   methods: {
     update() {
       const records = player.records;
+      this.fullGameCompletions = records.fullGameCompletions;
+      this.startDate = Time.toDateTimeString(records.gameCreatedTime);
       this.totalAntimatter.copyFrom(records.totalAntimatter);
       this.totalAntimatterOutsideDoom.copyFrom(player.records.totalAntimatterOutsideDoom);
       this.bestDoomedAntimatterThisDivinity.copyFrom(player.records.bestDoomedAntimatterThisDivinity);

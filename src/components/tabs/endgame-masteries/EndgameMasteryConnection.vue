@@ -83,9 +83,9 @@ export class EndgameMasteryConnectionSetup {
   /**
    * @param {EndgameMasterySetup[]} masteries
    */
-  setPosition(masteries, width, height) {
-    const from = masteries.find(mastery => mastery.mastery === this.from);
-    const to = masteries.find(mastery => mastery.mastery === this.to);
+  setPosition(masteries, width, height, masteryMap) {
+    const from = masteryMap ? masteryMap.get(this.from) : masteries.find(mastery => mastery.mastery === this.from);
+    const to = masteryMap ? masteryMap.get(this.to) : masteries.find(mastery => mastery.mastery === this.to);
     this.x1 = (from.left + from.width / 2) / width;
     this.y1 = (from.top + from.height / 2) / height;
     this.x2 = (to.left + to.width / 2) / width;

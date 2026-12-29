@@ -35,17 +35,13 @@ export default {
       currentChunkMult: new Decimal(0),
       nextMemoryUpgradeEstimate: "",
       nextMemoryChunkUpgradeEstimate: "",
+      showScalingUpgrade: false,
+      scalingUpgradeText: "",
       isExpanded: false,
       levelCap: 25,
     };
   },
   computed: {
-    showScalingUpgrade() {
-      return this.petConfig.scalingUpgradeVisible(this.level);
-    },
-    scalingUpgradeText() {
-      return this.petConfig.scalingUpgradeText(this.level);
-    },
     pet() {
       return this.petConfig.pet;
     },
@@ -77,6 +73,10 @@ export default {
       this.isExpanded = ExpansionPack.raPack.isBought && !player.disablePostReality;
       if (!this.isUnlocked) return;
       this.level = pet.level;
+      this.showScalingUpgrade = this.petConfig.scalingUpgradeVisible(this.level);
+      if (this.showScalingUpgrade) {
+        this.scalingUpgradeText = this.petConfig.scalingUpgradeText(this.level);
+      }
       if (this.isCapped) return;
       this.memories.copyFrom(pet.memories);
       this.requiredMemories.copyFrom(pet.requiredMemories);
@@ -319,7 +319,6 @@ export default {
 
 <style scoped>
 .l-ra-pet-container {
-  contain: layout style paint;
 }
 
 .l-ra-pet-milestones {

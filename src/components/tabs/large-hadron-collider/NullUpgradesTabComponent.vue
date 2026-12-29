@@ -75,10 +75,8 @@ export default {
 
 <style scoped>
 .l-null-upgrades-tab {
-  contain: layout style paint;
 }
 
 .l-null-upgrade-grid__row {
-  contain: layout style paint;
 }
 </style>

@@ -260,7 +260,6 @@ export default {
 }
 
 .l-ascension-tab {
-  contain: layout style paint;
 }
 
 .c-overcharge-run-button--not-running,

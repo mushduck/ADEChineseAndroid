@@ -21,12 +21,8 @@ export default {
       unlockedAlchemy: false,
       hasMoreOptions: false,
       hasRefined: false,
+      isDoomed: false,
     };
-  },
-  computed: {
-    isDoomed() {
-      return Pelle.isDoomed;
-    }
   },
   methods: {
     update() {
@@ -38,6 +34,7 @@ export default {
       // We always have inventory management available, but there's no point in showing options if it's the only one
       this.hasMoreOptions = this.unlockedFilter || this.unlockedSets || this.unlockedAlchemy;
       this.hasRefined = AlchemyResources.all.some(res => res.amount > 0);
+      this.isDoomed = Pelle.isDoomed;
     },
     setSidebarState(state) {
       player.reality.showSidebarPanel = state;
@@ -100,7 +97,4 @@ export default {
 </template>
 
 <style scoped>
-.l-glyph-sidebar-option-container {
-  contain: layout style paint;
-}
 </style>

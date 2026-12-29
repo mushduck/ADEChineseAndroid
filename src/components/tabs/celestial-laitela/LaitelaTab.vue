@@ -70,8 +70,10 @@ export default {
       this.singularitiesUnlocked = Singularity.capIsReached || this.singularityPanelVisible;
       this.singularityCap.copyFrom(Singularity.cap);
       if (!this.singularitiesUnlocked) {
-        this.singularityWaitTime = TimeSpan.fromSeconds(new Decimal((this.singularityCap.sub(this.darkEnergy)).div(
-          Currency.darkEnergy.productionPerSecond))).toStringShort();
+        const prod = Currency.darkEnergy.productionPerSecond;
+        this.singularityWaitTime = prod.gt(0)
+          ? TimeSpan.fromSeconds(this.singularityCap.sub(this.darkEnergy).div(prod)).toStringShort()
+          : "无限时间";
       }
       this.showAnnihilation = Laitela.annihilationUnlocked;
       this.endgameUnlocked = PlayerProgress.endgameUnlocked();
@@ -185,6 +187,5 @@ export default {
 
 <style scoped>
 .l-laitela-celestial-tab {
-  contain: layout style paint;
 }
 </style>

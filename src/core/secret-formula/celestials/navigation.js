@@ -1310,7 +1310,7 @@ export const celestialNavigation = {
     complete: () => {
       const upgrade = DarkMatterDimension(2).unlockUpgrade;
       if (upgrade.canBeBought || upgrade.isBought) return 1;
-      if (upgrade.isAvailableForPurchase) return upgrade.currency.value / upgrade.cost;
+      if (upgrade.isAvailableForPurchase) return upgrade.currency.value.div(upgrade.cost).toNumber();
       return Laitela.difficultyTier < 1
         ? 0
         : 30 / player.celestials.laitela.fastestCompletion;
@@ -1335,7 +1335,7 @@ export const celestialNavigation = {
           if (upgrade.isAvailableForPurchase) return [
             dmdText,
             `虚幻机器
-            ${format(Math.min(upgrade.currency.value, upgrade.cost), upgrade.canBeBought ? 1 : 2)}
+            ${format(Decimal.min(upgrade.currency.value, upgrade.cost), upgrade.canBeBought ? 1 : 2)}
             / ${format(upgrade.cost, 1)}`
           ];
           if (player.celestials.laitela.fastestCompletion > 30 && Laitela.difficultyTier < 0) return [

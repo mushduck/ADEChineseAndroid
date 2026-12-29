@@ -519,10 +519,10 @@ export default {
           throw new Error(`Unrecognized glyph type "${this.glyph.type}" in glyph effect icons`);
       }
       const effectIDs = [];
-      let remainingEffects = this.glyph.effects >> minEffectID;
+      let remainingEffects = Math.floor(this.glyph.effects / Math.pow(2, minEffectID));
       for (let id = 0; remainingEffects > 0; id++) {
-        if ((remainingEffects & 1) === 1) effectIDs.push(id);
-        remainingEffects >>= 1;
+        if ((remainingEffects % 2) === 1) effectIDs.push(id);
+        remainingEffects = Math.floor(remainingEffects / 2);
       }
       return effectIDs;
     },

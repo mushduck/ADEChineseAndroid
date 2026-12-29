@@ -11,8 +11,6 @@ export default {
       mult: new Decimal(0),
       tickspeed: new Decimal(0),
       galaxyCount: new Decimal(0),
-      purchasedTickspeed: new Decimal(0),
-      freeTickspeed: new Decimal(0),
     };
   },
   computed: {
@@ -28,9 +26,9 @@ export default {
     update() {
       this.mult.copyFrom(Tickspeed.multiplier);
       this.tickspeed.copyFrom(Tickspeed.perSecond);
-      this.galaxyCount.copyFrom(player.galaxies);
-      this.purchasedTickspeed.copyFrom(player.totalTickBought);
-      this.freeTickspeed.copyFrom(FreeTickspeed.amount);
+      if (InfinityChallenge(3).isRunning) {
+        this.galaxyCount.copyFrom(player.galaxies);
+      }
     },
   },
 };

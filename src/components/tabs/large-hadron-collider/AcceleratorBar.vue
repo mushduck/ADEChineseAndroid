@@ -18,8 +18,8 @@ export default {
       isMaxed: false,
       percentage: 0,
       selectedHoverMilestone: this.accelerator.milestones[0],
-      // Converts 1 rem to number of px
-      remToPx: parseInt(getComputedStyle(document.documentElement).fontSize, 10),
+      // Lazily resolved on hover to avoid synchronous reflow during mount
+      remToPx: 0,
       effects: [],
       selectedMilestoneResourceText: "",
       selectedMilestoneDescriptionText: "",
@@ -80,7 +80,10 @@ export default {
       if (!bar || typeof bar.getBoundingClientRect !== "function" || !event) return;
       const rect = bar.getBoundingClientRect();
       const mouseX = event.clientX - rect.x;
-      const remToPx = this.remToPx || 10;
+      if (!this.remToPx) {
+        this.remToPx = parseInt(getComputedStyle(document.documentElement).fontSize, 10) || 10;
+      }
+      const remToPx = this.remToPx;
       const barWidthRem = rect.width > 0 ? rect.width / remToPx : 31.6;
 
       const milestonesCloseTo = this.accelerator.milestones.filter(m => {
@@ -190,7 +193,6 @@ export default {
   border: var(--var-border-width, 0.2rem) solid var(--color-alpha--base);
   border-radius: var(--var-border-radius, 0.5rem);
   margin-bottom: 1rem;
-  contain: layout style paint;
 }
 
 .s-base--metro .c-accelerator-bar {

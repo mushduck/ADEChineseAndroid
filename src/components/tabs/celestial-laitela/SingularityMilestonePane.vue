@@ -54,7 +54,6 @@ export default {
 
 <style scoped>
 .c-laitela-next-milestones {
-  contain: layout style paint;
 }
 
 .o-dark-matter-dimension-button--ascend {

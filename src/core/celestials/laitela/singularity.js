@@ -407,7 +407,8 @@ export const Singularity = {
   get timePerCondense() {
     this._checkCache();
     if (this._timePerCache !== null) return this._timePerCache;
-    this._timePerCache = this.cap.div(Currency.darkEnergy.productionPerSecond);
+    const prod = Currency.darkEnergy.productionPerSecond;
+    this._timePerCache = prod.lte(0) ? Decimal.dInf : this.cap.div(prod);
     return this._timePerCache;
   },
 
@@ -427,7 +428,9 @@ export const Singularity = {
     this._checkCache();
     if (this._timeDelayCache !== null) return this._timeDelayCache;
     const autoMult = SingularityMilestone.autoCondense.effectOrDefault(Infinity) - 1;
-    this._timeDelayCache = Number.isFinite(autoMult) ? this.timePerCondense.times(autoMult) : Decimal.dInf;
+    this._timeDelayCache = !Number.isFinite(autoMult)
+      ? Decimal.dInf
+      : (autoMult <= 0 ? DC.D0 : this.timePerCondense.times(autoMult));
     return this._timeDelayCache;
   },
 

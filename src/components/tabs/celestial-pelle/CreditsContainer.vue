@@ -58,6 +58,12 @@ export default {
       if (!oldVal && newVal) {
         this.startAudio();
       }
+    },
+    isFastForward(newVal) {
+      GameEnd.creditsFastForward = Boolean(newVal);
+      if (this.audio) {
+        this.audio.playbackRate = newVal ? 2 : 1;
+      }
     }
   },
   created() {
@@ -70,6 +76,7 @@ export default {
     player.options.updateRate = oldRate;
   },
   beforeDestroy() {
+    GameEnd.creditsFastForward = false;
     this.removeAudioRetry();
     if (this.audio) {
       this.audio.pause();
@@ -110,17 +117,24 @@ export default {
     },
     update() {
       const height = (this.$refs.creditsDisplay?.offsetHeight || 0) + innerHeight;
-      const fast = this.isFastForward ? 10 : 1;
       this.rolling = GameEnd.endState > END_STATE_MARKERS.CREDITS_START;
       if (this.rolling && !GameEnd.creditsEverClosed && this.audio === null) {
         this.startAudio();
       }
+      if (this.isFastForward && GameEnd.endState >= END_STATE_MARKERS.SONG_END) {
+        this.isFastForward = false;
+      }
+      GameEnd.creditsFastForward = this.rolling && this.isFastForward;
       this.scroll = (
         Math.clampMax(GameEnd.endState, END_STATE_MARKERS.CREDITS_END) - END_STATE_MARKERS.CREDITS_START
-      ) / (END_STATE_MARKERS.SONG_END - END_STATE_MARKERS.CREDITS_START) * height * fast;
-      if (this.audio) this.audio.volume = this.isMuted
-        ? 0
-        : Math.clamp((GameEnd.endState - END_STATE_MARKERS.CREDITS_START), 0, 0.3);
+      ) / (END_STATE_MARKERS.SONG_END - END_STATE_MARKERS.CREDITS_START) * height;
+      if (this.audio) {
+        this.audio.volume = this.isMuted
+          ? 0
+          : Math.clamp((GameEnd.endState - END_STATE_MARKERS.CREDITS_START), 0, 0.3);
+        const rate = this.isFastForward ? 2 : 1;
+        if (this.audio.playbackRate !== rate) this.audio.playbackRate = rate;
+      }
     },
   }
 };
@@ -150,9 +164,9 @@ export default {
       :class="`c-${celIndex}-credits`"
       v-html="celSymbol"
     />
-    <span ref="creditsDisplay">
+    <div ref="creditsDisplay">
       <CreditsDisplay />
-    </span>
+    </div>
   </div>
 </template>
 
