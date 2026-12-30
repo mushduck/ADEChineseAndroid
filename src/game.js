@@ -1180,7 +1180,7 @@ export function gameLoop(passedDiff, options = {}) {
   }
 
   if (player.celestials.slabdrill.isGoodbye && player.celestials.slabdrill.goodbyeTick < 1000) {
-    player.celestials.slabdrill.goodbyeTick += realDiff;
+    player.celestials.slabdrill.goodbyeTick = Math.min(player.celestials.slabdrill.goodbyeTick + realDiff, 1000);
   }
 
   if (player.celestials.slabdrill.isGoodbye && player.celestials.slabdrill.goodbyeTick >= 1000 &&
@@ -1193,7 +1193,7 @@ export function gameLoop(passedDiff, options = {}) {
 
   if (player.celestials.slabdrill.isGoodbye && player.celestials.slabdrill.goodbyeTick >= 3000 &&
       player.celestials.slabdrill.goodbyeTick < 8000) {
-    player.celestials.slabdrill.goodbyeTick += realDiff;
+    player.celestials.slabdrill.goodbyeTick = Math.min(player.celestials.slabdrill.goodbyeTick + realDiff, 8000);
   }
 
   if (player.celestials.slabdrill.isGoodbye && player.celestials.slabdrill.goodbyeTick >= 8000 &&
@@ -1203,7 +1203,7 @@ export function gameLoop(passedDiff, options = {}) {
 
   if (player.celestials.slabdrill.isGoodbye && player.celestials.slabdrill.goodbyeTick >= 10000 &&
       player.celestials.slabdrill.goodbyeTick < 40000) {
-    player.celestials.slabdrill.goodbyeTick += realDiff;
+    player.celestials.slabdrill.goodbyeTick = Math.min(player.celestials.slabdrill.goodbyeTick + realDiff, 40000);
   }
 
   if (player.celestials.slabdrill.goodbyeTick >= 40000 && player.celestials.slabdrill.goodbyeTick < 50000) {
@@ -1438,14 +1438,15 @@ export function gameLoop(passedDiff, options = {}) {
   DeltaTimeState.update(realDiff, diff);
 
   if (player.celestials.slabdrill.isWarping && player.celestials.slabdrill.warpTick < 2000) {
-    player.celestials.slabdrill.warpTick += realDiff;
+    player.celestials.slabdrill.warpTick = Math.min(player.celestials.slabdrill.warpTick + realDiff, 2000);
   }
 
-  if (player.celestials.slabdrill.isWarping && player.celestials.slabdrill.warpTick >= 2000 && player.celestials.slabdrill.warpTick < 3000) {
+  if (player.celestials.slabdrill.isWarping && !Slabdrill.isCursed && !Slabdrill.isDestroyed &&
+    player.celestials.slabdrill.warpTick >= 2000) {
     Quotes.slabdrill.curse.show();
     const curseQuoteActive = ui.view.quotes.current === Quotes.slabdrill.curse ||
       ui.view.quotes.queue.includes(Quotes.slabdrill.curse);
-    if (!curseQuoteActive && !Slabdrill.isCursed && !Slabdrill.isDestroyed) {
+    if (!curseQuoteActive && !player.endgame.largeHadronCollider.void.isRunning) {
       Slabdrill.realityWarp();
       player.celestials.slabdrill.warpTick = 3000;
       if (!isOffline) GameUI.update();
@@ -1454,7 +1455,7 @@ export function gameLoop(passedDiff, options = {}) {
   }
 
   if (player.celestials.slabdrill.isWarping && player.celestials.slabdrill.warpTick >= 3000 && player.celestials.slabdrill.warpTick < 5000) {
-    player.celestials.slabdrill.warpTick += realDiff;
+    player.celestials.slabdrill.warpTick = Math.min(player.celestials.slabdrill.warpTick + realDiff, 5000);
   }
 
   updateNormalAndInfinityChallenges(diff);

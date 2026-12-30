@@ -99,6 +99,7 @@ export default {
     var(--color-pelle--secondary), var(--color-pelle--base)
   );
   background-size: 100% 300%;
+  -webkit-background-clip: text;
   background-clip: text;
   animation: a-galactic-power-description-cycle 5s linear infinite;
 

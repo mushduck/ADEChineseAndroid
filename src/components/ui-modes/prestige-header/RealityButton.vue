@@ -159,8 +159,13 @@ export default {
       else if (this.cursed && this.canReality && !this.trapped) {
         Modal.exitCurse.show();
       }
-      else if (this.readyToWarp && !this.isWarping && !this.cursed && !this.destroyed) {
-        requestRealityWarp();
+      else if (this.readyToWarp && !this.cursed && !this.destroyed) {
+        if (!this.isWarping) {
+          requestRealityWarp();
+        } else if (player.celestials.slabdrill.warpTick >= 3000) {
+          player.celestials.slabdrill.warpTick = 0;
+          requestRealityWarp();
+        }
       }
       else if (this.canReality && (!this.trapped || this.destroyed)) {
         requestManualReality();

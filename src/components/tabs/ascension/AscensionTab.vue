@@ -261,12 +261,4 @@ export default {
 
 .l-ascension-tab {
 }
-
-.c-overcharge-run-button--not-running,
-.c-overcharge-run-button--running,
-.c-overcharge-run-button--running-top,
-.c-overcharge-run-button__inner--running {
-  animation: none !important;
-  filter: none !important;
-}
 </style>

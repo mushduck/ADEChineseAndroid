@@ -147,16 +147,31 @@ export default {
     this.name = preset ? preset.name : "";
   },
   mounted() {
-    this.$refs.input.select();
+    this._pasteTimers = [];
+    if (this.$refs.input) {
+      this.$refs.input.value = this.input;
+      this.$refs.input.select();
+    }
+  },
+  beforeDestroy() {
+    if (this._pasteTimers) {
+      for (const timer of this._pasteTimers) clearTimeout(timer);
+      this._pasteTimers = [];
+    }
   },
   methods: {
     update() {
       this.canEndgame = isEndgameAvailable();
+      if (!this.deleting && this.$refs.input && this.$refs.input.value !== this.input) {
+        this.input = this.$refs.input.value;
+      }
     },
     confirm() {
+      if (!this.deleting) this.syncInput();
       if (this.deleting) {
         this.deletePreset();
       } else if (this.isImporting) {
+        if (!this.inputIsValid) return;
         if (this.respecAndLoad && this.canEndgame) {
           player.endgame.respec = true;
           const tree = new EndgameMasteryTree(this.truncatedInput);
@@ -169,7 +184,9 @@ export default {
       }
     },
     convertInputShorthands() {
+      this.syncInput();
       this.input = EndgameMasteryTree.formatMasteryList(this.input);
+      if (this.$refs.input) this.$refs.input.value = this.input;
     },
     importTree() {
       if (!this.inputIsValid) return;
@@ -195,13 +212,32 @@ export default {
       GameUI.notify.endgame(`${presetName} 已从槽位 ${this.id + 1} 中删除`);
     },
     syncInput(event) {
-      const value = event?.target?.value ?? this.$refs.input?.value ?? "";
-      this.input = value;
+      const el = event?.target || this.$refs.input;
+      if (!el) return;
+      const value = el.value;
+      if (value !== this.input) this.input = value;
     },
     syncInputSoon() {
-      this.$nextTick(() => {
-        if (this.$refs.input) this.input = this.$refs.input.value;
-      });
+      this.$nextTick(() => this.syncInput());
+      const t1 = setTimeout(() => this.syncInput(), 0);
+      const t2 = setTimeout(() => this.syncInput(), 80);
+      if (this._pasteTimers) this._pasteTimers.push(t1, t2);
+    },
+    onPaste(event) {
+      const pasted = event?.clipboardData?.getData("text");
+      this.syncInputSoon();
+      if (typeof pasted === "string" && pasted.length > 0) {
+        const t = setTimeout(() => {
+          const el = this.$refs.input;
+          if (el && el.value === "" && this.input === "") {
+            el.value = pasted;
+            this.input = pasted;
+          } else {
+            this.syncInput();
+          }
+        }, 100);
+        if (this._pasteTimers) this._pasteTimers.push(t);
+      }
     },
     masteryString(mastery) {
       return `${mastery.id}`;
@@ -222,7 +258,6 @@ export default {
     </template>
     <input
       ref="input"
-      :value="input"
       type="text"
       maxlength="1500"
       class="c-modal-input c-modal-import-tree__input"
@@ -230,10 +265,11 @@ export default {
       :disabled="deleting"
       @input="syncInput"
       @change="syncInput"
-      @paste="syncInputSoon"
+      @paste="onPaste"
       @compositionupdate="syncInputSoon"
       @compositionend="syncInput"
       @keyup="syncInput"
+      @blur="syncInput"
       @keyup.enter="confirm"
       @keyup.esc="emitClose"
     >

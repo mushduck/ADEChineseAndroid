@@ -44,7 +44,7 @@ window.TimeSpan = class TimeSpan {
    * @returns {TimeSpan}
    */
   static fromMilliseconds(value) {
-    return new TimeSpan(value);
+    return new TimeSpan(value instanceof Decimal ? value : new Decimal(value));
   }
 
   /**

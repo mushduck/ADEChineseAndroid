@@ -484,6 +484,11 @@ export const GameStorage = {
 
     decimalMigration(player);
     repairAndroidSaveFields(player);
+    if (player.celestials.slabdrill.isWarping && !player.celestials.slabdrill.isCursed &&
+      !player.celestials.slabdrill.isDestroyed && player.celestials.slabdrill.warpTick >= 3000) {
+      player.celestials.slabdrill.isWarping = false;
+      player.celestials.slabdrill.warpTick = 0;
+    }
 
     const opt = player.options;
     for (const key of ["hiddenSubtabBits", "lastOpenSubtab"]) {

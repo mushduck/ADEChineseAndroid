@@ -163,6 +163,7 @@ export default {
   font-size: 3.5rem;
   font-weight: bold;
   background: linear-gradient(var(--color-infinity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;
@@ -172,6 +173,7 @@ export default {
   font-size: 3.5rem;
   font-weight: bold;
   background: linear-gradient(var(--color-eternity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;

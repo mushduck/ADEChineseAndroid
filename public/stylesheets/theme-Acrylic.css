@@ -810,6 +810,13 @@
   border-color: rgba(100, 221, 23, 0.5) !important;
 }
 
+.t-acrylic .o-time-study-connection {
+  stroke-opacity: 0.35 !important;
+}
+.t-acrylic .o-time-study-connection--bought {
+  stroke-opacity: 0.62 !important;
+}
+
 /* Pelle Nerfs */
 .t-acrylic .l-pelle-panel-container {
   background: rgba(var(--ac-base-60), 0.75) !important;
@@ -911,48 +918,50 @@
 }
 
 .t-acrylic .o-endgame-mastery-connection {
-  stroke: rgba(255, 240, 23, 0.35) !important;
+  stroke: rgb(255, 240, 23) !important;
+  stroke-opacity: 0.35 !important;
 }
 .t-acrylic .o-endgame-mastery-connection--bought {
-  stroke: rgba(255, 240, 23, 0.65) !important;
+  stroke: rgb(255, 240, 23) !important;
+  stroke-opacity: 0.62 !important;
 }
 
 .t-acrylic .o-endgame-mastery-connection--antimatter-dim-compression {
-  stroke: rgba(var(--ac-antimatter), 0.65) !important;
+  stroke: rgb(var(--ac-antimatter)) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--infinity-dim-compression,
 .t-acrylic .o-endgame-mastery-connection--infinity-points {
-  stroke: rgba(182, 127, 51, 0.65) !important;
+  stroke: rgb(182, 127, 51) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--time-dim-compression,
 .t-acrylic .o-endgame-mastery-connection--eternity-points,
 .t-acrylic .o-endgame-mastery-connection--imaginary-machines {
-  stroke: rgba(179, 65, 224, 0.65) !important;
+  stroke: rgb(179, 65, 224) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--celestial-dim-compression {
-  stroke: rgba(81, 81, 236, 0.65) !important;
+  stroke: rgb(81, 81, 236) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--reality-machines {
-  stroke: rgba(11, 160, 14, 0.65) !important;
+  stroke: rgb(11, 160, 14) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--permanent {
-  stroke: rgba(255, 85, 0, 0.8) !important;
+  stroke: rgb(255, 85, 0) !important;
 }
 
 .t-acrylic .o-endgame-mastery-connection--time-compression {
-  stroke: rgba(0, 229, 255, 0.8) !important;
+  stroke: rgb(0, 229, 255) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--endgame-entanglement {
-  stroke: rgba(255, 240, 23, 0.8) !important;
+  stroke: rgb(255, 240, 23) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--celestial-entanglement {
-  stroke: rgba(81, 81, 236, 0.8) !important;
+  stroke: rgb(81, 81, 236) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--divine-entanglement {
-  stroke: rgba(220, 20, 60, 0.8) !important;
+  stroke: rgb(220, 20, 60) !important;
 }
 .t-acrylic .o-endgame-mastery-connection--celestial-reality {
-  stroke: rgba(11, 160, 14, 0.8) !important;
+  stroke: rgb(11, 160, 14) !important;
 }
 
 /* Endgame Milestones */

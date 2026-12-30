@@ -183,7 +183,7 @@ export default {
         this.longPressTimer = null;
         if (!window.__tsDragging) {
           this.longPressTriggered = true;
-          this.shiftClick();
+          this.handleLongPress();
         }
       }, 450);
     },
@@ -217,6 +217,18 @@ export default {
       if (this.longPressTimer) {
         clearTimeout(this.longPressTimer);
         this.longPressTimer = null;
+      }
+    },
+    handleLongPress() {
+      const wasBought = this.study.isBought;
+      this.shiftClick();
+      if (!wasBought &&
+        this.study.type === TIME_STUDY_TYPE.ETERNITY_CHALLENGE &&
+        this.study.isBought &&
+        player.challenge.eternity.current === 0 &&
+        !GameEnd.creditsEverClosed) {
+        ui.lastClickTime = 0;
+        EternityChallenge(this.study.id).requestStart();
       }
     },
     shiftClick() {

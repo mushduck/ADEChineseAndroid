@@ -262,6 +262,7 @@ export default {
   font-size: 2.5rem;
   font-weight: bold;
   background: linear-gradient(var(--color-pelle--secondary), var(--color-pelle--base));
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;

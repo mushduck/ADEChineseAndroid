@@ -281,6 +281,7 @@ export default {
   font-weight: bold;
   background: linear-gradient(90deg, cyan, blue, cyan, blue, cyan, blue, cyan);
   background-size: 300% 100%;
+  -webkit-background-clip: text;
   background-clip: text;
   text-shadow: 0 0 1.5rem #0000ff;
   animation: a-ethereal-gradient-cycle 5s linear infinite;

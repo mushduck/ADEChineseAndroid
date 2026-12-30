@@ -197,6 +197,7 @@ export default {
   font-weight: bold;
   margin: 1rem;
   background: linear-gradient(#800000, var(--color-slabdrill--base));
+  -webkit-background-clip: text;
   background-clip: text;
 
   -webkit-text-fill-color: transparent;

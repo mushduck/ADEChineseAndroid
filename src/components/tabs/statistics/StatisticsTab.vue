@@ -769,15 +769,17 @@ export default {
 
 .c-stats-tab-celestial-infinity {
   background: linear-gradient(var(--color-infinity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 
 .c-stats-tab-celestial-eternity {
   background: linear-gradient(var(--color-eternity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 
@@ -787,15 +789,17 @@ export default {
 
 .c-stats-tab-condense {
   background: linear-gradient(red, yellow, cyan);
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 
 .c-stats-tab-supernova {
   background: linear-gradient(cyan, blue, indigo, purple);
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 </style>

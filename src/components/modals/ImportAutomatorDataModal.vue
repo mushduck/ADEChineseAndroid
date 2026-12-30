@@ -84,14 +84,54 @@ export default {
     }
   },
   mounted() {
-    this.$refs.input.select();
+    this._pasteTimers = [];
+    if (this.$refs.input) {
+      this.$refs.input.value = this.input;
+      this.$refs.input.select();
+    }
+  },
+  beforeDestroy() {
+    if (this._pasteTimers) {
+      for (const timer of this._pasteTimers) clearTimeout(timer);
+      this._pasteTimers = [];
+    }
   },
   methods: {
     onInput(event) {
-      this.input = event.target.value;
+      const el = event?.target || this.$refs.input;
+      if (!el) return;
+      if (el.value !== this.input) {
+        this.input = el.value;
+      }
       this.update();
     },
+    syncInputSoon() {
+      this.$nextTick(() => this.onInput());
+      const t1 = setTimeout(() => this.onInput(), 0);
+      const t2 = setTimeout(() => this.onInput(), 80);
+      if (this._pasteTimers) this._pasteTimers.push(t1, t2);
+    },
+    onPaste(event) {
+      const pasted = event?.clipboardData?.getData("text");
+      this.syncInputSoon();
+      if (typeof pasted === "string" && pasted.length > 0) {
+        const t = setTimeout(() => {
+          const el = this.$refs.input;
+          if (el && el.value === "" && this.input === "") {
+            el.value = pasted;
+            this.input = pasted;
+            this.update();
+          } else {
+            this.onInput();
+          }
+        }, 100);
+        if (this._pasteTimers) this._pasteTimers.push(t);
+      }
+    },
     update() {
+      if (this.$refs.input && this.$refs.input.value !== this.input) {
+        this.input = this.$refs.input.value;
+      }
       // We need to sequentially parse full data and then single script data in order to handle both in the same modal.
       // Parsing order doesn't matter due to the fact that export formatting means it's only ever one or the other.
       let parsed = AutomatorBackend.parseFullScriptData(this.input);
@@ -144,11 +184,15 @@ export default {
     <span v-if="isImportingExtraData">这将导入与该自动机脚本相关的额外数据。</span>
     <input
       ref="input"
-      :value="input"
       type="text"
       class="c-modal-input c-modal-import__input"
       @input="onInput"
+      @change="onInput"
+      @paste="onPaste"
+      @compositionupdate="syncInputSoon"
       @compositionend="onInput"
+      @keyup="onInput"
+      @blur="onInput"
       @keyup.enter="importSave"
       @keyup.esc="emitClose"
     >

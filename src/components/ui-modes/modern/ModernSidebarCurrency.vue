@@ -196,29 +196,33 @@ export default {
 
 .o-sidebar-currency--celestial-infinity {
   background: linear-gradient(var(--color-infinity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 
 .o-sidebar-currency--celestial-eternity {
   background: linear-gradient(var(--color-eternity), var(--color-celestials));
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 
 .o-sidebar-currency--condense {
   background: linear-gradient(red, yellow, cyan);
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 
 .o-sidebar-currency--supernova {
   background: linear-gradient(cyan, blue, indigo, purple);
+  -webkit-background-clip: text;
   background-clip: text;
-
+  color: transparent;
   -webkit-text-fill-color: transparent;
 }
 

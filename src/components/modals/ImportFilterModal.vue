@@ -84,10 +84,50 @@ export default {
     }
   },
   mounted() {
-    this.$refs.input.select();
+    this._pasteTimers = [];
+    if (this.$refs.input) {
+      this.$refs.input.value = this.input;
+      this.$refs.input.select();
+    }
+  },
+  beforeDestroy() {
+    if (this._pasteTimers) {
+      for (const timer of this._pasteTimers) clearTimeout(timer);
+      this._pasteTimers = [];
+    }
   },
   methods: {
+    syncInput(event) {
+      const el = event?.target || this.$refs.input;
+      if (!el) return;
+      if (el.value !== this.input) this.input = el.value;
+    },
+    syncInputSoon() {
+      this.$nextTick(() => this.syncInput());
+      const t1 = setTimeout(() => this.syncInput(), 0);
+      const t2 = setTimeout(() => this.syncInput(), 80);
+      if (this._pasteTimers) this._pasteTimers.push(t1, t2);
+    },
+    onPaste(event) {
+      const pasted = event?.clipboardData?.getData("text");
+      this.syncInputSoon();
+      if (typeof pasted === "string" && pasted.length > 0) {
+        const t = setTimeout(() => {
+          const el = this.$refs.input;
+          if (el && el.value === "" && this.input === "") {
+            el.value = pasted;
+            this.input = pasted;
+          } else {
+            this.syncInput();
+          }
+        }, 100);
+        if (this._pasteTimers) this._pasteTimers.push(t);
+      }
+    },
     update() {
+      if (this.$refs.input && this.$refs.input.value !== this.input) {
+        this.input = this.$refs.input.value;
+      }
       this.currentSettings = JSON.parse(JSON.stringify(player.reality.glyphs.filter));
     },
     changedValue(oldVal, newVal, applyFn) {
@@ -114,11 +154,15 @@ export default {
     注意：除当前选择的模式外，导入的符文筛选设置将覆盖所有模式的设置。
     <input
       ref="input"
-      :value="input"
       type="text"
       class="c-modal-input c-modal-import__input"
-      @input="input = $event.target.value"
-      @compositionend="input = $event.target.value"
+      @input="syncInput"
+      @change="syncInput"
+      @paste="onPaste"
+      @compositionupdate="syncInputSoon"
+      @compositionend="syncInput"
+      @keyup="syncInput"
+      @blur="syncInput"
       @keyup.enter="importFilter"
       @keyup.esc="emitClose"
     >
